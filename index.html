@@ -8774,22 +8774,26 @@ ${context()}`;
   var LSg = function(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   var LSs = function(k, v){ try { localStorage.setItem(k, v); } catch (e) {} };
   var isSt = function(){ return LSg('alwa_printstation') === '1'; };
-  var col = function(){ return firebase.firestore().collection('chatv'); };
   var cur = null, unsub = null, t0 = Date.now(), seen = {};
   var st = document.createElement('style');
   st.textContent = '#rp-btn{width:100%;margin-top:8px;padding:11px;border-radius:10px;font-weight:900;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff}#rp-btn.hidden{display:none}#rp-card label{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#f1f5f9;font-weight:800;margin-top:8px;cursor:pointer}#rp-card input{width:22px;height:22px}html.dark #rp-card label{background:#1e293b}';
   document.head.appendChild(st);
   function clean(inv){ try { return JSON.parse(JSON.stringify(inv)); } catch (e) { return null; } }
+  var doc = function(){ return firebase.firestore().collection('cfg').doc('print'); };
   window.remotePrint = function(inv){
     inv = clean(inv || cur); if (!inv) return;
     var id = 'pq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), dev = (LSg('alwa_chat_name') || 'الموبايل');
     var b = document.getElementById('rp-btn'); if (b) { b.disabled = true; b.textContent = '⏳ جاري الإرسال للابتوب...'; }
-    var done = false, ref = col().doc(id);
-    ref.set({ pq: 1, ts: Date.now(), inv: inv, by: dev }).then(function(){
-      var un = ref.onSnapshot(function(d){ var x = d.exists ? d.data() : null; if (x && x.done && !done) { done = true; un(); ref.delete().catch(function(){}); try { showToast('✅ انطبعت باللابتوب'); } catch (e) {} reset(); } }, function(){});
-      setTimeout(function(){ if (!done) { done = true; try { un(); } catch (e) {} ref.delete().catch(function(){}); try { showToast('اللابتوب ما رد. تأكد البرنامج مفتوح عليه ومشغّل «يطبع وصلات الموبايل»', true); } catch (e) {} reset(); } }, 20000);
-    }).catch(function(){ try { showToast('تعذّر الإرسال، تأكد من النت', true); } catch (e) {} reset(); });
+    var done = false, got = false, un = function(){};
     function reset(){ var b2 = document.getElementById('rp-btn'); if (b2) { b2.disabled = false; b2.textContent = '📲 اطبع باللابتوب'; } }
+    un = doc().onSnapshot(function(d){
+      var x = d.exists ? d.data() : null; if (!x || done) return;
+      if (x.ack === id && !got) { got = true; var b3 = document.getElementById('rp-btn'); if (b3) b3.textContent = '🖨️ وصلت للابتوب، دا تنطبع...'; }
+      if (x.done === id) { done = true; un(); try { showToast('✅ انطبعت باللابتوب'); } catch (e) {} reset(); }
+    }, function(){});
+    doc().set({ job: id, ts: Date.now(), inv: inv, by: dev }).catch(function(){ done = true; un(); try { showToast('تعذّر الإرسال، تأكد من النت', true); } catch (e) {} reset(); });
+    setTimeout(function(){ if (!done && !got) { done = true; un(); try { showToast('اللابتوب ما رد. افتح البرنامج على اللابتوب وأشّر بالإعدادات «هذا الجهاز يطبع وصلات الموبايل»', true); } catch (e) {} reset(); } }, 12000);
+    setTimeout(function(){ if (!done) { done = true; un(); reset(); } }, 45000);
   };
   function addBtn(){
     var m = document.getElementById('modal-receipt'); if (!m || document.getElementById('rp-btn')) return;
@@ -8808,16 +8812,15 @@ ${context()}`;
     if (unsub || !isSt()) return;
     try { if (!firebase.auth().currentUser) return; } catch (e) { return; }
     try {
-      unsub = col().where('pq', '==', 1).onSnapshot(function(snap){
-        snap.docChanges().forEach(function(ch){
-          if (ch.type !== 'added') return; var d = ch.doc, x = d.data();
-          if (seen[d.id] || !x || !x.inv || (x.ts || 0) < Date.now() - 120000) return; seen[d.id] = 1;
-          try {
-            window._rpPrinting = true; showReceipt(x.inv, false); window._rpPrinting = false;
-            try { showToast('🖨️ وصلة من ' + (x.by || 'الموبايل')); } catch (e) {}
-            setTimeout(function(){ try { printMode('receipt'); } catch (e) {} d.ref.set({ pq: 0, done: Date.now() }, { merge: true }).catch(function(){}); }, 700);
-          } catch (e) { window._rpPrinting = false; }
-        });
+      unsub = doc().onSnapshot(function(d){
+        var x = d.exists ? d.data() : null; if (!x || !x.job || !x.inv || seen[x.job] || x.done === x.job) return;
+        if ((x.ts || 0) < Date.now() - 90000) return; seen[x.job] = 1;
+        var id = x.job; doc().set({ ack: id }, { merge: true }).catch(function(){});
+        try {
+          window._rpPrinting = true; showReceipt(x.inv, false); window._rpPrinting = false;
+          try { showToast('🖨️ وصلة من ' + (x.by || 'الموبايل')); } catch (e) {}
+          setTimeout(function(){ try { printMode('receipt'); } catch (e) {} doc().set({ done: id, inv: null }, { merge: true }).catch(function(){}); }, 600);
+        } catch (e) { window._rpPrinting = false; }
       }, function(){ unsub = null; });
     } catch (e) {}
   }
