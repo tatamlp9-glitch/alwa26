@@ -8826,6 +8826,12 @@ ${context()}`;
   }
   function stop(){ if (unsub) { try { unsub(); } catch (e) {} unsub = null; } }
   window.setPrintStation = function(v){ LSs('alwa_printstation', v ? '1' : '0'); if (v) listen(); else stop(); try { showToast(v ? 'هذا الجهاز صار يطبع وصلات الموبايل' : 'انطفى'); } catch (e) {} };
+  window.dlKiosk = function(){
+    var N = 'n' + 'ul', u = location.origin + location.pathname;
+    var L = ['@echo off', 'taskkill /IM msedge.exe /F >' + N + ' 2>&1', 'timeout /t 2 /nobreak >' + N, 'set "EDGE=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"', 'if not exist "%EDGE%" set "EDGE=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"', 'start "" "%EDGE%" --kiosk-printing --app=' + u, 'exit'];
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n') + '\r\n'], { type: 'application/octet-stream' })); a.download = 'alwa26-print.bat'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    try { showToast('نزل الملف. افتحه من التنزيلات (ضغطتين)'); } catch (e) {}
+  };
   window.setRpAuto = function(v){ LSs('alwa_rp_auto', v ? '1' : '0'); };
   window.setRpBtn = function(v){ LSs('alwa_rp_btn', v ? '1' : '0'); try { showToast(v ? 'زر «طباعة» بهذا الجهاز صار يطبع باللابتوب' : 'زر «طباعة» يطبع بهذا الجهاز'); } catch (e) {} };
   var pm = window.printMode;
@@ -8838,7 +8844,8 @@ ${context()}`;
     var box = s.querySelector('.max-w-3xl') || s; var c = document.createElement('div'); c.id = 'rp-card'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4';
     c.innerHTML = '<h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-print text-brand-600 ml-1"></i> الطباعة من الموبايل</h2><div class="text-xs text-slate-500 mt-1">شغّل الأول على اللابتوب اللي بيه الطابعة. من الموبايل اطلع الوصلة واضغط «📲 اطبع باللابتوب».</div>'
       + '<label><input type="checkbox" ' + (isSt() ? 'checked' : '') + ' onchange="setPrintStation(this.checked)"> هذا الجهاز يطبع وصلات الموبايل (للّابتوب)</label>'
-      + '<label><input type="checkbox" ' + (LSg('alwa_rp_btn') === '1' ? 'checked' : '') + ' onchange="setRpBtn(this.checked)"> زر «طباعة» بهذا الجهاز يطبع على طابعة اللابتوب (للموبايل)</label>';
+      + '<label><input type="checkbox" ' + (LSg('alwa_rp_btn') === '1' ? 'checked' : '') + ' onchange="setRpBtn(this.checked)"> زر «طباعة» بهذا الجهاز يطبع على طابعة اللابتوب (للموبايل)</label>'
+      + '<div class="mt-3 p-3 rounded-lg" style="background:rgba(14,165,233,.1)"><div class="font-bold text-sm">🖨️ طباعة مباشرة بدون نافذة الطباعة (للّابتوب)</div><div class="text-xs text-slate-500 mt-1">اضغط الزر على اللابتوب، وافتح الملف اللي ينزل مرة وحدة. البرنامج ينفتح ويطبع مباشرة. بعدها افتح البرنامج دائماً من هذا الملف.</div><button type="button" onclick="dlKiosk()" class="mt-2 w-full py-2.5 rounded-lg font-black text-white" style="background:#0284c7">⬇ نزّل مفتاح الطباعة المباشرة</button></div>';
     box.insertBefore(c, box.firstChild);
   }
   setInterval(function(){ try { card(); addBtn(); if (isSt()) listen(); } catch (e) {} }, 2000);
