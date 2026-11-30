@@ -8845,7 +8845,6 @@ ${context()}`;
   }
   var og = window.osumGo;
   if (typeof og === 'function') window.osumGo = function(){
-    if (!isSt() && LSg('alwa_rp_btn') === '1' && !window._rpPrinting && document.getElementById('osum-slip')) { sendSlip(); return; }
     return og.apply(this, arguments);
   };
   window.setPrintStation = function(v){ LSs('alwa_printstation', v ? '1' : '0'); if (v) listen(); else stop(); try { showToast(v ? 'هذا الجهاز صار يطبع وصلات الموبايل' : 'انطفى'); } catch (e) {} };
@@ -8859,7 +8858,6 @@ ${context()}`;
   window.setRpBtn = function(v){ LSs('alwa_rp_btn', v ? '1' : '0'); try { showToast(v ? 'زر «طباعة» بهذا الجهاز صار يطبع باللابتوب' : 'زر «طباعة» يطبع بهذا الجهاز'); } catch (e) {} };
   var pm = window.printMode;
   if (typeof pm === 'function') window.printMode = function(mode){
-    if (mode === 'receipt' && !isSt() && LSg('alwa_rp_btn') === '1' && !window._rpPrinting) { window.remotePrint(); return; }
     return pm.apply(this, arguments);
   };
   function card(){
@@ -8867,7 +8865,6 @@ ${context()}`;
     var box = s.querySelector('.max-w-3xl') || s; var c = document.createElement('div'); c.id = 'rp-card'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4';
     c.innerHTML = '<h2 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-print text-brand-600 ml-1"></i> الطباعة من الموبايل</h2><div class="text-xs text-slate-500 mt-1">شغّل الأول على اللابتوب اللي بيه الطابعة. من الموبايل اطلع الوصلة واضغط «📲 اطبع باللابتوب».</div>'
       + '<label><input type="checkbox" ' + (isSt() ? 'checked' : '') + ' onchange="setPrintStation(this.checked)"> هذا الجهاز يطبع وصلات الموبايل (للّابتوب)</label>'
-      + '<label><input type="checkbox" ' + (LSg('alwa_rp_btn') === '1' ? 'checked' : '') + ' onchange="setRpBtn(this.checked)"> زر «طباعة» بهذا الجهاز يطبع على طابعة اللابتوب (للموبايل)</label>'
       + '<div class="mt-3 p-3 rounded-lg" style="background:rgba(14,165,233,.1)"><div class="font-bold text-sm">🖨️ طباعة مباشرة بدون نافذة الطباعة (للّابتوب)</div><div class="text-xs text-slate-500 mt-1">اضغط الزر على اللابتوب، وافتح الملف اللي ينزل مرة وحدة. البرنامج ينفتح ويطبع مباشرة. بعدها افتح البرنامج دائماً من هذا الملف.</div><button type="button" onclick="dlKiosk()" class="mt-2 w-full py-2.5 rounded-lg font-black text-white" style="background:#0284c7">⬇ نزّل مفتاح الطباعة المباشرة</button></div>';
     box.insertBefore(c, box.firstChild);
   }
