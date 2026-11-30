@@ -8780,18 +8780,18 @@ ${context()}`;
   document.head.appendChild(st);
   function clean(inv){ try { return JSON.parse(JSON.stringify(inv)); } catch (e) { return null; } }
   var doc = function(){ return firebase.firestore().collection('cfg').doc('print'); };
-  window.remotePrint = function(inv){
-    inv = clean(inv || cur); if (!inv) return;
+  window.remotePrint = function(inv, slip){
+    if (!slip) { inv = clean(inv || cur); if (!inv) return; }
     var id = 'pq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), dev = (LSg('alwa_chat_name') || 'الموبايل');
-    var b = document.getElementById('rp-btn'); if (b) { b.disabled = true; b.textContent = '⏳ جاري الإرسال للابتوب...'; }
+    var b = document.getElementById(slip ? 'rp-btn2' : 'rp-btn'); if (b) { b.disabled = true; b.textContent = '⏳ جاري الإرسال للابتوب...'; }
     var done = false, got = false, un = function(){};
-    function reset(){ var b2 = document.getElementById('rp-btn'); if (b2) { b2.disabled = false; b2.textContent = '📲 اطبع باللابتوب'; } }
+    function reset(){ ['rp-btn', 'rp-btn2'].forEach(function(k){ var b2 = document.getElementById(k); if (b2) { b2.disabled = false; b2.textContent = '📲 اطبع باللابتوب'; } }); }
     un = doc().onSnapshot(function(d){
       var x = d.exists ? d.data() : null; if (!x || done) return;
-      if (x.ack === id && !got) { got = true; var b3 = document.getElementById('rp-btn'); if (b3) b3.textContent = '🖨️ وصلت للابتوب، دا تنطبع...'; }
+      if (x.ack === id && !got) { got = true; var b3 = document.getElementById(slip ? 'rp-btn2' : 'rp-btn'); if (b3) b3.textContent = '🖨️ وصلت للابتوب، دا تنطبع...'; }
       if (x.done === id) { done = true; un(); try { showToast('✅ انطبعت باللابتوب'); } catch (e) {} reset(); }
     }, function(){});
-    doc().set({ job: id, ts: Date.now(), inv: inv, by: dev }).catch(function(){ done = true; un(); try { showToast('تعذّر الإرسال، تأكد من النت', true); } catch (e) {} reset(); });
+    doc().set(slip ? { job: id, ts: Date.now(), inv: null, slip: slip, by: dev } : { job: id, ts: Date.now(), inv: inv, slip: null, by: dev }).catch(function(){ done = true; un(); try { showToast('تعذّر الإرسال، تأكد من النت', true); } catch (e) {} reset(); });
     setTimeout(function(){ if (!done && !got) { done = true; un(); try { showToast('اللابتوب ما رد. افتح البرنامج على اللابتوب وأشّر بالإعدادات «هذا الجهاز يطبع وصلات الموبايل»', true); } catch (e) {} reset(); } }, 12000);
     setTimeout(function(){ if (!done) { done = true; un(); reset(); } }, 45000);
   };
@@ -8813,9 +8813,10 @@ ${context()}`;
     try { if (!firebase.auth().currentUser) return; } catch (e) { return; }
     try {
       unsub = doc().onSnapshot(function(d){
-        var x = d.exists ? d.data() : null; if (!x || !x.job || !x.inv || seen[x.job] || x.done === x.job) return;
+        var x = d.exists ? d.data() : null; if (!x || !x.job || !(x.inv || x.slip) || seen[x.job] || x.done === x.job) return;
         if ((x.ts || 0) < Date.now() - 90000) return; seen[x.job] = 1;
         var id = x.job; doc().set({ ack: id }, { merge: true }).catch(function(){});
+        if (x.slip) { try { showSlip(x.slip); try { showToast('🖨️ وصلة من ' + (x.by || 'الموبايل')); } catch (e) {} window._rpPrinting = true; setTimeout(function(){ try { osumGo(); } catch (e) {} window._rpPrinting = false; doc().set({ done: id, slip: null }, { merge: true }).catch(function(){}); setTimeout(function(){ try { osumClose(); } catch (e) {} }, 1500); }, 600); } catch (e) {} return; }
         try {
           window._rpPrinting = true; showReceipt(x.inv, false); window._rpPrinting = false;
           try { showToast('🖨️ وصلة من ' + (x.by || 'الموبايل')); } catch (e) {}
@@ -8825,6 +8826,28 @@ ${context()}`;
     } catch (e) {}
   }
   function stop(){ if (unsub) { try { unsub(); } catch (e) {} unsub = null; } }
+  function showSlip(sl){
+    try { osumClose(); } catch (e) {}
+    var st2 = document.createElement('style'); st2.id = 'osum-slip-css'; st2.textContent = sl.css || ''; document.head.appendChild(st2);
+    var m = document.createElement('div'); m.id = 'osum-modal';
+    m.innerHTML = '<div class="osm-bar"><button type="button" onclick="osumGo()">🖨️ طباعة</button><button type="button" class="x" onclick="osumClose()">✕ إغلاق</button></div>' + sl.html;
+    document.body.appendChild(m); document.body.classList.add('print-osum');
+  }
+  function slipBtn(){
+    var m = document.getElementById('osum-modal'); if (!m || document.getElementById('rp-btn2') || isSt()) return;
+    var bar = m.querySelector('.osm-bar'); if (!bar) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'rp-btn2'; b.textContent = '📲 اطبع باللابتوب'; b.style.background = '#2563eb';
+    b.onclick = function(){ sendSlip(); }; bar.insertBefore(b, bar.children[1] || null);
+  }
+  function sendSlip(){
+    var sl = document.getElementById('osum-slip'), css = document.getElementById('osum-slip-css'); if (!sl) return;
+    window.remotePrint(null, { html: sl.outerHTML, css: css ? css.textContent : '' });
+  }
+  var og = window.osumGo;
+  if (typeof og === 'function') window.osumGo = function(){
+    if (!isSt() && LSg('alwa_rp_btn') === '1' && !window._rpPrinting && document.getElementById('osum-slip')) { sendSlip(); return; }
+    return og.apply(this, arguments);
+  };
   window.setPrintStation = function(v){ LSs('alwa_printstation', v ? '1' : '0'); if (v) listen(); else stop(); try { showToast(v ? 'هذا الجهاز صار يطبع وصلات الموبايل' : 'انطفى'); } catch (e) {} };
   window.dlKiosk = function(){
     var N = 'n' + 'ul', u = location.origin + location.pathname;
@@ -8849,6 +8872,7 @@ ${context()}`;
     box.insertBefore(c, box.firstChild);
   }
   setInterval(function(){ try { card(); addBtn(); if (isSt()) listen(); } catch (e) {} }, 2000);
+  new MutationObserver(function(){ try { slipBtn(); } catch (e) {} }).observe(document.body, { childList: true });
 })();
 </script>
 </body></html>
