@@ -8872,4 +8872,25 @@ ${context()}`;
   new MutationObserver(function(){ try { slipBtn(); } catch (e) {} }).observe(document.body, { childList: true });
 })();
 </script>
+<script>
+/* autoupd: البرنامج يتحدث لحاله لما ينزل تحديث جديد (حتى اللابتوب يبقى على آخر نسخة) */
+(function(){
+  var base = null, pending = false, last = Date.now();
+  ['pointerdown', 'keydown', 'input', 'touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ last = Date.now(); }, true); });
+  function tag(){ return fetch(location.pathname + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function(r){ return r.headers.get('etag') || r.headers.get('last-modified') || ''; }).catch(function(){ return ''; }); }
+  function busy(){
+    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    if (document.querySelector('.fixed[id^="modal-"]:not(.hidden)') || document.getElementById('osum-modal')) return true;
+    return Date.now() - last < 45000;
+  }
+  function check(){
+    tag().then(function(t){
+      if (!t) return; if (base === null) { base = t; return; }
+      if (t !== base && !pending) { pending = true; try { showToast('🔄 اكو تحديث جديد، يتحدث البرنامج لحاله بعد شوية'); } catch (e) {} }
+    });
+  }
+  setTimeout(check, 8000); setInterval(check, 3 * 60e3);
+  setInterval(function(){ if (pending && (!busy() || document.hidden)) { pending = false; location.reload(); } }, 15000);
+})();
+</script>
 </body></html>
