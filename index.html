@@ -3515,7 +3515,7 @@ function invTicketHTML(inv) {
             <div class="text-[11px] text-slate-500">${esc(inv.date)}</div>
             ${inv.copyOf ? `<div class="text-[11px] font-black text-amber-600">منسوخ من #${inv.copyOf}</div>` : ''}
         </div>
-        <div class="px-3 pt-2 text-xs"><b>المشتري:</b> ${esc(inv.customer)}${w ? `<br><b>محاسب:</b> ${esc(w)}` : ''}${inv.recv > 0 ? `${inv.prevD > 0 ? `<br><b>الدين السابق:</b> ${fmt(inv.prevD)}` : ''}<br><b>الواصل:</b> ${fmt(inv.recv)} · <b>الباقي:</b> ${fmt(inv.rest || 0)} د.ع` : (inv.debtLeft ? `<br><b>الدين الباقي:</b> ${fmt(inv.debtLeft)} د.ع` : '')}${inv.note ? `<br><b>ملاحظة:</b> ${esc(inv.note)}` : ''}</div>
+        <div class="px-3 pt-2 text-xs"><b>المشتري:</b> ${esc(inv.customer)}${w ? `<br><b>محاسب:</b> ${esc(w)}` : ''}${inv.note ? `<br><b>ملاحظة:</b> ${esc(inv.note)}` : ''}</div>
         <table style="${ne}" class="w-full text-[11px] text-right mt-1">
             <thead><tr class="border-b border-slate-300"><th class="px-2 py-1">المادة</th><th class="py-1 text-center">عدد</th><th class="py-1 text-center">كيلو</th><th class="py-1 text-center">سعر</th><th class="px-2 py-1 text-left">المجموع</th></tr></thead>
             <tbody>${inv.items.map(i => `<tr><td class="px-2 py-1 font-bold">${esc(i.name)}</td><td class="py-1 text-center">${i.bags}</td><td class="py-1 text-center">${i.weight}</td><td class="py-1 text-center font-mono">${i.pricePerKg != null ? fmt(i.pricePerKg) : ''}</td><td class="px-2 py-1 text-left font-mono">${fmt(i.total)}</td></tr>`).join('')}</tbody>
@@ -3526,6 +3526,7 @@ function invTicketHTML(inv) {
             <div class="flex justify-between text-amber-600 font-bold"><span>عمولة العلوة (${inv.rate ?? 6}%):</span><span class="font-mono">${fmt(inv.commission)}</span></div>
             <div class="flex justify-between text-base font-black border-t border-dashed border-slate-400 pt-1 mt-1"><span>الإجمالي (مع العمولة):</span><span class="font-mono">${fmt(inv.grandTotal)} د.ع</span></div>
         </div>
+        ${(window.invDebtBlock ? invDebtBlock(inv) : '')}
         <div class="px-3 pb-3 flex gap-2">
             <button onclick="reprintInvoice(${inv.id})" class="flex-1 py-2 bg-slate-800 text-white rounded-lg text-xs font-bold hover:bg-slate-700"><i class="fa-solid fa-print ml-1"></i> عرض / طباعة</button>
             <button onclick="invToCart(${inv.id})" class="px-3 py-2 bg-amber-500 text-white rounded-lg text-xs font-bold hover:bg-amber-400" title="يرجّعها للسلة كنسخة منسوخة لتضيف عليها مواد"><i class="fa-solid fa-cart-arrow-down ml-1"></i> للسلة</button>
@@ -5797,10 +5798,10 @@ function renderFarmers() {
     const all = farmers.map(f => ({ f, st: farmerStats(f) })), owe = all.reduce((a, x) => a + Math.max(0, x.st.bal), 0);
     $('farmers-summary').innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2"><div class="text-[11px] text-slate-500">عدد الفلاحين</div><div class="font-black text-lg">${farmers.length}</div></div>
         <div class="bg-rose-50 border border-rose-200 rounded-lg p-2"><div class="text-[11px] text-rose-700">مجموع المستحق لهم</div><div class="font-black text-lg font-mono text-rose-700">${fmt(owe)}</div></div>`;
-    const list = all.filter(x => !q || (x.f.name || '').toLowerCase().includes(q) || (x.f.phone || '').includes(q)).sort((a, b) => b.st.bal - a.st.bal);
+    const list = all.filter(x => !q || (x.f.name || '').toLowerCase().includes(q) || (x.f.phone || '').includes(q)).sort((a, b) => (window.farmerOrd ? farmerOrd(a.f, b.f) : 0) || b.st.bal - a.st.bal);
     $('farmers-list').innerHTML = list.length ? list.map(({ f, st }) => `
         <button onclick="selectFarmer('${f.id}')" class="w-full text-right p-3 rounded-xl border-2 ${selFarmer === f.id ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white'}">
-            <div class="flex justify-between items-center gap-2"><span class="font-black">${esc(f.name)}</span><span class="font-mono font-black text-sm ${st.bal > 0 ? 'text-rose-700' : 'text-emerald-700'}">${fmt(st.bal)}</span></div>
+            <div class="flex justify-between items-center gap-2"><span class="font-black"><span class="fm-mv" onclick="event.stopPropagation();fMove('${f.id}',-1)" title="لفوق">▲</span><span class="fm-mv" onclick="event.stopPropagation();fMove('${f.id}',1)" title="لتحت">▼</span> ${esc(f.name)}</span><span class="font-mono font-black text-sm ${st.bal > 0 ? 'text-rose-700' : 'text-emerald-700'}">${fmt(st.bal)}</span></div>
             <div class="text-[11px] text-slate-500">${f.phone ? esc(f.phone) + ' · ' : ''}${st.deals.length} وصل · ${st.bal > 0 ? 'مستحق له' : st.bal < 0 ? 'دفعنا زيادة' : 'مسدّد'}</div>
         </button>`).join('') : '<div class="text-center text-slate-400 py-8 text-sm">لا يوجد فلاحين. اضغط «فلاح جديد».</div>';
     renderFarmerDetail();
@@ -9302,6 +9303,50 @@ body.hide-debtor #debtor-row{display:none !important}
       if (ok) showToast(kind === 'png' ? 'تم حفظ الصورة ✓' : 'تم حفظ ملف PDF ✓');
     } catch (er) { try { showToast('تعذّر الحفظ، جرّب مرة ثانية', true); } catch (x) {} }
     finally { if (btn) btn.style.opacity = ''; }
+  };
+})();
+</script>
+<style>.fm-mv{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-left:4px;border-radius:8px;background:#e2e8f0;color:#334155;font-size:13px;cursor:pointer;vertical-align:middle}.fm-mv:active{background:#94a3b8}.dark .fm-mv{background:#334155;color:#e2e8f0}
+.inv-dbt{margin:0 12px 6px;padding:6px 8px;border-radius:8px;background:#fff1f2;border:1.5px solid #fda4af;font-size:12px;font-weight:800;color:#881337}.inv-dbt div{display:flex;justify-content:space-between}.inv-dbt .t{font-size:14px;font-weight:900;border-top:1px dashed #fb7185;margin-top:3px;padding-top:3px}</style>
+<script>
+/* debt2 + copy2 + farmord: الدين تحت الإجمالي بالتخزين، الدين ما يضيع لما ترجع الوصلة للسلة، المنسوخة ما تتضاعف، وترتيب الفلاحين */
+(function(){
+  window.invDebtBlock = function(inv){
+    var f = function(n){ return fmt(n || 0) + ' د.ع'; }, has = (inv.items || []).length, r = '';
+    if (inv.debtor) r = '<div><span>الدين السابق:</span><span>' + f(inv.prevDebt) + '</span></div><div><span>الواصل:</span><span>' + f(inv.paid) + '</span></div>' + (inv.extra ? '<div><span>زيادة:</span><span>' + f(inv.extra) + '</span></div>' : '') + '<div class="t"><span>الباقي عليه:</span><span>' + f(inv.debtLeft) + '</span></div>';
+    else if (inv.recv > 0) r = (inv.prevD > 0 ? '<div><span>الدين السابق:</span><span>' + f(inv.prevD) + '</span></div>' : '') + '<div><span>الواصل:</span><span>' + f(inv.recv) + '</span></div><div class="t"><span>الباقي:</span><span>' + f(inv.rest) + '</span></div>';
+    else if (inv.debtLeft > 0) r = '<div><span>الدين الباقي:</span><span>' + f(inv.debtLeft) + '</span></div>' + (has ? '<div class="t"><span>الإجمالي مع الدين:</span><span>' + f((Number(inv.grandTotal) || 0) + Number(inv.debtLeft)) + '</span></div>' : '');
+    return r ? '<div class="inv-dbt">' + r + '</div>' : '';
+  };
+  // الوصلة اللي ترجع للسلة (تعديل أو منسوخة) تاخذ دينها وياها، وتنحفظ على نفس رقمها فما تتضاعف
+  var rc = window.rcToCart;
+  window.rcToCart = function(){
+    var id = lastReceipt && lastReceipt.id, inv = invoices.find(function(i){ return i.id === id; });
+    var r = rc.apply(this, arguments);
+    try {
+      var c = carts[activeCart];
+      if (inv && c && c.editOf === inv.id) {
+        if (inv.debtor || inv.recv > 0) showToast('انتبه: هاي الوصلة بيها تسديد دين. إذا غيّرت الأرقام، راجع الدين بقسم الديون', true);
+        else if (inv.debtLeft > 0 && !c.debt) { c.debt = inv.debtLeft; $('inv-debt').value = inv.debtLeft; persistCarts(); }
+      }
+    } catch (e) {}
+    return r;
+  };
+  window.invToCart = function(id){ var inv = invoices.find(function(i){ return i.id === id; }); if (!inv) return; lastReceipt = inv; window.rcToCart(); };
+  // سلات منسوخة قديمة: نخليها تعدّل الوصلة الأصلية بدل ما تسوي وصلة جديدة
+  setInterval(function(){ try { carts.forEach(function(c){ if (c.copyOf != null && c.editOf == null && invoices.some(function(i){ return i.id === c.copyOf; })) { c.editOf = c.copyOf; delete c.copyOf; } }); } catch (e) {} }, 1500);
+  var pp = window.processAndPrintInvoice;
+  window.processAndPrintInvoice = function(){ var r = pp.apply(this, arguments); try { var i0 = invoices[0]; if (lastReceipt && lastReceipt.copyOf != null && invoices.some(function(i){ return i.id === lastReceipt.id; })) { delete lastReceipt.copyOf; } } catch (e) {} return r; };
+
+  // ترتيب الفلاحين
+  window.farmerOrd = function(a, b){ var x = a.ord, y = b.ord; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return x - y; };
+  window.fMove = function(id, d){
+    var list = farmers.map(function(f){ return { f: f, bal: farmerStats(f).bal }; }).sort(function(a, b){ return farmerOrd(a.f, b.f) || b.bal - a.bal; }).map(function(x){ return x.f; });
+    var i = list.findIndex(function(f){ return f.id === id; }), j = i + d; if (i < 0 || j < 0 || j >= list.length) return;
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+    list.forEach(function(f, k){ if (f.ord !== k) { f.ord = k; f.upd = Date.now(); } });
+    try { saveFarmers(); } catch (e) { saveJSON('alwa_farmers', farmers); }
+    renderFarmers();
   };
 })();
 </script>
