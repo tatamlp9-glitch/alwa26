@@ -9134,4 +9134,51 @@ body.hide-debtor #debtor-row{display:none !important}
   setInterval(function(){ try { var s = document.getElementById('screen-settings'); if (s && !s.classList.contains('hidden')) apply(); } catch (e) {} }, 700);
 })();
 </script>
+<script>
+/* rcedit: زر «تعديل» بالوصلة يرجعها للسلة، وبعد التعديل تنحفظ بنفس رقمها */
+(function(){
+  function editing(){ var c = carts[activeCart]; return c && c.editOf != null ? c.editOf : null; }
+  window.rcToCart = function(){
+    var id = lastReceipt && lastReceipt.id, inv = invoices.find(function(i){ return i.id === id; });
+    if (!inv) { showToast('هذه الوصلة ما تنرجع للسلة', true); return; }
+    try { closeReceipt(); } catch (e) {}
+    try { switchTab('pos'); } catch (e) {}
+    var ix = carts.findIndex(function(c){ return c.editOf === inv.id; });
+    if (ix < 0) {
+      persistCarts();
+      carts.push({ id: cid(), items: (inv.items || []).map(function(i){ return Object.assign({}, i); }), customer: inv.customer === 'عميل نقدي' ? '' : (inv.customer || ''), note: inv.note || '', debt: 0, orderId: null, editOf: inv.id });
+      ix = carts.length - 1;
+    }
+    activeCart = ix; loadActiveCart(); persistCarts();
+    showToast('رجعت الوصلة #' + inv.id + ' للسلة. عدّلها واضغط «إخراج الوصلة»، تنحفظ بنفس الرقم');
+  };
+  var orig = window.processAndPrintInvoice;
+  window.processAndPrintInvoice = function(){
+    var eid = editing();
+    if (eid == null) return orig.apply(this, arguments);
+    var first = invoices[0], cnt = invoiceCounter;
+    var r = orig.apply(this, arguments);
+    var nw = invoices[0];
+    if (!nw || nw === first) return r;               // ما انطلعت وصلة (فارغة أو تنتظر تأكيد)
+    var oi = invoices.findIndex(function(i, k){ return k > 0 && i.id === eid; });
+    invoices.shift();
+    invoiceCounter = cnt;
+    if (oi > 0) { var old = invoices[oi - 1]; nw.id = old.id; nw.ts = old.ts; if (old.writer !== undefined) nw.writer = old.writer; invoices[oi - 1] = nw; }
+    else { nw.id = eid; invoices.unshift(nw); }
+    saveData(); updateArchiveCounter();
+    try { $('inv-id-display').textContent = '#' + invoiceCounter; } catch (e) {}
+    try { showReceipt(nw); } catch (e) {}
+    try { showToast('تم حفظ التعديل على الوصلة #' + nw.id + ' ✓'); } catch (e) {}
+    try { if (window.doneRowDraw) doneRowDraw(true); } catch (e) {}
+    return r;
+  };
+  function fix(){
+    var b = document.getElementById('rc-edit');
+    if (b && !b.dataset.cart) { b.dataset.cart = '1'; b.setAttribute('onclick', 'rcToCart()'); b.innerHTML = '<i class="fa-solid fa-cart-arrow-down ml-1"></i> رجّعها للسلة حتى أعدّل عليها'; }
+    var d = document.getElementById('inv-id-display'), e = editing();
+    if (d) { var want = e != null ? '#' + e + ' ✏️ تعديل' : '#' + invoiceCounter; if (d.textContent !== want) d.textContent = want; }
+  }
+  setInterval(function(){ try { fix(); } catch (e) {} }, 700);
+})();
+</script>
 </body></html>
