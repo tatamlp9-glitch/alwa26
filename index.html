@@ -9350,4 +9350,76 @@ body.hide-debtor #debtor-row{display:none !important}
   };
 })();
 </script>
+<script>
+/* imgall: زر «🖼️ صورة» و«📄 PDF» بكل الوصلات، وبالموبايل يفتح المشاركة (حفظ بالصور / واتساب) */
+(function(){
+  var mob = /iPhone|iPad|Android/i.test(navigator.userAgent);
+  var sf = window.saveFile;
+  window.saveFile = async function(name, data, mime){
+    try {
+      var m = mime || (data && data.type) || '';
+      if (mob && data instanceof Blob && /pdf|image/.test(m + name) && navigator.canShare) {
+        var f = new File([data], name, { type: m || data.type });
+        if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return true; }
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
+    return sf.apply(this, arguments);
+  };
+  function blobOf(cv){ return new Promise(function(r){ cv.toBlob(r, 'image/png'); }); }
+  function stamp(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  async function busy(btn, fn){ if (btn) btn.style.opacity = '.6'; try { await fn(); } catch (e) { try { showToast('تعذّر الحفظ، جرّب مرة ثانية', true); } catch (x) {} } finally { if (btn) btn.style.opacity = ''; } }
+
+  // وصلة البيع
+  window.receiptToPng = function(btn){ return busy(btn, async function(){
+    if (!lastReceipt) return; var cv = await drawReceiptCanvas(lastReceipt);
+    if (await saveFile('وصل-' + lastReceipt.id + '.png', await blobOf(cv), 'image/png')) showToast('تم حفظ الصورة ✓');
+  }); };
+  // التقارير: كل الصفحات بصورة وحدة
+  window.reportToPng = function(btn){ return busy(btn, async function(){
+    if (!currentReport) return; var pages = await drawReportPages(currentReport);
+    var W = pages[0].width, H = pages.reduce(function(a, c){ return a + c.height; }, 0), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d'), y = 0; pages.forEach(function(p){ x.drawImage(p, 0, y); y += p.height; });
+    if (await saveFile('تقرير-' + stamp() + '.png', await blobOf(cv), 'image/png')) showToast('تم حفظ الصورة ✓');
+  }); };
+  // أي وصلة صغيرة ثانية (المواد المطلوبة، الطلبيات...) نصوّرها مثل ما تبين
+  var h2c = null;
+  function loadH2c(){
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (h2c) return h2c;
+    h2c = new Promise(function(res, rej){ var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload = function(){ res(window.html2canvas); }; s.onerror = function(){ h2c = null; rej(new Error('net')); }; document.head.appendChild(s); });
+    return h2c;
+  }
+  window.slipSave = function(kind, btn){ return busy(btn, async function(){
+    var el = document.getElementById('osum-slip'); if (!el) return;
+    var hc = await loadH2c(); try { await document.fonts.ready; } catch (e) {}
+    var sh = el.style.boxShadow; el.style.boxShadow = 'none';
+    var cv = await hc(el, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    el.style.boxShadow = sh;
+    var t = ((el.querySelector('.osl-sub') || {}).textContent || 'وصلة').trim().replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 30) || 'وصلة';
+    var ok;
+    if (kind === 'png') ok = await saveFile(t + '-' + stamp() + '.png', await blobOf(cv), 'image/png');
+    else { var wpt = ((settings && settings.rWidth) || 80) * 72 / 25.4; ok = await saveFile(t + '-' + stamp() + '.pdf', canvasesToPdf([cv], wpt, function(j){ return j.h / j.w * wpt; }), 'application/pdf'); }
+    if (ok) showToast(kind === 'png' ? 'تم حفظ الصورة ✓' : 'تم حفظ ملف PDF ✓');
+  }); };
+
+  function mk(cls, txt, on, bg){ var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = txt; b.setAttribute('onclick', on); if (bg) b.style.background = bg; return b; }
+  function fix(){
+    // وصلة البيع: زر صورة جنب PDF
+    var pdf = document.querySelector('button[onclick="receiptToPdf(this)"]');
+    if (pdf && !document.getElementById('rc-png')) { var b = mk(pdf.className.replace(/bg-rose-\d+|hover:bg-rose-\d+/g, ''), '<i class="fa-solid fa-image ml-1"></i> صورة', 'receiptToPng(this)', '#7c3aed'); b.id = 'rc-png'; b.style.color = '#fff'; pdf.parentNode.insertBefore(b, pdf.nextSibling); }
+    // التقارير
+    var rp = document.querySelector('button[onclick="reportToPdf(this)"]');
+    if (rp && !document.getElementById('rp-png')) { var b2 = mk(rp.className.replace(/bg-rose-\d+|hover:bg-rose-\d+/g, ''), '<i class="fa-solid fa-image ml-1"></i> حفظ صورة', 'reportToPng(this)', '#7c3aed'); b2.id = 'rp-png'; b2.style.color = '#fff'; rp.parentNode.insertBefore(b2, rp.nextSibling); }
+    // الوصلات الصغيرة (غير وصلة الأسعار اللي بيها الأزرار أصلاً)
+    var bar = document.querySelector('#osum-modal .osm-bar');
+    if (bar && !bar.querySelector('.im') && !bar.querySelector('.sv-png')) {
+      var x = bar.querySelector('button.x');
+      bar.insertBefore(mk('sv-png', '🖼️ صورة', "slipSave('png', this)", '#7c3aed'), x);
+      bar.insertBefore(mk('sv-pdf', '📄 PDF', "slipSave('pdf', this)", '#e11d48'), x);
+    }
+  }
+  new MutationObserver(function(){ try { fix(); } catch (e) {} }).observe(document.body, { childList: true, subtree: false });
+  setInterval(function(){ try { fix(); } catch (e) {} }, 1500);
+})();
+</script>
 </body></html>
