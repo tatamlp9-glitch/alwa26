@@ -9422,4 +9422,41 @@ body.hide-debtor #debtor-row{display:none !important}
   setInterval(function(){ try { fix(); } catch (e) {} }, 1500);
 })();
 </script>
+<style id="lg-css">/* Liquid Glass: بس على الطبقة اللي تطفو فوق المحتوى (الأشرطة والأزرار)، مو على البطاقات */
+body.lg{--lg-blur:blur(22px) saturate(185%);--lg-edge:rgba(255,255,255,.42);--lg-hi:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12)}
+body.lg #cart-totals{left:8px !important;right:8px !important;bottom:max(8px,env(safe-area-inset-bottom)) !important;border-radius:26px;background:rgba(6,40,28,.68) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:1px solid var(--lg-edge) !important;box-shadow:var(--lg-hi),0 12px 32px -8px rgba(0,0,0,.45) !important;padding:.45rem .6rem !important}
+body.lg #cart-totals .issue-btn{border-radius:999px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px -6px rgba(22,163,74,.8) !important}
+body.lg #info-strip{background:linear-gradient(90deg,rgba(15,118,110,.82),rgba(14,116,144,.82)) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+body.lg #info-strip .tc:not(.on),body.lg #is-pray{background:rgba(255,255,255,.16) !important;border:1px solid var(--lg-edge) !important;box-shadow:var(--lg-hi);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff !important}
+body.lg #info-strip .tc.on{box-shadow:inset 0 1px 0 #fff,0 4px 14px -4px rgba(0,0,0,.35) !important}
+body.lg header .tab-btn:not(.active){background:rgba(255,255,255,.13) !important;border:1px solid rgba(255,255,255,.32) !important;box-shadow:var(--lg-hi) !important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.lg header .tab-btn.active{box-shadow:inset 0 1px 0 #fff,0 6px 18px -6px rgba(0,0,0,.45) !important}
+body.lg #ch-fab{background:rgba(255,255,255,.28) !important;border:1px solid rgba(255,255,255,.6) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-hi),0 10px 26px -8px rgba(0,0,0,.45) !important;color:#065f46 !important}
+body.lg #ch-fab svg{color:#065f46 !important;stroke:#065f46}
+body.lg #osum-modal .osm-bar,body.lg #psl-opts{padding:6px;border-radius:22px;background:rgba(255,255,255,.18);border:1px solid var(--lg-edge);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-hi)}
+body.lg #osum-modal .osm-bar button{border-radius:999px !important}
+body.lg #done-row .dr-c{box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+html.dark body.lg #ch-fab{background:rgba(15,23,42,.45) !important;color:#a7f3d0 !important}
+html.dark body.lg #ch-fab svg{color:#a7f3d0 !important;stroke:#a7f3d0}
+@media (prefers-reduced-transparency: reduce){body.lg #cart-totals{background:rgba(6,40,28,.95) !important}}
+</style>
+<script>
+/* liquidglass: شكل الزجاج (اختياري من الإعدادات ← الشكل واللغة) */
+(function(){
+  function on(){ try { return localStorage.getItem('alwa_lg') === '1'; } catch (e) { return false; } }
+  function apply(){ if (document.body) document.body.classList.toggle('lg', on()); }
+  window.setLG = function(v){ try { localStorage.setItem('alwa_lg', v ? '1' : '0'); } catch (e) {} apply(); try { showToast(v ? 'شغّلت شكل الزجاج 🫧' : 'رجع الشكل العادي'); } catch (e) {} };
+  function card(){
+    var s = document.getElementById('screen-settings'); if (!s || document.getElementById('lg-card')) return;
+    var box = s.querySelector('.max-w-3xl') || s, c = document.createElement('div');
+    c.id = 'lg-card'; c.dataset.cat = 'look'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4';
+    c.innerHTML = '<h2 class="text-lg font-bold text-slate-800 mb-2">🫧 شكل الزجاج (Liquid Glass)</h2>'
+      + '<label class="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="set-lg" onchange="setLG(this.checked)" class="w-5 h-5 accent-brand-600"> تشغيل شكل الزجاج على هذا الجهاز</label>'
+      + '<div class="text-xs text-slate-500 mt-1">الشريط اللي تحت (الإجمالي وإخراج الوصلة) يصير زجاج طايف وتبين السلة من وراه، والأزرار اللي فوق وزر الدردشة يصيرون زجاج. بطاقات المواد تبقى مثل ما هي حتى تبقى واضحة.</div>';
+    box.appendChild(c);
+  }
+  setInterval(function(){ try { card(); var cb = document.getElementById('set-lg'); if (cb && document.activeElement !== cb) cb.checked = on(); } catch (e) {} }, 1500);
+  apply(); document.addEventListener('DOMContentLoaded', apply);
+})();
+</script>
 </body></html>
