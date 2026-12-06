@@ -8662,7 +8662,7 @@ ${context()}`;
       var ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // وقت الكتابة لا نحرك الشريط
       if (Date.now() - lastFocus < 900) return;
       var y = t.scrollTop;
-      if (!down && y > 80) setDown(true); else if (down && y < 20) setDown(false);
+      clearTimeout(window._pdT); window._pdT = setTimeout(function(){ var y2 = t.scrollTop; if (!down && y2 > 120) setDown(true); else if (down && y2 < 20) setDown(false); }, 220);   // نغيّر الشريط بس بعد ما يوقف السحب، حتى ما يطير لتحت
     } catch (x) {}
   }, true);
   function two(n){ return (n < 10 ? '0' : '') + n; }
@@ -9179,6 +9179,130 @@ body.hide-debtor #debtor-row{display:none !important}
     if (d) { var want = e != null ? '#' + e + ' ✏️ تعديل' : '#' + invoiceCounter; if (d.textContent !== want) d.textContent = want; }
   }
   setInterval(function(){ try { fix(); } catch (e) {} }, 700);
+})();
+</script>
+<style>#screen-pos,#cart-wrap{overscroll-behavior:contain}</style>
+<script>
+/* pslip2: وصلة الأسعار قصيرة وواضحة + تختار المواد اللي تطلع بيها (بدون ما تصفّر السعر) + حفظ كصورة أو PDF */
+(function(){
+  var LS = { g: function(k, d){ try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, s: function(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function off(){ try { return JSON.parse(LS.g('alwa_pslip_off', '[]')) || []; } catch (x) { return []; } }
+  function setOff(a){ LS.s('alwa_pslip_off', JSON.stringify(a)); }
+  function cols(){ return LS.g('alwa_pslip_cols', '2') === '1' ? 1 : 2; }
+  function all(){
+    var L = (typeof products !== 'undefined' ? products : []).filter(function(p){ return +p.defaultPrice > 0; });
+    L.sort(function(a, b){ return (a.ord == null ? 1e9 : a.ord) - (b.ord == null ? 1e9 : b.ord); });
+    return L;
+  }
+  function chosen(){ var o = off().map(String); return all().filter(function(p){ return o.indexOf(String(p.id)) < 0; }); }
+  function num(n){ var t = Number(n).toLocaleString('en-US'); try { if (arOn()) t = arD(t); } catch (x) {} return t; }
+  function dateTxt(){ var now = new Date(); return now.toLocaleDateString('ar-IQ') + ' ' + now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }); }
+  var CSS = function(w){
+    return '#osum-modal{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.65);display:flex;flex-direction:column;align-items:center;padding:12px;overflow:auto}'
+      + '#osum-modal .osm-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;position:sticky;top:0;z-index:2}'
+      + '#osum-modal .osm-bar button{padding:10px 14px;border-radius:12px;font-weight:900;font-size:15px;background:#16a34a;color:#fff}'
+      + '#osum-modal .osm-bar button.x{background:#e2e8f0;color:#334155}#osum-modal .osm-bar button.im{background:#7c3aed}#osum-modal .osm-bar button.pd{background:#e11d48}'
+      + '#psl-opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}#psl-opts button{padding:7px 12px;border-radius:999px;font:800 13px Cairo,sans-serif;background:#fff;color:#0f172a;border:2px solid #cbd5e1}#psl-opts button.on{background:#0f172a;color:#fff;border-color:#0f172a}'
+      + '#psl-pick{width:min(96vw,520px);background:#fff;border-radius:14px;padding:10px;margin-bottom:10px;display:none;color:#0f172a}#psl-pick.open{display:block}'
+      + '#psl-pick .pk-t{font:900 13px Cairo,sans-serif;margin-bottom:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}#psl-pick .pk-t button{padding:4px 10px;border-radius:8px;background:#e2e8f0;font:800 12px Cairo,sans-serif}'
+      + '#psl-pick .pk-l{display:flex;flex-wrap:wrap;gap:6px;max-height:40vh;overflow:auto}#psl-pick .pk-l button{padding:6px 10px;border-radius:999px;border:2px solid #16a34a;background:#dcfce7;color:#14532d;font:800 13px Cairo,sans-serif}#psl-pick .pk-l button.no{background:#f1f5f9;color:#94a3b8;border-color:#cbd5e1;text-decoration:line-through}'
+      + '#osum-slip{width:' + w + 'mm;max-width:100%;flex:none;background:#fff;color:#000;direction:rtl;padding:2.5mm 2.5mm 2mm;box-shadow:0 8px 30px rgba(0,0,0,.5);font-family:"Readex Pro",Cairo,"Segoe UI",Tahoma,Arial,sans-serif}'
+      + '#osum-slip .p2-h{text-align:center;border-bottom:2px solid #000;padding-bottom:2px;margin-bottom:3px}#osum-slip .p2-s{font-size:19px;font-weight:900;line-height:1.25}#osum-slip .p2-d{font-size:11.5px;font-weight:700;display:flex;justify-content:space-between}'
+      + '#osum-slip .p2-g{display:grid;grid-template-columns:1fr 1fr;column-gap:3mm}#osum-slip .p2-g.c1{grid-template-columns:1fr}'
+      + '#osum-slip .p2-r{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:2px 0;border-bottom:1px dotted #000;break-inside:avoid}'
+      + '#osum-slip .p2-n{font-size:15px;font-weight:800;line-height:1.2;word-break:break-word}#osum-slip .p2-q{font-size:16px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}'
+      + '#osum-slip .p2-g.c1 .p2-n{font-size:17px}#osum-slip .p2-g.c1 .p2-q{font-size:18px}'
+      + '#osum-slip .p2-f{text-align:center;font-size:11px;font-weight:800;margin-top:3px}'
+      + '@page{margin:2mm}'
+      + '@media print{body.print-osum > *:not(#osum-modal){display:none !important}body.print-osum #osum-modal{position:static !important;background:none !important;display:block !important;padding:0 !important;overflow:visible !important}body.print-osum #osum-modal .osm-bar,body.print-osum #osum-modal .osm-hint,body.print-osum #psl-opts,body.print-osum #psl-pick{display:none !important}body.print-osum #osum-slip{box-shadow:none !important;margin:0 auto}}';
+  };
+  function slipHTML(){
+    var L = chosen(), c = cols();
+    var rows = L.map(function(p){ return '<div class="p2-r"><span class="p2-n">' + e(p.name) + '</span><b class="p2-q">' + num(p.defaultPrice) + '</b></div>'; }).join('');
+    var shop = (typeof settings !== 'undefined' && settings.shop) || '';
+    return '<div id="osum-slip"><div class="p2-h"><div class="p2-s">' + e(shop) + '</div><div class="p2-d"><span>أسعار اليوم (دينار)</span><span>' + e(dateTxt()) + '</span></div></div>'
+      + '<div class="p2-g' + (c === 1 ? ' c1' : '') + '">' + (rows || '<div style="text-align:center;font-weight:800;padding:8px">ما اخترت أي مادة</div>') + '</div>'
+      + '<div class="p2-f">' + num(L.length) + ' مادة</div></div>';
+  }
+  function pickHTML(){
+    var o = off().map(String);
+    return '<div class="pk-t">اضغط على المادة حتى تشيلها من الوصلة أو ترجعها (سعرها ما يتغير): <button type="button" onclick="psl2All(1)">الكل</button><button type="button" onclick="psl2All(0)">ولا وحدة</button></div><div class="pk-l">'
+      + all().map(function(p){ return '<button type="button" class="' + (o.indexOf(String(p.id)) >= 0 ? 'no' : '') + '" onclick="psl2Tog(\'' + e(String(p.id)) + '\')">' + e(p.name) + '</button>'; }).join('') + '</div>';
+  }
+  function redraw(){
+    var m = document.getElementById('osum-modal'); if (!m) return;
+    var s = document.getElementById('osum-slip'); if (s) s.outerHTML = slipHTML();
+    var pk = document.getElementById('psl-pick'); if (pk) pk.innerHTML = pickHTML();
+    var o = document.getElementById('psl-opts'); if (o) o.querySelectorAll('[data-c]').forEach(function(b){ b.classList.toggle('on', +b.dataset.c === cols()); });
+    var n = off().length, pb = document.getElementById('psl-pbtn'); if (pb) pb.textContent = '✏️ اختيار المواد' + (n ? ' (مشيل ' + n + ')' : '');
+  }
+  window.psl2Tog = function(id){ var a = off().map(String), i = a.indexOf(String(id)); if (i >= 0) a.splice(i, 1); else a.push(String(id)); setOff(a); redraw(); };
+  window.psl2All = function(on){ setOff(on ? [] : all().map(function(p){ return String(p.id); })); redraw(); };
+  window.psl2Cols = function(c){ LS.s('alwa_pslip_cols', String(c)); redraw(); };
+  window.psl2Pick = function(){ var p = document.getElementById('psl-pick'); if (p) p.classList.toggle('open'); };
+
+  window.priceSlip = function(){
+    if (!all().length) { try { showToast('ما اكو مواد عليها سعر', true); } catch (x) {} return; }
+    try { osumClose(); } catch (x) {}
+    var w = (typeof settings !== 'undefined' && settings.rWidth) ? settings.rWidth : 80;
+    var st = document.createElement('style'); st.id = 'osum-slip-css'; st.textContent = CSS(w); document.head.appendChild(st);
+    var m = document.createElement('div'); m.id = 'osum-modal';
+    m.innerHTML = '<div class="osm-bar"><button type="button" onclick="osumGo()">🖨️ طباعة</button><button type="button" class="im" onclick="psl2Save(\'png\', this)">🖼️ صورة</button><button type="button" class="pd" onclick="psl2Save(\'pdf\', this)">📄 PDF</button><button type="button" class="x" onclick="osumClose()">✕ إغلاق</button></div>'
+      + '<div id="psl-opts"><button type="button" data-c="2" onclick="psl2Cols(2)">عمودين (أقصر)</button><button type="button" data-c="1" onclick="psl2Cols(1)">عمود واحد (أكبر)</button><button type="button" id="psl-pbtn" onclick="psl2Pick()">✏️ اختيار المواد</button></div>'
+      + '<div id="psl-pick"></div>' + slipHTML();
+    m.addEventListener('click', function(ev){ if (ev.target === m) osumClose(); });
+    document.body.appendChild(m);
+    document.body.classList.add('print-osum');
+    window._osumEsc = function(ev){ if (ev.key === 'Escape') osumClose(); };
+    document.addEventListener('keydown', window._osumEsc);
+    redraw();
+  };
+  var pb = document.getElementById('pslip-btn'); if (pb) pb.onclick = window.priceSlip;
+
+  // رسم الوصلة على صورة (بدون مكتبات)
+  function canvas(){
+    var L = chosen(), c = cols(), W = 640, P = 16, F = '"Readex Pro",Cairo,Tahoma,Arial,sans-serif';
+    var rowH = c === 2 ? 44 : 50, perCol = Math.ceil(L.length / c), head = 92, foot = 36;
+    var H = head + Math.max(1, perCol) * rowH + foot;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.direction = 'rtl'; x.textBaseline = 'middle';
+    var shop = (typeof settings !== 'undefined' && settings.shop) || '';
+    x.textAlign = 'center'; x.font = '900 38px ' + F; x.fillText(shop, W / 2, 30);
+    x.font = '700 22px ' + F; x.textAlign = 'right'; x.fillText('أسعار اليوم (دينار)', W - P, 70); x.textAlign = 'left'; x.direction = 'ltr'; x.fillText(dateTxt(), P, 70); x.direction = 'rtl';
+    x.fillRect(P, head - 6, W - 2 * P, 3);
+    var gap = 20, cw = (W - 2 * P - (c - 1) * gap) / c, nf = c === 2 ? 28 : 33, qf = c === 2 ? 30 : 36;
+    L.forEach(function(p, i){
+      var col = i % c, r = Math.floor(i / c), right = W - P - col * (cw + gap), left = right - cw, y = head + r * rowH + rowH / 2;
+      var q = num(p.defaultPrice); x.font = '900 ' + qf + 'px ' + F; x.textAlign = 'left'; x.direction = 'ltr'; var qw = x.measureText(q).width; x.fillText(q, left, y);
+      x.direction = 'rtl'; x.textAlign = 'right'; var fs = nf; x.font = '800 ' + fs + 'px ' + F;
+      while (fs > 16 && x.measureText(p.name).width > cw - qw - 12) { fs -= 1; x.font = '800 ' + fs + 'px ' + F; }
+      x.fillText(p.name, right, y);
+      x.save(); x.setLineDash([3, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(left, y + rowH / 2 - 1); x.lineTo(right, y + rowH / 2 - 1); x.stroke(); x.restore();
+    });
+    x.font = '800 20px ' + F; x.textAlign = 'center'; x.fillText(num(L.length) + ' مادة', W / 2, H - foot / 2);
+    return cv;
+  }
+  async function share(blob, name, mime){
+    try {
+      var f = new File([blob], name, { type: mime });
+      if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return true; }
+    } catch (er) { if (er && er.name === 'AbortError') return false; }
+    return saveFile(name, blob, mime);
+  }
+  window.psl2Save = async function(kind, btn){
+    if (!chosen().length) { try { showToast('اختار مادة وحدة على الأقل', true); } catch (x) {} return; }
+    if (btn) btn.style.opacity = '.6';
+    try {
+      try { await document.fonts.load('900 30px "Readex Pro"', 'أسعار'); await document.fonts.load('800 30px "Readex Pro"', 'أسعار'); } catch (x) {}
+      var cv = canvas(), d = new Date(), stamp = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      var ok;
+      if (kind === 'png') { var b = await new Promise(function(r){ cv.toBlob(r, 'image/png'); }); ok = await share(b, 'اسعار-' + stamp + '.png', 'image/png'); }
+      else { var wmm = (settings && settings.rWidth) || 80, wpt = wmm * 72 / 25.4; var pdf = canvasesToPdf([cv], wpt, function(j){ return j.h / j.w * wpt; }); ok = await share(pdf, 'اسعار-' + stamp + '.pdf', 'application/pdf'); }
+      if (ok) showToast(kind === 'png' ? 'تم حفظ الصورة ✓' : 'تم حفظ ملف PDF ✓');
+    } catch (er) { try { showToast('تعذّر الحفظ، جرّب مرة ثانية', true); } catch (x) {} }
+    finally { if (btn) btn.style.opacity = ''; }
+  };
 })();
 </script>
 </body></html>
