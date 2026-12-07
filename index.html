@@ -6096,7 +6096,7 @@ document.addEventListener('keydown', e => {
             tb.style.display = (mob && !vis) ? 'none' : '';
         } catch (e) {}
     }
-    window.addEventListener('resize', place); setInterval(place, 400); setTimeout(place, 50);
+    window.addEventListener('resize', place); setInterval(function(){ if (!document.hidden) place(); }, 1000); setTimeout(place, 50);
 })();
 (function () {
     const bar = document.createElement('div'), th = document.createElement('i'); bar.id = 'sbar'; bar.appendChild(th); document.body.appendChild(bar);
@@ -9805,10 +9805,12 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
   function conv(n){ var v = n.nodeValue; if (!v || !/[0-9]/.test(v) || v.trim() === '26') return; if (bad(n.parentElement)) return; var t = arD(v); if (t !== v) n.nodeValue = t; }
   function walk(root){ if (!root) return; if (root.nodeType === 3) return conv(root); if (root.nodeType !== 1 || bad(root)) return; var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, a = []; while ((n = w.nextNode())) a.push(n); a.forEach(conv); }
   var on = function(){ try { return arOn(); } catch (e) { return false; } };
-  var mo = new MutationObserver(function(ms){ if (!on()) return; ms.forEach(function(m){ if (m.type === 'characterData') conv(m.target); else m.addedNodes.forEach(walk); }); });
+  var q = [], raf = 0;
+  function flush(){ raf = 0; var a = q; q = []; a.forEach(function(x){ if (x.nodeType === 3) conv(x); else walk(x); }); }
+  var mo = new MutationObserver(function(ms){ if (!on()) return; ms.forEach(function(m){ if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function(n){ q.push(n); }); }); if (!raf) raf = requestAnimationFrame(flush); });
   function start(){ if (!document.body) return setTimeout(start, 200); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); if (on()) walk(document.body); }
   start();
-  setInterval(function(){ if (on()) walk(document.body); }, 5000);
+  setInterval(function(){ if (on() && !document.hidden) walk(document.body); }, 30000);
 })();
 </script>
 <style id="osum-short-css">
@@ -9828,9 +9830,29 @@ body.any-modal #cart-totals{display:none !important}
 <script>
 /* modalfix: نعرف إذا أكو نافذة مفتوحة */
 (function(){
-  function chk(){ var open = !!document.querySelector('.fixed[id^="modal-"]:not(.hidden), #osum-modal'); if (document.body) document.body.classList.toggle('any-modal', open); }
-  new MutationObserver(chk).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  var cr = 0;
+  function chk(){ cr = 0; var open = !!document.querySelector('.fixed[id^="modal-"]:not(.hidden), #osum-modal'); if (document.body && document.body.classList.contains('any-modal') !== open) document.body.classList.toggle('any-modal', open); }
+  new MutationObserver(function(){ if (!cr) cr = requestAnimationFrame(chk); }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
   setInterval(chk, 1000); chk();
+})();
+</script>
+<style id="perf-css">
+/* سلاسة: نخلي الحركات الزخرفية على كرت الشاشة، ونوقفها وقت السحب، ونشيل التغبيش اللي ما ينشاف */
+.empty-ill svg,.empty-ill-static svg,.issue-btn::after,html.nt .nt-shine,html.nt .nt-logo,html.nt .nt-leaf,html.nt #net-badge .net-bars i,#orders-badge,#debts-badge{will-change:transform,opacity}
+body.is-scrolling .empty-ill svg,body.is-scrolling .empty-ill-static svg,body.is-scrolling .issue-btn::after,body.is-scrolling .nt-shine,body.is-scrolling .nt-logo,body.is-scrolling .nt-leaf,body.is-scrolling .net-bars i,body.is-scrolling #orders-badge,body.is-scrolling #debts-badge{animation-play-state:paused !important}
+body.lg header,body.lg #info-strip{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body.lg{--lg-blur:blur(16px) saturate(150%)}
+#cart-totals,#ch-fab,header.alwa-hd{transform:translateZ(0)}
+#products-grid > *{content-visibility:auto;contain-intrinsic-size:auto 170px}
+#archive-grid > *{content-visibility:auto;contain-intrinsic-size:auto 260px}
+#orders-list > *{content-visibility:auto;contain-intrinsic-size:auto 200px}
+#screen-pos,#screen-archive,#screen-orders,#screen-settings{-webkit-overflow-scrolling:touch}
+</style>
+<script>
+/* perf: وقت السحب نوقف الحركات الزخرفية حتى يبقى السحب ناعم */
+(function(){
+  var t = 0;
+  document.addEventListener('scroll', function(){ if (!document.body.classList.contains('is-scrolling')) document.body.classList.add('is-scrolling'); clearTimeout(t); t = setTimeout(function(){ document.body.classList.remove('is-scrolling'); }, 180); }, { capture: true, passive: true });
 })();
 </script>
 </body></html>
