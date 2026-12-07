@@ -4270,7 +4270,7 @@ function renderOrderPicker() {
     if (orderCat === 'farmers') {
         const btn = (f, pr) => { const nm = pr.name + ' (' + f.name + ')', d = orderDraft.find(x => x.name === nm);
             return `<button type="button" onclick="addDraftFarmer('${f.id}','${pr.id}')" class="relative bg-white border ${d ? 'border-brand-600 ring-2 ring-brand-500' : 'border-amber-300'} rounded-xl py-2 px-1 text-center active:scale-95 transition min-h-[64px]">
-            <div class="leading-none">${picOf(pr, 34, '🥬')}</div><div class="font-bold text-[12px] mt-1">${esc(pr.name)}</div>
+            <div class="leading-none">${picOf(pr, 34, '🥬')}</div><div class="font-bold text-[12px] mt-1">${esc(pr.name)}</div>${Number(pr.price) > 0 ? `<div class="op-price">${fmt(pr.price)}</div>` : ''}
             ${d ? `<span class="absolute -top-2 -left-2 bg-brand-600 text-white text-[11px] font-black rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1">${d.bags || '✓'}</span>` : ''}</button>`; };
         let h = '';
         (farmers || []).forEach(f => { const ps = (f.prods || []).filter(pr => (pr.name + ' ' + f.name).toLowerCase().includes(kw)); if (!ps.length) return;
@@ -4281,7 +4281,7 @@ function renderOrderPicker() {
     $('o-picker').innerHTML = [...products.filter(p => p.id >= 1e12), ...products.filter(p => p.id < 1e12)].filter(p => (orderCat === 'all' || p.category === orderCat) && p.name.toLowerCase().includes(kw)).map(p => {
         const d = orderDraft.find(x => x.name === p.name);
         return `<button type="button" onclick="addDraftProduct(${p.id})" class="relative bg-white border ${d ? 'border-brand-600 ring-2 ring-brand-500' : 'border-slate-200'} rounded-xl py-2 px-1 text-center active:scale-95 transition min-h-[64px]">
-            <div class="leading-none">${picOf(p, 34)}</div><div class="font-bold text-[12px] mt-1">${esc(p.name)}</div>
+            <div class="leading-none">${picOf(p, 34)}</div><div class="font-bold text-[12px] mt-1">${esc(p.name)}</div>${Number(p.defaultPrice) > 0 ? `<div class="op-price">${fmt(p.defaultPrice)}</div>` : ''}
             ${d ? `<span class="absolute -top-2 -left-2 bg-brand-600 text-white text-[11px] font-black rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1">${d.bags || '✓'}</span>` : ''}</button>`;
     }).join('');
 }
@@ -5700,7 +5700,7 @@ let cpickRow = 0;
 function calcPickOpen(i) { cpickRow = i; $('cpick-q').value = ''; calcPickRender(); $('modal-cpick').classList.remove('hidden'); }
 function calcPickRender() {
     const kw = ($('cpick-q').value || '').toLowerCase();
-    $('cpick-grid').innerHTML = [...products.filter(p => p.id >= 1e12), ...products.filter(p => p.id < 1e12)].filter(p => p.name.toLowerCase().includes(kw)).map(p => `<button type="button" onclick="calcPickSet(${p.id})" class="bg-white border border-slate-200 rounded-xl py-2 px-1 text-center active:scale-95 transition"><div class="leading-none">${picOf(p, 34)}</div><div class="font-bold text-[12px] mt-1">${esc(p.name)}</div><div class="text-[10px] text-slate-400 font-mono">${p.defaultPrice > 0 ? fmt(p.defaultPrice) : ''}</div></button>`).join('') || '<div class="col-span-3 text-center text-slate-400 py-6 text-sm">ما كو مادة بهالاسم. اكتبها يدوياً بخانة المادة.</div>';
+    $('cpick-grid').innerHTML = [...products.filter(p => p.id >= 1e12), ...products.filter(p => p.id < 1e12)].filter(p => p.name.toLowerCase().includes(kw)).map(p => `<button type="button" onclick="calcPickSet(${p.id})" class="bg-white border border-slate-200 rounded-xl py-2 px-1 text-center active:scale-95 transition"><div class="leading-none">${picOf(p, 34)}</div><div class="font-bold text-[12px] mt-1">${esc(p.name)}</div>${Number(p.defaultPrice) > 0 ? `<div class="op-price">${fmt(p.defaultPrice)}</div>` : ''}<div class="text-[10px] text-slate-400 font-mono">${p.defaultPrice > 0 ? fmt(p.defaultPrice) : ''}</div></button>`).join('') || '<div class="col-span-3 text-center text-slate-400 py-6 text-sm">ما كو مادة بهالاسم. اكتبها يدوياً بخانة المادة.</div>';
 }
 function calcPickSet(id) {
     const p = products.find(x => x.id === id); if (!p) return; const r = calcData.rows[cpickRow]; if (!r) return;
@@ -7675,22 +7675,54 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
 })();
 // ---------- سحب الأزرار العائمة لأي مكان ----------
 (function fabDrag() {
-    const SEL = '#ch-fab,#ai-fab'; let st = null;
-    const place = (el, x, y) => { const w = el.offsetWidth || 50, h = el.offsetHeight || 50; x = Math.max(16 - w, Math.min(innerWidth - 16, x)); y = Math.max(4, Math.min(innerHeight - h - 4, y)); el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('bottom', 'auto', 'important'); el.style.setProperty('right', 'auto', 'important'); return { x, y }; };
-    const load = el => { try { const p = JSON.parse(localStorage.getItem('alwa_pos_' + el.id) || 'null'); if (p) { place(el, p.x, p.y); el.classList.toggle('fab-tuck', !!p.t); el._side = p.s || (p.x < innerWidth / 2 ? 'l' : 'r'); } } catch (e) {} };
-    const snap = (el, tuck, side, y) => { const w = el.offsetWidth || 50; el.classList.add('fab-anim'); setTimeout(() => el.classList.remove('fab-anim'), 320); const x = tuck ? (side === 'l' ? 16 - w : innerWidth - 16) : (side === 'l' ? 8 : innerWidth - w - 8); el.classList.toggle('fab-tuck', tuck); el._side = side; const p = place(el, x, y); p.t = tuck ? 1 : 0; p.s = side; try { localStorage.setItem('alwa_pos_' + el.id, JSON.stringify(p)); } catch (e) {} return p; };
-    document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest(SEL); if (!el) return; const r = el.getBoundingClientRect(); st = { el, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, drag: false, id: e.pointerId }; window._ntDragged = false; }, true);
+    // الأزرار العائمة تنسحب لأي مكان. إذا سحبتها لبرّا الشاشة تصير شريط صغير على الحافة (مثل المكالمة بالآيفون)، وتضغطه أو تسحبه لجوّا يرجع دائرة
+    const SEL = '#ch-fab,#ai-fab', TW = 16, TH = 86; let st = null;
+    const isT = el => el.classList.contains('fab-tuck');
+    const place = (el, x, y) => { const w = el.offsetWidth || 50, h = el.offsetHeight || 50; x = Math.max(TW - w, Math.min(innerWidth - TW, x)); y = Math.max(4, Math.min(innerHeight - h - 4, y)); el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('bottom', 'auto', 'important'); el.style.setProperty('right', 'auto', 'important'); return { x, y }; };
+    const save = (el, p) => { try { localStorage.setItem('alwa_pos_' + el.id, JSON.stringify(p)); } catch (e) {} };
+    // cy = منتصف الزر عمودياً
+    const snap = (el, tuck, side, cy, anim) => {
+        if (anim !== false) { el.classList.add('fab-anim'); clearTimeout(el._at); el._at = setTimeout(() => el.classList.remove('fab-anim'), 380); }
+        el.classList.toggle('fab-tuck', tuck); el.classList.toggle('fab-tl', tuck && side === 'l'); el.classList.toggle('fab-tr', tuck && side === 'r'); el._side = side;
+        const w = tuck ? TW : 50, h = tuck ? TH : 50;
+        const x = tuck ? (side === 'l' ? 0 : innerWidth - TW) : (side === 'l' ? 8 : innerWidth - w - 8);
+        const p = place(el, x, cy - h / 2); save(el, { x: p.x, y: p.y, cy: p.y + h / 2, t: tuck ? 1 : 0, s: side }); return p;
+    };
+    const load = el => { try { const p = JSON.parse(localStorage.getItem('alwa_pos_' + el.id) || 'null'); if (!p) return; const side = p.s || (p.x < innerWidth / 2 ? 'l' : 'r'); const cy = p.cy != null ? p.cy : p.y + 25; snap(el, !!p.t, side, cy, false); } catch (e) {} };
+    document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest(SEL); if (!el) return; const r = el.getBoundingClientRect(); st = { el, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, drag: false, id: e.pointerId, tuck: isT(el) }; window._ntDragged = false; }, true);
     document.addEventListener('pointermove', e => {
         if (!st) return; const dx = e.clientX - st.sx, dy = e.clientY - st.sy;
-        if (!st.drag && Math.hypot(dx, dy) > 10) { st.drag = true; window._ntDragged = true; st.el.classList.add('fab-drag'); try { st.el.setPointerCapture(st.id); } catch (x) {} }
+        if (!st.drag && Math.hypot(dx, dy) > 10) {
+            st.drag = true; window._ntDragged = true; st.el.classList.add('fab-drag'); try { st.el.setPointerCapture(st.id); } catch (x) {}
+            if (st.tuck) { const side = st.el._side || 'l', cy = st.oy + TH / 2; st.el.classList.remove('fab-tuck', 'fab-tl', 'fab-tr'); st.ox = side === 'l' ? -20 : innerWidth - 30; st.oy = cy - 25; }
+        }
         if (st.drag) { e.preventDefault(); st.pos = place(st.el, st.ox + dx, st.oy + dy); }
     }, { capture: true, passive: false });
-    const end = () => { if (!st) return; if (st.drag) { st.el.classList.remove('fab-drag'); const r = st.el.getBoundingClientRect(), w = r.width || 50, side = (r.left + w / 2) < innerWidth / 2 ? 'l' : 'r', tuck = r.left < -w * 0.3 || r.right > innerWidth + w * 0.3; snap(st.el, tuck, side, r.top); setTimeout(() => { window._ntDragged = false; }, 350); } st = null; };
+    const end = () => {
+        if (!st) return; const el = st.el;
+        if (st.drag) {
+            el.classList.remove('fab-drag');
+            const r = el.getBoundingClientRect(), w = r.width || 50, side = (r.left + w / 2) < innerWidth / 2 ? 'l' : 'r', tuck = r.left < -w * 0.3 || r.right > innerWidth + w * 0.3;
+            snap(el, tuck, side, r.top + r.height / 2);
+            setTimeout(() => { window._ntDragged = false; }, 350);
+        } else if (st.tuck) {   // ضغطة على الشريط: يرجع دائرة
+            const r = el.getBoundingClientRect(); snap(el, false, el._side || 'l', r.top + r.height / 2);
+            window._ntDragged = true; setTimeout(() => { window._ntDragged = false; }, 400);
+        }
+        st = null;
+    };
     document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
-    document.addEventListener('click', e => { const f = e.target.closest && e.target.closest(SEL); if (!f) return; if (window._ntDragged) { e.stopPropagation(); e.preventDefault(); return; } if (f.classList.contains('fab-tuck')) { e.stopPropagation(); e.preventDefault(); snap(f, false, f._side || 'l', f.getBoundingClientRect().top); } }, true);
-    const s = document.createElement('style'); s.textContent = '.fab-drag{transform:scale(1.15)!important;box-shadow:0 18px 34px rgba(0,0,0,.38)!important;transition:none!important;cursor:grabbing}#ch-fab,#ai-fab{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'; document.head.appendChild(s);
+    document.addEventListener('click', e => { const f = e.target.closest && e.target.closest(SEL); if (!f) return; if (window._ntDragged || isT(f)) { e.stopPropagation(); e.preventDefault(); } }, true);
+    const s = document.createElement('style');
+    s.textContent = '.fab-drag{transform:scale(1.15)!important;box-shadow:0 18px 34px rgba(0,0,0,.38)!important;transition:none!important;cursor:grabbing}#ch-fab,#ai-fab{z-index:10000 !important;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
+        + '#ch-fab.fab-anim,#ai-fab.fab-anim{transition:left .34s cubic-bezier(.2,.9,.3,1.15),top .34s cubic-bezier(.2,.9,.3,1.15),width .34s cubic-bezier(.2,.9,.3,1.15),height .34s cubic-bezier(.2,.9,.3,1.15),border-radius .34s,opacity .3s !important}'
+        + '#ch-fab.fab-tuck,#ai-fab.fab-tuck{width:' + TW + 'px !important;height:' + TH + 'px !important;opacity:.92;border-width:1px !important}'
+        + '#ch-fab.fab-tl,#ai-fab.fab-tl{border-radius:0 14px 14px 0 !important;border-left:0 !important}#ch-fab.fab-tr,#ai-fab.fab-tr{border-radius:14px 0 0 14px !important;border-right:0 !important}'
+        + '#ch-fab.fab-tuck svg,#ai-fab.fab-tuck svg,#ai-fab.fab-tuck *{opacity:0;transition:opacity .15s}#ch-fab.fab-tuck::after,#ai-fab.fab-tuck::after{content:"";position:absolute;top:50%;left:50%;width:4px;height:30px;border-radius:4px;background:currentColor;opacity:.55;transform:translate(-50%,-50%)}'
+        + '#ch-fab.fab-tuck #ch-badge{opacity:1 !important;transform:scale(.8)}';
+    document.head.appendChild(s);
     setInterval(() => { document.querySelectorAll(SEL).forEach(el => { if (!el._pos) { el._pos = 1; load(el); } }); }, 1000);
-    addEventListener('resize', () => document.querySelectorAll(SEL).forEach(el => { if (el.style.top) snap(el, el.classList.contains('fab-tuck'), el._side || 'l', parseFloat(el.style.top)); }));
+    addEventListener('resize', () => document.querySelectorAll(SEL).forEach(el => { if (el.style.top) { const r = el.getBoundingClientRect(); snap(el, isT(el), el._side || 'l', r.top + r.height / 2, false); } }));
 })();
 </script>
 <script>
@@ -9440,6 +9472,7 @@ body.lg #done-row .dr-c{box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 html.dark body.lg #ch-fab{background:rgba(15,23,42,.45) !important;color:#a7f3d0 !important}
 html.dark body.lg #ch-fab svg{color:#a7f3d0 !important;stroke:#a7f3d0}
 @media (prefers-reduced-transparency: reduce){body.lg #cart-totals{background:rgba(6,40,28,.95) !important}}
+.op-price{display:inline-block;margin-top:3px;padding:1px 9px;border-radius:999px;font:800 12px 'Readex Pro',Cairo,sans-serif;background:rgba(22,163,74,.14);color:#15803d;font-variant-numeric:tabular-nums}html.dark .op-price{background:rgba(74,222,128,.14);color:#86efac}
 </style>
 <script>
 /* liquidglass: شكل الزجاج (اختياري من الإعدادات ← الشكل واللغة) */
@@ -9461,8 +9494,6 @@ html.dark body.lg #ch-fab svg{color:#a7f3d0 !important;stroke:#a7f3d0}
 })();
 </script>
 <style id="lg-css2">
-#ch-fab.fab-anim,#ai-fab.fab-anim{transition:left .3s cubic-bezier(.2,.9,.3,1.2),top .3s,opacity .3s !important}
-#ch-fab.fab-tuck,#ai-fab.fab-tuck{opacity:.75}
 /* الزجاج بكل مكان يطفو فوق المحتوى */
 body.lg #toast{background:rgba(15,23,42,.62) !important;border:1px solid rgba(255,255,255,.35) !important;border-radius:999px !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-hi),0 12px 30px -10px rgba(0,0,0,.5) !important}
 body.lg .fixed[id^="modal-"]:not(.hidden){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
