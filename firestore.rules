@@ -1,16 +1,106 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // غيّر هذه القائمة: ضع فيها بالضبط أسماء المستخدمين مع @alwa.app (المدير والعمال)
-    function allowed() {
-      return request.auth != null && request.auth.token.email in [
-        "zirak@alwa.app",
-        "laptop@alwa.app",
-        "phone@alwa.app"
-      ];
+    // ===== مين هو =====
+    function signed() { return request.auth != null; }
+    function em() { return signed() && request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
+    function verified() { return signed() && request.auth.token.email_verified == true; }
+    // حسابات علوة سه‌فين (العلوة الأصلية)
+    function isMain() { return em() in ['zirak@alwa.app', 'laptop@alwa.app', 'phone@alwa.app']; }
+    // صاحب البرنامج
+    function isSuper() { return em() == 'zirak@alwa.app'; }
+    function meRef() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasMe() { return signed() && exists(meRef()); }
+    function myTid() { return get(meRef()).data.tid; }
+    function myRole() { return get(meRef()).data.role; }
+    function tenantStatus(tid) { return get(/databases/$(database)/documents/tenants/$(tid)).data.status; }
+    // عضو بعلوة شغّالة
+    function member(tid) { return hasMe() && myTid() == tid && tenantStatus(tid) == 'active'; }
+    // صاحب العلوة
+    function ownerOf(tid) { return hasMe() && myTid() == tid && myRole() == 'owner'; }
+    function isGlobal(col) { return col in ['tenants', 'users', 'invites', 'sessions']; }
+    // مسح نهائي مسموح بس للرسائل والإعدادات الصغيرة، مو للفواتير والديون والمواد
+    function deletable(col) { return col in ['chat', 'chatv', 'cfg']; }
+
+    // ===== بيانات علوة سه‌فين (بالجذر) =====
+    match /{col}/{doc=**} {
+      allow read, create, update: if isMain() && !isGlobal(col);
+      allow delete: if isMain() && deletable(col);
     }
-    match /{document=**} {
-      allow read, write: if allowed();
+
+    // ===== العلاوي =====
+    match /tenants/{tid} {
+      allow get: if isSuper() || (hasMe() && myTid() == tid);
+      allow list: if isSuper();
+      allow create: if verified() && !isMain() && tid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'writer', 'ownerUid', 'ownerEmail', 'ownerName', 'status', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerEmail == em()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+        && request.resource.data.writer is string && request.resource.data.writer.size() <= 60;
+      allow update: if (isSuper()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedAt', 'note'])
+          && request.resource.data.status in ['pending', 'active', 'blocked'])
+        || (ownerOf(tid) && tenantStatus(tid) == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'writer']));
+      allow delete: if false;
+
+      // بيانات العلوة: بس أعضاءها، وصاحب البرنامج ما يشوفها
+      match /{col}/{doc=**} {
+        allow read, create, update: if member(tid);
+        allow delete: if member(tid) && deletable(col);
+      }
+    }
+
+    // ===== المستخدمين =====
+    match /users/{uid} {
+      allow get: if signed() && (request.auth.uid == uid || isSuper() || ownerOf(resource.data.tid));
+      allow list: if isSuper() || (hasMe() && myRole() == 'owner' && resource.data.tid == myTid());
+      allow create: if verified() && !isMain() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['tid', 'role', 'email', 'name', 'createdAt'])
+        && request.resource.data.email == em()
+        && (
+          (request.resource.data.role == 'owner' && request.resource.data.tid == uid
+            && getAfter(/databases/$(database)/documents/tenants/$(uid)).data.ownerUid == uid)
+          || (request.resource.data.role in ['cashier', 'worker']
+            && exists(/databases/$(database)/documents/invites/$(em()))
+            && get(/databases/$(database)/documents/invites/$(em())).data.tid == request.resource.data.tid
+            && get(/databases/$(database)/documents/invites/$(em())).data.role == request.resource.data.role)
+        );
+      allow update: if false;
+      allow delete: if signed() && resource.data.role != 'owner' && (ownerOf(resource.data.tid) || isSuper());
+    }
+
+    // ===== دعوات العمال =====
+    match /invites/{email} {
+      allow get: if signed() && (em() == email || ownerOf(resource.data.tid));
+      allow list: if hasMe() && myRole() == 'owner' && resource.data.tid == myTid();
+      allow create, update: if ownerOf(request.resource.data.tid) && tenantStatus(request.resource.data.tid) == 'active'
+        && email == email.lower() && email != em()
+        && request.resource.data.keys().hasOnly(['tid', 'role', 'by', 'createdAt'])
+        && request.resource.data.role in ['cashier', 'worker']
+        && request.resource.data.by == request.auth.uid;
+      allow delete: if ownerOf(resource.data.tid);
+    }
+
+    // ===== الأجهزة =====
+    match /sessions/{sid} {
+      allow get: if signed() && (resource == null || resource.data.uid == request.auth.uid || isSuper() || (resource.data.tid != '' && ownerOf(resource.data.tid)));
+      allow list: if isSuper() || (hasMe() && myRole() == 'owner' && resource.data.tid == myTid());
+      allow create: if signed() && sid.matches(request.auth.uid + '_.+')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.revoked == false
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'tid', 'ua', 'first', 'last', 'revoked'])
+        && request.resource.data.tid == (isMain() ? '' : (hasMe() ? myTid() : '-'));
+      allow update: if signed() && (
+          (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'ua']))
+          || ((isSuper() || (resource.data.tid != '' && ownerOf(resource.data.tid)))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked', 'revokedAt'])
+            && request.resource.data.revoked == true));
+      allow delete: if isSuper();
     }
   }
 }
