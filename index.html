@@ -9635,7 +9635,8 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
     ticket:  { headBox: 'solid', thLines: 1, tblDash: true, sep: 'none', fin: 'invert', finR: 999 },
     bold:    { k: 1.15, w: 900, headBot: 'solid3', thLines: 2.5, sep: 'solid', fin: 'outline' },
     formal:  { outer: true, headBox: 'double', grid: true, thInv: true, totBox: true, fin: 'outline', finR: 10 },
-    pos:     { headSplit: true, headBot: 'dash', list: true, listDash: true, sep: 'dash', dash: true, fin: 'plain', finK: 1.5 }
+    boxed:   { outer: true, grid: true, headBot: 'double', fin: 'outline', bigNums: true, dblTot: true },
+    pos:     { headSplit: true, bigNums: true, headBot: 'dash', list: true, listDash: true, sep: 'dash', dash: true, fin: 'plain', finK: 1.5 }
   };
   window.drawReceiptCanvas = async function(inv){
     var st = (settings && settings.rStyle) || 'classic', C = CFG[st];
@@ -9650,7 +9651,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
     var line = function(th, dash, x0, x1){ ctx.strokeStyle = '#000'; ctx.lineWidth = th || 2; ctx.setLineDash(dash === 'dot' ? [3, 5] : dash ? [9, 6] : []); ctx.beginPath(); ctx.moveTo(x0 == null ? P : x0, y); ctx.lineTo(x1 == null ? W - P : x1, y); ctx.stroke(); ctx.setLineDash([]); };
     var hr = function(th, dash, gap){ y += 2; line(th, dash); y += (gap == null ? 8 : gap); };
     var rr = function(x, yy, w, h, r){ ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, yy, w, h, Math.min(r, h / 2)); else ctx.rect(x, yy, w, h); };
-    var row = function(l, r, font, color){ ctx.font = font; ctx.fillStyle = color || '#000'; ctx.textAlign = 'right'; ctx.fillText(l, R, y); ctx.textAlign = 'left'; ctx.fillText(r, P, y); y += Math.max(lh, Math.round(px(font) * 1.4)); };
+    var row = function(l, r, font, color){ ctx.font = font; ctx.fillStyle = color || '#000'; ctx.textAlign = 'right'; ctx.fillText(l, R, y); ctx.textAlign = 'left'; if (C.bigNums) ctx.font = font.replace(/^\d+/, '900'); ctx.fillText(r, P, y); y += Math.max(lh, Math.round(px(font) * 1.4)); };
     // صندوق المبلغ النهائي
     var finBox = function(l, r, kk){
       if (C.fin === 'plain') { y += 4; line(3); y += 5; line(3); y += 10; var fp = F(900, Math.round(fs * (kk || C.finK || 1.4))); ctx.font = F(900, Math.round(fs * 1.1)); ctx.fillStyle = '#000'; ctx.textBaseline = 'middle'; var hh2 = Math.round(px(fp) * 1.3); ctx.textAlign = 'right'; ctx.fillText(l, R, y + hh2 / 2); ctx.font = fp; ctx.textAlign = 'left'; ctx.fillText(r, P, y + hh2 / 2); ctx.textBaseline = 'top'; y += hh2 + 8; return; }
@@ -9714,7 +9715,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
           if (head && C.thInv) { ctx.fillStyle = '#000'; ctx.fillRect(P, y0, W - 2 * P, h); }
           var xr = R, color = head && C.thInv ? '#fff' : '#000';
           cols.forEach(function(c){
-            ctx.fillStyle = color; ctx.font = f;
+            ctx.fillStyle = color; ctx.font = (!head && C.bigNums && c.k === 't') ? F(900, Math.round(fs * 1.12)) : f;
             if (c.k === 'n') { ctx.textAlign = 'right'; nl.forEach(function(l, k){ ctx.fillText(l, xr - 4, y0 + pad + k * lh); }); }
             else { ctx.textAlign = c.k === 't' ? 'left' : 'center'; ctx.fillText(String(vals[c.k]), c.k === 't' ? xr - c.w + 4 : xr - c.w / 2, y0 + pad); }
             if (C.grid) { ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(xr - c.w, y0, c.w, h); }
@@ -9734,7 +9735,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
       }
       // ---- المجاميع ----
       var ty0 = y; if (C.totBox) y += 8;
-      if (!C.tblDash && !C.list) { line(2, C.dash); y += 8; }
+      if (!C.tblDash && !C.list) { if (C.dblTot) { y += 2; line(3); y += 5; line(3); y += 10; } else { line(2, C.dash); y += 8; } }
       if (settings.rShowBreak !== false) { row('مجموع المواد:', fmt(inv.subtotal) + ' د.ع', F(700, fs - 1)); row(L.comm + ' (' + (inv.rate == null ? 6 : inv.rate) + '%):', fmt(inv.commission) + ' د.ع', F(800, fs - 1)); }
       var hasDebt = inv.debtLeft > 0 || inv.debtor || inv.recv > 0;
       if (hasDebt) { y += 2; line(2, C.dash); y += 8; row(L.grand, fmt(inv.grandTotal) + ' د.ع', F(900, Math.round(fs * 1.15))); }
@@ -9784,5 +9785,30 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
 <script>
 /* posbtn: زر الوصلة العالمية */
 (function(){ function f(){ var box=document.getElementById('rstyle-btns'); if(!box) return; if(!box.querySelector('[data-st="pos"]')){ var b=document.createElement('button'); b.className='r-style-btn'; b.dataset.st='pos'; b.textContent='🌍 الوصلة العالمية'; b.setAttribute('onclick',"setRStyle('pos')"); box.insertBefore(b, box.firstChild); } var cur=(typeof settings!=='undefined'&&settings.rStyle)||'classic'; box.querySelectorAll('.r-style-btn').forEach(function(x){ x.classList.toggle('active', x.dataset.st===cur); }); } setInterval(function(){ try{f();}catch(e){} },1200); })();
+</script>
+<style id="nums-css">
+/* أرقام عريضة وكبيرة بـ«جدول بإطار» */
+#printable-receipt.rs-boxed .r-tbl tbody td{font-weight:900 !important}
+#printable-receipt.rs-boxed .r-tbl tbody td:nth-child(5){font-size:1.12em}
+#printable-receipt.rs-boxed #p-tot{border-top:5px double #000 !important;padding-top:6px !important}
+#printable-receipt.rs-boxed #p-tot span:last-child{font-weight:900}
+#printable-receipt.rs-boxed #p-grand-row{font-size:1.05rem !important}
+#printable-receipt.rs-boxed #p-tot div.r-final{font-size:1.5em !important}
+#printable-receipt.rs-boxed #p-tot div.r-final span:first-child{font-size:.75em;align-self:center}
+#printable-receipt.rs-pos .r-tbl tbody td:nth-child(n+2){font-weight:800}
+</style>
+<script>
+/* ardig-all: الأرقام العربية (٠١٢٣) بكل البرنامج، مو بس بالوصلات. تمشي ويا خيار «أرقام عربية» بإعدادات الوصلة */
+(function(){
+  var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE|NOSCRIPT)$/;
+  function bad(el){ for (var e = el; e && e !== document.body; e = e.parentElement) { if (SKIP.test(e.tagName) || e.isContentEditable || e.id === 'rp-path' || e.id === 'gem-box' || e.id === 'splash' || e.tagName === 'A' || (e.dataset && e.dataset.noar != null)) return true; } return false; }
+  function conv(n){ var v = n.nodeValue; if (!v || !/[0-9]/.test(v) || v.trim() === '26') return; if (bad(n.parentElement)) return; var t = arD(v); if (t !== v) n.nodeValue = t; }
+  function walk(root){ if (!root) return; if (root.nodeType === 3) return conv(root); if (root.nodeType !== 1 || bad(root)) return; var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, a = []; while ((n = w.nextNode())) a.push(n); a.forEach(conv); }
+  var on = function(){ try { return arOn(); } catch (e) { return false; } };
+  var mo = new MutationObserver(function(ms){ if (!on()) return; ms.forEach(function(m){ if (m.type === 'characterData') conv(m.target); else m.addedNodes.forEach(walk); }); });
+  function start(){ if (!document.body) return setTimeout(start, 200); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); if (on()) walk(document.body); }
+  start();
+  setInterval(function(){ if (on()) walk(document.body); }, 5000);
+})();
 </script>
 </body></html>
