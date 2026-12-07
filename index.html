@@ -9510,4 +9510,246 @@ body.lg header{-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-b
 body.lg header .tab-btn{border-radius:999px !important}
 body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
 </style>
+<style id="rs2-css">/* ===== أشكال الوصلات (جدول بإطار ما تغيّر) ===== */
+/* عام: الصناديق السودة لازم كتابتها بيضة وواضحة */
+#printable-receipt .r-inv,#printable-receipt .r-inv *{color:#fff !important;-webkit-text-stroke:0 !important}
+
+/* كلاسيك: خطين فوق وتحت الراس، الجدول بخطوط أفقية، الإجمالي بإطار مدوّر */
+#printable-receipt.rs-classic .r-head{border-top:3px solid #000;border-bottom:3px double #000;padding:6px 0 8px;margin-bottom:8px}
+#printable-receipt.rs-classic .r-tbl thead tr{border-top:2px solid #000;border-bottom:2px solid #000}
+#printable-receipt.rs-classic .r-tbl tbody tr{border-bottom:1px solid #000}
+#printable-receipt.rs-classic .r-tbl td{padding-top:3px !important;padding-bottom:3px !important}
+
+/* عصري: راس أسود والإجمالي أسود، الكتابة بيضة */
+#printable-receipt.rs-modern .r-head{background:#000 !important;color:#fff !important;border-radius:10px}
+#printable-receipt.rs-modern .r-head *{color:#fff !important;-webkit-text-stroke:0 !important}
+#printable-receipt.rs-modern .r-tbl thead tr{background:#000 !important}
+#printable-receipt.rs-modern .r-tbl thead th{color:#fff !important;-webkit-text-stroke:0 !important;padding:4px 3px !important}
+#printable-receipt.rs-modern .r-tbl tbody tr:nth-child(even){background:transparent !important}
+#printable-receipt.rs-modern .r-tbl tbody tr{border-bottom:1px solid #000}
+#printable-receipt.rs-modern .r-total{background:#000 !important;color:#fff !important;-webkit-text-stroke:0 !important;border-radius:10px;padding:6px 10px !important;border:0 !important;margin-top:4px}
+#printable-receipt.rs-modern .r-total *{color:#fff !important;-webkit-text-stroke:0 !important}
+
+/* منقّط: كل الفواصل متقطعة، والراس داخل إطار متقطع */
+#printable-receipt.rs-dotted .r-head{border:2px dashed #000;border-radius:10px;padding:6px 4px;margin-bottom:8px}
+#printable-receipt.rs-dotted .r-tbl thead tr{border-top:2px dashed #000;border-bottom:2px dashed #000}
+#printable-receipt.rs-dotted .r-tbl tbody tr{border-bottom:1px dotted #000}
+#printable-receipt.rs-dotted #p-tot,#printable-receipt.rs-dotted #p-tot > div{border-top-style:dashed !important}
+#printable-receipt.rs-dotted .r-final{border-style:dashed !important}
+
+/* مضغوط: أقل مسافات وورق، بس الأرقام تبقى عريضة */
+#printable-receipt.rs-compact{padding:6px !important}
+#printable-receipt.rs-compact .r-head{padding-bottom:3px !important;margin-bottom:3px !important}
+#printable-receipt.rs-compact .r-head h2{font-size:1.1em !important;line-height:1.2}
+#printable-receipt.rs-compact .r-head p{margin:0 !important;line-height:1.25}
+#printable-receipt.rs-compact .mb-2{margin-bottom:3px !important}
+#printable-receipt.rs-compact .r-tbl td,#printable-receipt.rs-compact .r-tbl th{padding-top:1px !important;padding-bottom:1px !important;line-height:1.3}
+#printable-receipt.rs-compact #p-tot{padding-top:2px !important}
+#printable-receipt.rs-compact #p-tot > *{margin-top:1px !important}
+#printable-receipt.rs-compact .mt-4{margin-top:4px !important;padding-top:3px !important}
+#printable-receipt.rs-compact .r-final{padding:3px 12px !important;margin-top:3px}
+
+/* إجمالي كبير: المبلغ النهائي بصندوق أسود كبير */
+#printable-receipt.rs-big .r-head{border-bottom:4px solid #000}
+#printable-receipt.rs-big .r-final,#printable-receipt.rs-big #p-grand-row.r-final{background:#000 !important;color:#fff !important;-webkit-text-stroke:0 !important;border:0 !important;border-radius:12px;padding:8px 12px !important;font-size:1.7em !important;margin-top:6px}
+#printable-receipt.rs-big .r-final *{color:#fff !important;-webkit-text-stroke:0 !important}
+#printable-receipt.rs-big .r-final span:first-child{font-size:.72em;align-self:center}
+#printable-receipt.rs-big #p-grand-row:not(.r-final){font-size:1.2em !important}
+
+/* قائمة واضحة: كل مادة سطرين، الاسم كبير وتحته الحساب */
+#printable-receipt.rs-list .r-head{border-bottom:3px solid #000;padding-bottom:6px;margin-bottom:6px}
+#printable-receipt.rs-list .r-tbl thead{display:none}
+#printable-receipt.rs-list .r-tbl,#printable-receipt.rs-list .r-tbl tbody{display:block;width:100%}
+#printable-receipt.rs-list .r-tbl tbody tr{display:grid;grid-template-columns:auto auto auto 1fr;grid-template-areas:"n n n t" "b w p t";column-gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed #000}
+#printable-receipt.rs-list .r-tbl tbody td{padding:0 !important;text-align:right !important;white-space:nowrap;width:auto !important;min-width:0 !important;max-width:none !important;overflow:visible !important}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(1){grid-area:n;font-size:1.25em;font-weight:900;white-space:normal}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(2){grid-area:b}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(3){grid-area:w}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(4){grid-area:p}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(5){grid-area:t;text-align:left !important;font-size:1.25em;font-weight:900}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(2)::before{content:"عدد "}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(3)::before{content:"كيلو "}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(4)::before{content:"× "}
+#printable-receipt.rs-list .r-tbl tbody td:nth-child(2),#printable-receipt.rs-list .r-tbl tbody td:nth-child(3),#printable-receipt.rs-list .r-tbl tbody td:nth-child(4){font-size:.95em}
+
+/* تذكرة: الراس بإطار مدوّر، فواصل قص، والإجمالي شريط أسود */
+#printable-receipt.rs-ticket .r-head{border:2.5px solid #000;border-radius:14px;padding:8px 4px;margin-bottom:6px}
+#printable-receipt.rs-ticket .r-head h2{letter-spacing:.3px}
+#printable-receipt.rs-ticket .r-tbl{border-top:2px dashed #000;border-bottom:2px dashed #000}
+#printable-receipt.rs-ticket .r-tbl thead tr{border-bottom:1.5px solid #000}
+#printable-receipt.rs-ticket #p-tot{border-top:0 !important}
+#printable-receipt.rs-ticket .r-final{background:#000 !important;color:#fff !important;-webkit-text-stroke:0 !important;border:0 !important;border-radius:999px;padding:7px 16px !important}
+#printable-receipt.rs-ticket .r-final *{color:#fff !important;-webkit-text-stroke:0 !important}
+#printable-receipt.rs-ticket .mt-4{border-top:2px dashed #000 !important;position:relative}
+
+/* خط كبير: كل شي أكبر وأعرض حتى ينقرأ من بعيد */
+#printable-receipt.rs-bold{font-size:1.14em}
+#printable-receipt.rs-bold .r-head{border-bottom:3px solid #000;padding-bottom:6px;margin-bottom:6px}
+#printable-receipt.rs-bold .r-head h2{font-size:1.55em !important}
+#printable-receipt.rs-bold .text-xs{font-size:.86rem !important;line-height:1.45}
+#printable-receipt.rs-bold .r-tbl td,#printable-receipt.rs-bold .r-tbl th{font-weight:900 !important;padding-top:3px !important;padding-bottom:3px !important}
+#printable-receipt.rs-bold .r-tbl thead tr{border-bottom:2.5px solid #000}
+#printable-receipt.rs-bold .r-tbl tbody tr{border-bottom:1px solid #000}
+#printable-receipt.rs-bold .r-total{font-size:1.15rem !important}
+
+/* رسمي: راس بإطار مزدوج، رأس الجدول أسود، وكل الخانات بإطار */
+#printable-receipt.rs-formal{border:2px solid #000}
+#printable-receipt.rs-formal .r-head{border:3px double #000;padding:6px 4px;margin-bottom:6px}
+#printable-receipt.rs-formal .r-tbl th,#printable-receipt.rs-formal .r-tbl td{border:1px solid #000;padding:3px 3px !important}
+#printable-receipt.rs-formal .r-tbl thead tr{background:#000 !important}
+#printable-receipt.rs-formal .r-tbl thead th{color:#fff !important;-webkit-text-stroke:0 !important}
+#printable-receipt.rs-formal #p-tot{border:1.5px solid #000 !important;padding:4px 6px !important;border-radius:4px}
+#printable-receipt.rs-formal .r-final{border-radius:6px !important}
+#printable-receipt.rs-big #p-grand-row span:first-child{font-size:.85em !important}
+</style>
+<script>
+/* rstyles2: أشكال وصلات جديدة + الصورة/PDF/المعاينة تطلع بنفس شكل الوصلة بالضبط */
+(function(){
+  var NEW = [['list', '📋 قائمة واضحة'], ['ticket', '🎫 تذكرة'], ['bold', '🔠 خط كبير'], ['formal', '🧾 رسمي']];
+  function btns(){
+    var box = document.getElementById('rstyle-btns'); if (!box) return;
+    NEW.forEach(function(s){
+      if (box.querySelector('[data-st="' + s[0] + '"]')) return;
+      var b = document.createElement('button'); b.className = 'r-style-btn'; b.dataset.st = s[0]; b.textContent = s[1];
+      b.setAttribute('onclick', "setRStyle('" + s[0] + "')"); box.appendChild(b);
+    });
+    var cur = (typeof settings !== 'undefined' && settings.rStyle) || 'classic';
+    box.querySelectorAll('.r-style-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.st === cur); });
+  }
+  setInterval(function(){ try { btns(); } catch (e) {} }, 1200);
+
+  try { if (typeof updateReceiptPreview === 'function') setTimeout(updateReceiptPreview, 2500); } catch (e) {}
+})();
+</script>
+<script>
+/* rcanvas2: رسم الوصلة (للصورة والـPDF والمعاينة) لكل الأشكال الجديدة، بنفس شكل الطباعة. «جدول بإطار» و«بالصورة» يبقون على الرسم القديم */
+(function(){
+  var orig = window.drawReceiptCanvas;
+  var CFG = {
+    classic: { headTop: 3, headBot: 'double', thLines: 2, sep: 'solid', fin: 'outline' },
+    modern:  { headInv: true, thInv: true, sep: 'solid', fin: 'invert', finR: 14 },
+    dotted:  { headBox: 'dash', thLines: 2, thDash: true, sep: 'dot', dash: true, fin: 'outlineDash' },
+    compact: { k: .9, lh: 1.25, headBot: 'solid1', thLines: 1, sep: 'none', fin: 'outline', tight: true },
+    big:     { headBot: 'solid4', thLines: 2, sep: 'none', fin: 'invert', finR: 16, finK: 1.55 },
+    list:    { headBot: 'solid3', list: true, sep: 'dash', fin: 'outline' },
+    ticket:  { headBox: 'solid', thLines: 1, tblDash: true, sep: 'none', fin: 'invert', finR: 999 },
+    bold:    { k: 1.15, w: 900, headBot: 'solid3', thLines: 2.5, sep: 'solid', fin: 'outline' },
+    formal:  { outer: true, headBox: 'double', grid: true, thInv: true, totBox: true, fin: 'outline', finR: 10 }
+  };
+  window.drawReceiptCanvas = async function(inv){
+    var st = (settings && settings.rStyle) || 'classic', C = CFG[st];
+    if (!C) return orig.apply(this, arguments);
+    try { await document.fonts.ready; } catch (e) {}
+    var wmm = settings.rWidth || 80, W = Math.round(wmm * 8), fs = Math.round((settings.rFont || 13) * 2.1 * (C.k || 1)), lh = Math.round(fs * (C.lh || 1.45)), P = 18, WB = C.w || 600;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = 7000; var ctx = cv.getContext('2d');
+    if (arOn()) { var ft = ctx.fillText.bind(ctx); ctx.fillText = function(t){ var a = Array.prototype.slice.call(arguments, 1); return ft.apply(null, [arD(String(t))].concat(a)); }; }
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, 7000); ctx.direction = 'rtl'; ctx.textBaseline = 'top';
+    var y = P, R = W - P, F = function(w, k){ return (w || WB) + ' ' + (k || fs) + 'px ' + PDF_FONT; }, px = function(f){ return parseInt(f.match(/(\d+)px/)[1]); };
+    var center = function(t, font, color){ ctx.font = font; ctx.fillStyle = color || '#000'; ctx.textAlign = 'center'; wrapLines(ctx, t, W - 2 * P - 16).forEach(function(l){ ctx.fillText(l, W / 2, y); y += Math.round(px(font) * 1.38); }); };
+    var line = function(th, dash, x0, x1){ ctx.strokeStyle = '#000'; ctx.lineWidth = th || 2; ctx.setLineDash(dash === 'dot' ? [3, 5] : dash ? [9, 6] : []); ctx.beginPath(); ctx.moveTo(x0 == null ? P : x0, y); ctx.lineTo(x1 == null ? W - P : x1, y); ctx.stroke(); ctx.setLineDash([]); };
+    var hr = function(th, dash, gap){ y += 2; line(th, dash); y += (gap == null ? 8 : gap); };
+    var rr = function(x, yy, w, h, r){ ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, yy, w, h, Math.min(r, h / 2)); else ctx.rect(x, yy, w, h); };
+    var row = function(l, r, font, color){ ctx.font = font; ctx.fillStyle = color || '#000'; ctx.textAlign = 'right'; ctx.fillText(l, R, y); ctx.textAlign = 'left'; ctx.fillText(r, P, y); y += Math.max(lh, Math.round(px(font) * 1.4)); };
+    // صندوق المبلغ النهائي
+    var finBox = function(l, r, kk){
+      var f = F(900, Math.round(fs * (kk || C.finK || 1.25))), fh = px(f), h = Math.round(fh * 1.55) + 10, inv2 = C.fin === 'invert';
+      y += 6; rr(P - 4, y, W - 2 * P + 8, h, C.finR || h / 2);
+      if (inv2) { ctx.fillStyle = '#000'; ctx.fill(); } else { ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.setLineDash(C.fin === 'outlineDash' ? [10, 6] : []); ctx.stroke(); ctx.setLineDash([]); }
+      var lf = inv2 && (C.finK || 1) > 1.3 ? F(900, Math.round(fh * .62)) : f;
+      ctx.fillStyle = inv2 ? '#fff' : '#000'; ctx.textBaseline = 'middle';
+      ctx.font = lf; ctx.textAlign = 'right'; ctx.fillText(l, R - 14, y + h / 2 + 1);
+      ctx.font = f; ctx.textAlign = 'left'; ctx.fillText(r, P + 14, y + h / 2 + 1);
+      ctx.textBaseline = 'top'; y += h + 6;
+    };
+    var L = kindLabels(inv), shop = settings.shop, sub = (settings.rShowSub !== false && settings.rSub) ? settings.rSub : '';
+    // ---- الراس ----
+    var headLines = function(col){
+      center(shop, F(900, Math.round(fs * 1.5)), col); if (sub) center(sub, F(800, fs + 3), col);
+      center(L.title + ' #' + inv.id, F(700, fs - 1), col); center('التاريخ: ' + enD(inv.date), F(600, fs - 3), col);
+    };
+    if (C.headTop) { line(C.headTop); y += 10; }
+    if (C.headInv || C.headBox) {
+      // نرسم الراس على ورقة مؤقتة حتى نعرف طوله
+      var y0 = y; y += 12; var save = y; headLines(C.headInv ? '#fff' : '#000'); var hh = y - y0 + 6;
+      // نعيد الرسم بعد ما نلوّن الخلفية
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, y0 - 2, W, hh + 6);
+      if (C.headInv) { rr(P - 6, y0, W - 2 * P + 12, hh, 14); ctx.fillStyle = '#000'; ctx.fill(); }
+      else if (C.headBox === 'double') { ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(P - 4, y0, W - 2 * P + 8, hh); ctx.lineWidth = 1.5; ctx.strokeRect(P + 3, y0 + 7, W - 2 * P - 6, hh - 14); }
+      else { ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5; ctx.setLineDash(C.headBox === 'dash' ? [10, 6] : []); rr(P - 4, y0, W - 2 * P + 8, hh, 18); ctx.stroke(); ctx.setLineDash([]); }
+      y = save; headLines(C.headInv ? '#fff' : '#000'); y = y0 + hh + 12;
+    } else {
+      headLines('#000'); y += 2;
+      if (C.headBot === 'double') { line(3); y += 6; line(1.5); y += 10; }
+      else { hr(C.headBot === 'solid4' ? 4 : C.headBot === 'solid1' ? 1.5 : 3, false, 10); }
+    }
+    if (lastCopy || inv.copyOf) center(inv.copyOf ? '— نسخة (منسوخ) من #' + inv.copyOf + ' —' : '— نسخة (منسوخ) —', F(900));
+    // ---- المشتري ----
+    var info = function(lbl, val, big){ ctx.textAlign = 'right'; ctx.fillStyle = '#000'; ctx.font = F(700, fs - 1); var lw = ctx.measureText(lbl + ' ').width; ctx.fillText(lbl + ' ', R, y + (big ? 3 : 0)); ctx.font = F(900, big ? Math.round(fs * 1.2) : fs); ctx.fillText(val, R - lw, y); y += Math.round((big ? fs * 1.2 : fs) * 1.45); };
+    info(L.cust, inv.customer, true);
+    var w = ('writer' in inv) ? inv.writer : settings.writer; if (w) info('محاسب:', w);
+    if (inv.debtLeft && !inv.debtor && !(inv.recv > 0)) info('الدين الباقي:', fmt(inv.debtLeft) + ' د.ع');
+    if (inv.note) info('ملاحظة:', inv.note);
+    y += C.tight ? 2 : 6;
+    // ---- المواد ----
+    var items = inv.items || [];
+    if (items.length) {
+      if (C.list) {
+        hr(3, false, 6);
+        items.forEach(function(i){
+          ctx.fillStyle = '#000'; ctx.font = F(900, Math.round(fs * 1.25)); ctx.textAlign = 'left'; var tt = fmt(i.total), tw = ctx.measureText(tt).width; ctx.fillText(tt, P, y + 4);
+          ctx.textAlign = 'right'; wrapLines(ctx, i.name, W - 2 * P - tw - 20).forEach(function(l, k){ ctx.fillText(l, R, y); y += Math.round(fs * 1.25 * 1.3); });
+          ctx.font = F(700, fs - 1); var parts = []; if (settings.rShowBags !== false) parts.push('عدد ' + i.bags); parts.push('كيلو ' + i.weight); if (settings.rShowPrice !== false && i.pricePerKg != null) parts.push('× ' + fmt(i.pricePerKg));
+          ctx.fillText(parts.join('    '), R, y); y += Math.round(fs * 1.35) + 4; line(1.5, true); y += 7;
+        });
+        y += 2;
+      } else {
+        var cols = [{ h: 'المادة', k: 'n' }]; if (settings.rShowBags !== false) cols.push({ h: 'عدد', k: 'b' }); cols.push({ h: 'كيلو', k: 'w' }); if (settings.rShowPrice !== false) cols.push({ h: 'سعر', k: 'p' }); cols.push({ h: 'المجموع', k: 't' });
+        var fixed = { b: .11, w: .13, p: .17, t: .23 }, used = cols.reduce(function(a, c){ return a + (fixed[c.k] || 0); }, 0), avail = W - 2 * P;
+        cols.forEach(function(c){ c.w = Math.floor((c.k === 'n' ? 1 - used : fixed[c.k]) * avail); });
+        var drawRow = function(vals, f, head){
+          ctx.font = f; var nl = wrapLines(ctx, String(vals.n), cols[0].w - 8), pad = C.grid ? 6 : (C.tight ? 2 : 4), h = Math.max(1, nl.length) * lh + pad * 2, y0 = y;
+          if (head && C.thInv) { ctx.fillStyle = '#000'; ctx.fillRect(P, y0, W - 2 * P, h); }
+          var xr = R, color = head && C.thInv ? '#fff' : '#000';
+          cols.forEach(function(c){
+            ctx.fillStyle = color; ctx.font = f;
+            if (c.k === 'n') { ctx.textAlign = 'right'; nl.forEach(function(l, k){ ctx.fillText(l, xr - 4, y0 + pad + k * lh); }); }
+            else { ctx.textAlign = c.k === 't' ? 'left' : 'center'; ctx.fillText(String(vals[c.k]), c.k === 't' ? xr - c.w + 4 : xr - c.w / 2, y0 + pad); }
+            if (C.grid) { ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(xr - c.w, y0, c.w, h); }
+            xr -= c.w;
+          });
+          y = y0 + h;
+        };
+        if (C.tblDash) { line(2.5, true); y += 6; }
+        if (C.thLines) { line(C.thLines, C.thDash); y += 4; }
+        drawRow({ n: 'المادة', b: 'عدد', w: 'كيلو', p: 'سعر', t: 'المجموع' }, F(800, fs - 1), true);
+        if (C.thLines) { y += 2; line(C.thLines, C.thDash); y += 6; }
+        items.forEach(function(i, k){
+          drawRow({ n: i.name, b: i.bags, w: i.weight, p: i.pricePerKg != null ? fmt(i.pricePerKg) : '', t: fmt(i.total) }, F(Math.max(WB, 700)));
+          if (!C.grid && C.sep !== 'none' && k < items.length - 1) { y += 2; line(C.sep === 'dot' ? 1.5 : 1, C.sep === 'dot' ? 'dot' : C.sep === 'dash'); y += 4; }
+        });
+        y += 4; if (C.tblDash) { line(2.5, true); y += 8; }
+      }
+      // ---- المجاميع ----
+      var ty0 = y; if (C.totBox) y += 8;
+      if (!C.tblDash && !C.list) { line(2, C.dash); y += 8; }
+      if (settings.rShowBreak !== false) { row('مجموع المواد:', fmt(inv.subtotal) + ' د.ع', F(700, fs - 1)); row(L.comm + ' (' + (inv.rate == null ? 6 : inv.rate) + '%):', fmt(inv.commission) + ' د.ع', F(800, fs - 1)); }
+      var hasDebt = inv.debtLeft > 0 || inv.debtor || inv.recv > 0;
+      if (hasDebt) { y += 2; line(2, C.dash); y += 8; row(L.grand, fmt(inv.grandTotal) + ' د.ع', F(900, Math.round(fs * 1.15))); }
+      else finBox(L.grand, fmt(inv.grandTotal) + ' د.ع');
+      if (inv.recv > 0 && !inv.debtor) { line(1.5, C.dash); y += 8; if (inv.prevD > 0) row('الدين السابق:', fmt(inv.prevD) + ' د.ع', F(800)); row('الواصل:', fmt(inv.recv) + ' د.ع', F(800)); finBox('الباقي:', fmt(inv.rest || 0) + ' د.ع'); }
+      else if (inv.debtLeft > 0 && !inv.debtor) { line(1.5, C.dash); y += 8; row('الدين الباقي:', fmt(inv.debtLeft) + ' د.ع', F(800)); finBox('الإجمالي مع الدين:', fmt((Number(inv.grandTotal) || 0) + Number(inv.debtLeft)) + ' د.ع'); }
+      if (C.totBox) { ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(P - 8, ty0, W - 2 * P + 16, y - ty0 + 4); y += 10; }
+    }
+    if (inv.debtor) { line(2, C.dash); y += 8; row('الحساب السابق:', fmt(inv.prevDebt || 0) + ' د.ع', F(800)); if (inv.extra) row('زيادة على الدين:', fmt(inv.extra) + ' د.ع', F(800)); row('المبلغ المدفوع:', fmt(inv.paid || 0) + ' د.ع', F(800)); finBox('الحساب النهائي:', fmt(inv.debtLeft || 0) + ' د.ع'); }
+    if (footText()) { y += C.tight ? 4 : 10; line(1.5, true); y += 10; center(footText(), F(600, fs - 2)); }
+    try { var lk = settings.rQrOn === false ? '' : (settings.rLink || '').trim(), qm = lk ? qrMake(lk) : null; if (qm) { y += 8; if (settings.rLinkTxt) center(settings.rLinkTxt, F(700, fs - 2)); var n = qm.length + 6, cs = Math.max(2, Math.floor(W * ((settings.rQrSize || 22) / wmm) / n)), qs = cs * n, qx = Math.round((W - qs) / 2); ctx.fillStyle = '#000'; qm.forEach(function(r, yy){ r.forEach(function(v, xx){ if (v) ctx.fillRect(qx + (xx + 3) * cs, y + (yy + 3) * cs, cs, cs); }); }); y += qs + 4; } } catch (e) {}
+    y += P;
+    var out = document.createElement('canvas'); out.width = W; out.height = Math.min(7000, Math.ceil(y)); var oc = out.getContext('2d');
+    oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, out.height); oc.drawImage(cv, 0, 0);
+    if (C.outer) { oc.strokeStyle = '#000'; oc.lineWidth = 4; oc.strokeRect(4, 4, W - 8, out.height - 8); }
+    return out;
+  };
+  try { if (typeof updateReceiptPreview === 'function') setTimeout(updateReceiptPreview, 2500); } catch (e) {}
+})();
+</script>
 </body></html>
