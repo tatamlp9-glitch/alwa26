@@ -7676,20 +7676,21 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
 // ---------- سحب الأزرار العائمة لأي مكان ----------
 (function fabDrag() {
     const SEL = '#ch-fab,#ai-fab'; let st = null;
-    const place = (el, x, y) => { const w = el.offsetWidth || 50, h = el.offsetHeight || 50; x = Math.max(4, Math.min(innerWidth - w - 4, x)); y = Math.max(4, Math.min(innerHeight - h - 4, y)); el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('bottom', 'auto', 'important'); el.style.setProperty('right', 'auto', 'important'); return { x, y }; };
-    const load = el => { try { const p = JSON.parse(localStorage.getItem('alwa_pos_' + el.id) || 'null'); if (p) place(el, p.x, p.y); } catch (e) {} };
+    const place = (el, x, y) => { const w = el.offsetWidth || 50, h = el.offsetHeight || 50; x = Math.max(16 - w, Math.min(innerWidth - 16, x)); y = Math.max(4, Math.min(innerHeight - h - 4, y)); el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('bottom', 'auto', 'important'); el.style.setProperty('right', 'auto', 'important'); return { x, y }; };
+    const load = el => { try { const p = JSON.parse(localStorage.getItem('alwa_pos_' + el.id) || 'null'); if (p) { place(el, p.x, p.y); el.classList.toggle('fab-tuck', !!p.t); el._side = p.s || (p.x < innerWidth / 2 ? 'l' : 'r'); } } catch (e) {} };
+    const snap = (el, tuck, side, y) => { const w = el.offsetWidth || 50; el.classList.add('fab-anim'); setTimeout(() => el.classList.remove('fab-anim'), 320); const x = tuck ? (side === 'l' ? 16 - w : innerWidth - 16) : (side === 'l' ? 8 : innerWidth - w - 8); el.classList.toggle('fab-tuck', tuck); el._side = side; const p = place(el, x, y); p.t = tuck ? 1 : 0; p.s = side; try { localStorage.setItem('alwa_pos_' + el.id, JSON.stringify(p)); } catch (e) {} return p; };
     document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest(SEL); if (!el) return; const r = el.getBoundingClientRect(); st = { el, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, drag: false, id: e.pointerId }; window._ntDragged = false; }, true);
     document.addEventListener('pointermove', e => {
         if (!st) return; const dx = e.clientX - st.sx, dy = e.clientY - st.sy;
         if (!st.drag && Math.hypot(dx, dy) > 10) { st.drag = true; window._ntDragged = true; st.el.classList.add('fab-drag'); try { st.el.setPointerCapture(st.id); } catch (x) {} }
         if (st.drag) { e.preventDefault(); st.pos = place(st.el, st.ox + dx, st.oy + dy); }
     }, { capture: true, passive: false });
-    const end = () => { if (!st) return; if (st.drag) { st.el.classList.remove('fab-drag'); if (st.pos) { try { localStorage.setItem('alwa_pos_' + st.el.id, JSON.stringify(st.pos)); } catch (e) {} } setTimeout(() => { window._ntDragged = false; }, 350); } st = null; };
+    const end = () => { if (!st) return; if (st.drag) { st.el.classList.remove('fab-drag'); const r = st.el.getBoundingClientRect(), w = r.width || 50, side = (r.left + w / 2) < innerWidth / 2 ? 'l' : 'r', tuck = r.left < -w * 0.3 || r.right > innerWidth + w * 0.3; snap(st.el, tuck, side, r.top); setTimeout(() => { window._ntDragged = false; }, 350); } st = null; };
     document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
-    document.addEventListener('click', e => { if (window._ntDragged && e.target.closest && e.target.closest(SEL)) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('click', e => { const f = e.target.closest && e.target.closest(SEL); if (!f) return; if (window._ntDragged) { e.stopPropagation(); e.preventDefault(); return; } if (f.classList.contains('fab-tuck')) { e.stopPropagation(); e.preventDefault(); snap(f, false, f._side || 'l', f.getBoundingClientRect().top); } }, true);
     const s = document.createElement('style'); s.textContent = '.fab-drag{transform:scale(1.15)!important;box-shadow:0 18px 34px rgba(0,0,0,.38)!important;transition:none!important;cursor:grabbing}#ch-fab,#ai-fab{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'; document.head.appendChild(s);
     setInterval(() => { document.querySelectorAll(SEL).forEach(el => { if (!el._pos) { el._pos = 1; load(el); } }); }, 1000);
-    addEventListener('resize', () => document.querySelectorAll(SEL).forEach(el => { if (el.style.top) place(el, parseFloat(el.style.left), parseFloat(el.style.top)); }));
+    addEventListener('resize', () => document.querySelectorAll(SEL).forEach(el => { if (el.style.top) snap(el, el.classList.contains('fab-tuck'), el._side || 'l', parseFloat(el.style.top)); }));
 })();
 </script>
 <script>
@@ -9443,7 +9444,7 @@ html.dark body.lg #ch-fab svg{color:#a7f3d0 !important;stroke:#a7f3d0}
 <script>
 /* liquidglass: شكل الزجاج (اختياري من الإعدادات ← الشكل واللغة) */
 (function(){
-  function on(){ try { return localStorage.getItem('alwa_lg') === '1'; } catch (e) { return false; } }
+  function on(){ try { return localStorage.getItem('alwa_lg') !== '0'; } catch (e) { return true; } }
   function apply(){ if (document.body) document.body.classList.toggle('lg', on()); }
   window.setLG = function(v){ try { localStorage.setItem('alwa_lg', v ? '1' : '0'); } catch (e) {} apply(); try { showToast(v ? 'شغّلت شكل الزجاج 🫧' : 'رجع الشكل العادي'); } catch (e) {} };
   function card(){
@@ -9459,4 +9460,23 @@ html.dark body.lg #ch-fab svg{color:#a7f3d0 !important;stroke:#a7f3d0}
   apply(); document.addEventListener('DOMContentLoaded', apply);
 })();
 </script>
+<style id="lg-css2">
+#ch-fab.fab-anim,#ai-fab.fab-anim{transition:left .3s cubic-bezier(.2,.9,.3,1.2),top .3s,opacity .3s !important}
+#ch-fab.fab-tuck,#ai-fab.fab-tuck{opacity:.75}
+/* الزجاج بكل مكان يطفو فوق المحتوى */
+body.lg #toast{background:rgba(15,23,42,.62) !important;border:1px solid rgba(255,255,255,.35) !important;border-radius:999px !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:var(--lg-hi),0 12px 30px -10px rgba(0,0,0,.5) !important}
+body.lg .fixed[id^="modal-"]:not(.hidden){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.lg .fixed[id^="modal-"] > div:first-child{border-radius:28px !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:var(--lg-hi),0 24px 60px -16px rgba(0,0,0,.55) !important}
+body.lg .fixed[id^="modal-"] > div.bg-white:first-child{background:rgba(255,255,255,.84) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+html.dark body.lg .fixed[id^="modal-"] > div:first-child{background-color:rgba(15,23,42,.8) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+body.lg .fixed[id^="modal-"] button,body.lg #osum-modal .osm-bar button{border-radius:999px !important}
+body.lg .pk-panel{border-radius:28px !important;background:rgba(255,255,255,.86) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:1px solid rgba(255,255,255,.5) !important;box-shadow:var(--lg-hi),0 24px 60px -16px rgba(0,0,0,.55) !important}
+html.dark body.lg .pk-panel{background:rgba(15,23,42,.82) !important}
+body.lg #cart-tabs button,body.lg #done-row .dr-c,body.lg #set-nav .sn-c{border-radius:999px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 12px -6px rgba(0,0,0,.35) !important}
+body.lg #set-nav{background:rgba(241,245,252,.72) !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+html.dark body.lg #set-nav{background:rgba(11,18,32,.72) !important}
+body.lg header{-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:inset 0 -1px 0 rgba(255,255,255,.18),0 8px 24px -12px rgba(0,0,0,.5) !important}
+body.lg header .tab-btn{border-radius:999px !important}
+body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+</style>
 </body></html>
