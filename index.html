@@ -1,5 +1,57 @@
 <!doctype html><html><head>
 <script>
+/* lzstore: بيانات البرنامج تنحفظ مضغوطة بالجهاز، فنفس الـ٥ ميجا تشيل وصلات أكثر بهواية.
+   البيانات تنقسم قطع حسب محتواها، والقطعة اللي ما تغيّرت ما تنضغط مرة ثانية، فالحفظ يبقى سريع. lz-string (MIT, pieroxy) */
+var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();
+(function(){
+  var SP = Storage.prototype, g = SP.getItem, s = SP.setItem, r = SP.removeItem, MIN = 4000;
+  var Z1 = '\u0002Z', Z2 = '\u0002Y', SEP = '\u0001';
+  var LZ = window.ALWA_LZ = { raw: false, cache: {}, rawLen: function(k){ try { var v = g.call(localStorage, k); return v ? v.length : 0; } catch (e) { return 0; } } };
+  var cc = new Map(), ccN = 0, ccS = 0;            // قطعة → مضغوطها
+  function ours(st, k){ return st === localStorage && typeof k === 'string' && k.indexOf('alwa_') >= 0 && k.indexOf('alwa__') < 0; }
+  function chunks(v){
+    var out = [], st = 0, n = v.length, i, c, h, j;
+    for (i = 1; i < n - 1; i++) {
+      if (v.charCodeAt(i) !== 44) continue;                // ','
+      c = v.charCodeAt(i + 1); if (c !== 123 && c !== 34) continue;   // '{' أو '"'
+      if (i - st < 2000) continue;
+      if (i - st < 250000) { h = 0; for (j = i + 1; j < i + 25 && j < n; j++) h = (h * 31 + v.charCodeAt(j)) | 0; if ((h & 511) !== 0) continue; }
+      out.push(v.slice(st, i + 1)); st = i + 1;
+    }
+    out.push(v.slice(st)); return out;
+  }
+  function comp(ch){ var c = cc.get(ch); if (c === undefined) { c = LZString.compressToUTF16(ch); if (++ccN > 3000 || (ccS += ch.length) > 6e6) { cc.clear(); ccN = 0; ccS = ch.length; } cc.set(ch, c); } return c; }
+  function dec(v){
+    if (v.slice(0, 2) === Z1) return LZString.decompressFromUTF16(v.slice(2));
+    var ps = v.slice(2).split(SEP), o = [], k, d;
+    for (k = 0; k < ps.length; k++) { d = LZString.decompressFromUTF16(ps[k]); if (d == null) return null; o.push(d); cc.set(d, ps[k]); ccS += d.length; }
+    return o.join('');
+  }
+  SP.getItem = function(k){
+    var v = g.call(this, k);
+    if (!v || v.charCodeAt(0) !== 2 || LZ.raw || !ours(this, k)) return v;
+    var m = LZ.cache[k]; if (m && m.raw === v) return m.dec;
+    try { var d = dec(v); if (d != null) { LZ.cache[k] = { raw: v, dec: d }; return d; } } catch (e) {}
+    return v;
+  };
+  SP.setItem = function(k, v){
+    v = String(v);
+    if (ours(this, k)) {
+      delete LZ.cache[k];
+      if (v.length > MIN) {
+        try {
+          var cs = chunks(v), z = Z2 + cs.map(comp).join(SEP);
+          if (z.length < v.length) { s.call(this, k, z); LZ.cache[k] = { raw: z, dec: v }; return; }
+        } catch (e) {}
+      }
+    }
+    return s.call(this, k, v);
+  };
+  SP.removeItem = function(k){ if (ours(this, k)) delete LZ.cache[k]; return r.call(this, k); };
+})();
+</script>
+
+<script>
 /* mt-head: كل علوة إلها تخزين خاص على الجهاز، حتى لو نفس الجهاز دخل بأكثر من علوة ما تختلط البيانات */
 (function(){
   var SP = Storage.prototype, raw = { g: SP.getItem, s: SP.setItem, r: SP.removeItem, k: SP.key };
@@ -10172,6 +10224,120 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     var oc = t.getAttribute('onchange') || ''; if (oc.indexOf('editFProd(') !== 0) return;
     clearTimeout(t._fpT); t._fpT = setTimeout(function(){ try { if (document.body.contains(t)) t.onchange && t.onchange(); } catch (x) {} }, 600);
   }, true);
+})();
+</script>
+<script>
+/* linemerge: إذا جهازين عدّلوا نفس السلة أو نفس الطلبية بنفس الوقت، المواد ما تختفي.
+   كل سطر ياخذ رقم خاص (_u) ووقت آخر تعديل (_t)، والسطر المحذوف ينحفظ رقمه (_dl).
+   لما يوصل تحديث من جهاز ثاني نجمع السطور من الجهتين بدل ما واحد يمسح الثاني. */
+(function(){
+  var MCOL = { carts: 1, orders: 1 };
+  var newU = function(){ return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  function core(it){ var ks = Object.keys(it).filter(function(k){ return k !== '_u' && k !== '_t' && k !== '_h' && k !== '_sel'; }).sort(), o = {}; ks.forEach(function(k){ o[k] = it[k]; }); return JSON.stringify(o); }
+  var known = {};   // col|doc -> أرقام السطور بآخر حفظ (حتى نعرف شنو انحذف)
+  function keyOf(col, d){ try { return col + '|' + skey(col, d); } catch (e) { return col + '|' + d.id; } }
+  function lineStamp(col){
+    var arr = SYNC[col].get(), now = Date.now(), sg = (syncMeta.sig || {})[col] || {};
+    arr.forEach(function(d){
+      if (!d || d.id === undefined || !Array.isArray(d.items)) return;
+      var kk = keyOf(col, d), sk = kk.slice(col.length + 1);
+      if (sg[sk] === sigOf(d)) { if (ok(d.items)) remember(col, d); return; }   // ما تغيّر
+      var seen = {}, list = [];
+      d.items.forEach(function(it, ix){
+        if (!it || typeof it !== 'object') return;
+        if (!it._u) it._u = known[kk] ? newU() : 'k' + h53(sk + '|' + ix);
+        var h = h53(core(it)); if (it._h !== h) { it._h = h; it._t = now; }
+        seen[it._u] = 1; list.push(it._u);
+      });
+      var prev = known[kk];
+      if (prev) { var gone = prev.filter(function(u){ return !seen[u]; }); if (gone.length) d._dl = uniq((d._dl || []).concat(gone)); }
+      known[kk] = list;
+    });
+  }
+  function uniq(a){ var s = {}, o = []; a.forEach(function(u){ if (u && !s[u]) { s[u] = 1; o.push(u); } }); return o.slice(-200); }
+  function remember(col, d){ if (d && Array.isArray(d.items)) known[keyOf(col, d)] = d.items.map(function(i){ return i && i._u; }).filter(Boolean); }
+  // نجمع سطور الجهتين: السطر الموجود بالجهتين ناخذ الأحدث، والمحذوف بأي جهة ينشال
+  function mergeItems(L, R, dl){
+    var del = {}; dl.forEach(function(u){ del[u] = 1; });
+    var rm = {}; R.forEach(function(i){ rm[i._u] = i; });
+    var lm = {}; L.forEach(function(i){ lm[i._u] = i; });
+    var out = [];
+    R.forEach(function(r){ if (del[r._u]) return; var l = lm[r._u]; out.push(l && (l._t || 0) > (r._t || 0) ? l : r); });
+    var prevU = null;
+    L.forEach(function(l){
+      if (!rm[l._u] && !del[l._u]) {
+        var at = prevU ? out.findIndex(function(o){ return o._u === prevU; }) + 1 : 0;
+        out.splice(at, 0, l);
+      }
+      if (!del[l._u]) prevU = l._u;
+    });
+    return out;
+  }
+  var ok = function(a){ return Array.isArray(a) && a.every(function(i){ return i && i._u; }); };
+  var sameU = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+
+  var oStamp = window.stamp;
+  if (typeof oStamp === 'function') window.stamp = function(col){ if (MCOL[col]) { try { lineStamp(col); } catch (e) {} } return oStamp.apply(this, arguments); };
+
+  var oApply = window.applyRemoteDocs;
+  if (typeof oApply === 'function') window.applyRemoteDocs = function(col, docs, force){
+    if (!MCOL[col] || force) return oApply.apply(this, arguments);
+    var arr = SYNC[col].get(), fix = [];
+    var docs2 = (docs || []).map(function(d){
+      try {
+        var raw = d.data && d.data(); if (!raw || raw.deleted || !Array.isArray(raw.items)) return d;
+        var k = d.id, loc = arr.find(function(o){ return o && o.id !== undefined && skey(col, o) === k; });
+        if (!loc || !ok(loc.items) || !ok(raw.items)) return d;
+        var x = JSON.parse(JSON.stringify(raw));
+        var dl = uniq((loc._dl || []).concat(x._dl || []));
+        var mi = mergeItems(loc.items, x.items, dl);
+        var newer = (x.upd || 0) > (loc.upd || 0);
+        if (newer && sameU(mi, x.items)) return d;              // اللي وصل أحدث وبي كل شي
+        if (newer) { x.items = mi; x._dl = dl; fix.push(k); return { id: k, data: function(){ return x; } }; }
+        if (!sameU(mi, loc.items) || !sameU(dl, loc._dl || [])) { loc.items = mi; loc._dl = dl; fix.push(k); }
+        return d;
+      } catch (e) { return d; }
+    });
+    var ch = oApply.call(this, col, docs2, force);
+    try {
+      arr = SYNC[col].get();
+      docs2.forEach(function(d){ var loc = arr.find(function(o){ return o && o.id !== undefined && skey(col, o) === d.id; }); if (loc) remember(col, loc); });
+      if (fix.length) {
+        var m = syncMeta.synced[col] = syncMeta.synced[col] || {}, sg = syncMeta.sig[col] = syncMeta.sig[col] || {};
+        fix.forEach(function(k){ var loc = arr.find(function(o){ return o && o.id !== undefined && skey(col, o) === k; }); if (!loc) return; loc.upd = Math.max(Date.now(), (loc.upd || 0) + 1, (m[k] || 0) + 1); sg[k] = sigOf(loc); });
+        if (SYNC[col].save) SYNC[col].save(); else saveJSON(SYNC[col].key, arr);
+        saveSyncMeta();
+        try { refreshAfterSync(col, 0); } catch (e) {}
+        schedulePush(col);
+      }
+    } catch (e) { console.error(e); }
+    return ch || fix.length > 0;
+  };
+})();
+</script>
+<script>
+/* lztail: عدّاد المساحة يحسب الحجم المضغوط، وأول تشغيل يضغط البيانات القديمة */
+(function(){
+  if (!window.ALWA_LZ) return;
+  var oSI = window.storageInfo, oCS = window.checkStorage;
+  if (typeof oSI === 'function') window.storageInfo = function(){
+    var prev = ALWA_LZ.raw, r, rv = 0, dv = 0;
+    ALWA_LZ.raw = true; try { r = oSI.apply(this, arguments); rv = (localStorage.getItem('alwa_invoices') || '').length; } finally { ALWA_LZ.raw = false; }
+    try { dv = (localStorage.getItem('alwa_invoices') || '').length; } catch (e) {}
+    ALWA_LZ.raw = prev;
+    var ratio = dv > 0 && rv > 0 ? rv / dv : 1;
+    if (r && ratio < 1) { r.per = Math.max(60, r.per * ratio + 30); r.invLeft = Math.floor(r.left / r.per); }
+    return r;
+  };
+  if (typeof oCS === 'function') window.checkStorage = function(){ var prev = ALWA_LZ.raw; ALWA_LZ.raw = true; try { return oCS.apply(this, arguments); } finally { ALWA_LZ.raw = prev; } };
+  setTimeout(function(){
+    try {
+      var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('alwa_') === 0 && k.indexOf('alwa__') !== 0) ks.push(k); }
+      ks.forEach(function(k){ ALWA_LZ.raw = true; var v; try { v = localStorage.getItem(k); } finally { ALWA_LZ.raw = false; } if (v && v.length > 4000 && v.charCodeAt(0) !== 2) { try { localStorage.setItem(k, localStorage.getItem(k)); } catch (e) {} } });
+      try { checkStorage(); } catch (e) {}
+    } catch (e) {}
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  }, 4000);
 })();
 </script>
 </body></html>
