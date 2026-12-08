@@ -10153,4 +10153,25 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
   window.mtRemoveUser = function(uid, b){ confirmBox('تشيل هذا العامل؟ ما يكدر يدخل لعلوتك بعد.', async function(){ b.disabled = true; try { var u = await R('users').doc(uid).get(); var em = u.exists ? u.data().email : ''; await R('users').doc(uid).delete(); if (em) await R('invites').doc(em).delete().catch(function(){}); var ss = await R('sessions').where('tid', '==', ME.tid).get(); await Promise.all(ss.docs.filter(function(x){ return x.data().uid === uid && !x.data().revoked; }).map(function(x){ return x.ref.update({ revoked: true, revokedAt: FV().serverTimestamp() }); })); toast('انشال ✓'); mtRenderAdmin(); } catch (e) { b.disabled = false; toast('ما صار: ' + (e.code || e), true); } }); };
 })();
 </script>
+<script>
+/* fpfix: سعر مادة الفلاح ما يرجع للقديم. إذا وصل تحديث من جهاز ثاني وانت تكتب بصفحة الفلاح، ننتظر لحد ما تخلص الكتابة، والسعر ينحفظ وانت تكتب */
+(function(){
+  var orig = window.refreshAfterSync, pend = {};
+  if (typeof orig !== 'function') return;
+  function busy(){ var a = document.activeElement; return !!(a && a.id !== 'f-search' && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#screen-farmers')); }
+  window.refreshAfterSync = function(col, added){
+    if ((col === 'farmers' || col === 'fdeals' || col === 'fpays') && busy()) { pend[col] = 1; return; }
+    return orig.apply(this, arguments);
+  };
+  document.addEventListener('focusout', function(e){
+    var t = e.target; if (!t || !t.closest || !t.closest('#screen-farmers')) return;
+    setTimeout(function(){ if (busy()) return; var ks = Object.keys(pend); pend = {}; ks.forEach(function(c){ try { orig(c, 0); } catch (x) {} }); }, 300);
+  }, true);
+  document.addEventListener('input', function(e){
+    var t = e.target; if (!t || !t.getAttribute) return;
+    var oc = t.getAttribute('onchange') || ''; if (oc.indexOf('editFProd(') !== 0) return;
+    clearTimeout(t._fpT); t._fpT = setTimeout(function(){ try { if (document.body.contains(t)) t.onchange && t.onchange(); } catch (x) {} }, 600);
+  }, true);
+})();
+</script>
 </body></html>
