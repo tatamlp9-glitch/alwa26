@@ -10274,7 +10274,8 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     return out;
   }
   var ok = function(a){ return Array.isArray(a) && a.every(function(i){ return i && i._u; }); };
-  var sameU = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+  var canon = function(a){ return (a || []).map(function(i){ return i && typeof i === 'object' ? i._u + ':' + (i._h || '') : String(i); }).join('|'); };
+  var sameU = function(a, b){ return canon(a) === canon(b); };
 
   var oStamp = window.stamp;
   if (typeof oStamp === 'function') window.stamp = function(col){ if (MCOL[col]) { try { lineStamp(col); } catch (e) {} } return oStamp.apply(this, arguments); };
@@ -10338,6 +10339,27 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     } catch (e) {}
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   }, 4000);
+})();
+</script>
+<style id="ord-scroll-css">
+/* الطلبيات: كروت المشترين طولها يختلف هواية، فنخليها تنرسم كاملة حتى السحب ما يعلق ولا يرجع للبداية */
+#orders-list > *{content-visibility:visible !important;contain-intrinsic-size:none !important}
+</style>
+<script>
+/* ordscroll: إذا الطلبيات انرسمت من جديد (تحديث من جهاز ثاني) يبقى مكان السحب نفسه */
+(function(){
+  function scroller(el){ while (el && el !== document.body) { var o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return el; el = el.parentElement; } return null; }
+  function keep(name, listId){
+    var f = window[name]; if (typeof f !== 'function') return;
+    window[name] = function(){
+      var l = document.getElementById(listId), sc = l && scroller(l), top = sc ? sc.scrollTop : 0, h = sc ? sc.scrollHeight : 0;
+      var r = f.apply(this, arguments);
+      if (sc && top > 0) { sc.scrollTop = top; requestAnimationFrame(function(){ if (Math.abs(sc.scrollTop - top) > 2) sc.scrollTop = top; }); }
+      return r;
+    };
+  }
+  keep('renderOrdersOwner', 'orders-list');
+  keep('renderWorker', 'worker-list');
 })();
 </script>
 </body></html>
