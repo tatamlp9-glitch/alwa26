@@ -10362,4 +10362,41 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
   keep('renderWorker', 'worker-list');
 })();
 </script>
+<style id="tz-css">
+/* حجم مربعات المواد بالكاشير: كل جهاز يختار حجمه (كبير / وسط / صغير) */
+#tz-btn{white-space:nowrap}
+@media (min-width:640px){
+  body.tz-m #products-grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr)) !important;grid-auto-rows:96px !important;gap:.4rem !important}
+  body.tz-m #products-grid > button{height:96px !important;min-height:0 !important;padding:.4rem .5rem !important}
+  body.tz-m #products-grid > button > div:first-child > span:last-child span{font-size:26px !important}
+  body.tz-m #products-grid > button > div:first-child > span:first-child{font-size:.78rem !important}
+  body.tz-s #products-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr)) !important;grid-auto-rows:78px !important;gap:.35rem !important}
+  body.tz-s #products-grid > button{height:78px !important;min-height:0 !important;padding:.3rem .4rem !important;border-radius:12px !important}
+  body.tz-s #products-grid > button > div:first-child > span:last-child span{font-size:20px !important}
+  body.tz-s #products-grid > button > div:first-child > span:first-child{font-size:.72rem !important;line-height:1.25 !important}
+  body.tz-s #products-grid > button .font-mono{font-size:.66rem !important;padding:.1rem .4rem !important}
+  body.tz-m #products-grid > button.col-span-full,body.tz-s #products-grid > button.col-span-full{height:auto !important}
+  body.tz-m #products-grid > button.in-cart > div:nth-child(2),body.tz-s #products-grid > button.in-cart > div:nth-child(2){display:none !important}
+  body.tz-m #products-grid > button .pm,body.tz-s #products-grid > button .pm{margin-top:3px !important}
+  body.tz-s #products-grid > button .pm-m,body.tz-s #products-grid > button .pm-p{width:24px !important;height:20px !important;font-size:15px !important}
+  body.tz-s #products-grid > button.in-cart::after{font-size:9px !important;padding:0 5px !important}
+}
+</style>
+<script>
+/* tz: زر يغيّر حجم مربعات المواد، وينحفظ لهذا الجهاز بس */
+(function(){
+  var K = 'alwa__tilesz', L = { l: 'كبير', m: 'وسط', s: 'صغير' }, NX = { l: 'm', m: 's', s: 'l' };
+  function cur(){ var v = (window.ALWA_RAW_LS ? ALWA_RAW_LS.get(K) : localStorage.getItem(K)) || 'l'; return L[v] ? v : 'l'; }
+  function apply(){ var v = cur(); document.body.classList.toggle('tz-m', v === 'm'); document.body.classList.toggle('tz-s', v === 's'); var b = document.getElementById('tz-btn'); if (b) b.textContent = '▦ ' + L[v]; }
+  window.tzCycle = function(){ var v = NX[cur()]; if (window.ALWA_RAW_LS) ALWA_RAW_LS.set(K, v); else localStorage.setItem(K, v); apply(); try { showToast('حجم المربعات: ' + L[v]); } catch (e) {} };
+  function btn(){
+    if (document.getElementById('tz-btn')) return;
+    var t = document.getElementById('tsel-btn'); if (!t) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'tz-btn'; b.title = 'حجم مربعات المواد (لهذا الجهاز)';
+    b.className = 'shrink-0 px-2.5 py-1 rounded-lg text-xs font-black bg-slate-700 text-white border border-slate-500';
+    b.setAttribute('onclick', 'tzCycle()'); t.parentNode.insertBefore(b, t); apply();
+  }
+  apply(); btn(); document.addEventListener('DOMContentLoaded', function(){ apply(); btn(); }); setInterval(btn, 2000);
+})();
+</script>
 </body></html>
