@@ -10447,4 +10447,44 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   setH(); window.addEventListener('resize', setH); setInterval(setH, 3000);
 })();
 </script>
+<style id="grp-css">
+.cc-grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:900;line-height:1.6;background:#fef3c7;color:#78350f;border:1.5px solid #f59e0b}
+.cc-grp.sep{background:#e0f2fe;color:#0c4a6e;border-color:#38bdf8}
+</style>
+<script>
+/* grp: إذا نفس المادة انضافت أكثر من مرة، كل سطر يكول مجموع كيلوها، وهل تنجمع بالوصلة لو تطلع سطر لحالها */
+(function(){
+  function n(v){ return Number(v) || 0; }
+  function D(v){ v = Math.round(v * 1000) / 1000; var s = String(v); try { return typeof fmt === 'function' ? fmt(v) : (typeof arD === 'function' ? arD(s) : s); } catch (e) { return s; } }
+  function key(i){ return [i.id, n(i.pricePerKg), i.noCom ? 1 : 0, i.perUnit ? 1 : 0].join('|'); }
+  window.cartGroups = function(){
+    try {
+      var body = document.getElementById('cart-items-body'); if (!body || !Array.isArray(cart)) return;
+      var rows = body.querySelectorAll('tr.cc-tr'), byId = {}, byKey = {}, merge = typeof mergeOn === 'function' ? mergeOn() : true;
+      cart.forEach(function(i, x){ (byId[i.id] = byId[i.id] || []).push(x); if (!i.sep) (byKey[key(i)] = byKey[key(i)] || []).push(x); });
+      cart.forEach(function(it, x){
+        var tr = rows[x], nm = tr && tr.querySelector('.cc-name'); if (!nm) return;
+        var g = nm.querySelector('.cc-grp'), all = byId[it.id] || [];
+        if (all.length < 2) { if (g) g.remove(); return; }
+        var kg = 0, bg = 0; all.forEach(function(k){ kg += n(cart[k].weight); bg += n(cart[k].bags); });
+        var name = it.baseName || it.name, mates = !it.sep && merge ? (byKey[key(it)] || []) : [x], txt, cls = 'cc-grp';
+        if (mates.length > 1) {
+          var mk = 0; mates.forEach(function(k){ mk += n(cart[k].weight); });
+          txt = '🔗 تنجمع بالوصلة سطر واحد: ' + D(mk) + ' كيلو' + (mates.length < all.length ? ' · كل ' + name + ': ' + D(kg) + ' كيلو' : '');
+        } else {
+          cls += ' sep';
+          txt = (it.sep ? '✂️ منفصلة' : '💰 سعرها غير') + ' · كل ' + name + ' مع بعض: ' + D(kg) + ' كيلو' + (bg ? ' · ' + D(bg) + ' عدد' : '');
+        }
+        if (!g) { g = document.createElement('div'); nm.appendChild(g); }
+        g.className = cls; if (g.textContent !== txt) g.textContent = txt;
+      });
+    } catch (e) {}
+  };
+  var oR = window.renderCart;
+  if (typeof oR === 'function') window.renderCart = function(){ var r = oR.apply(this, arguments); cartGroups(); return r; };
+  document.addEventListener('input', function(e){ if (e.target && e.target.closest && e.target.closest('#cart-wrap')) setTimeout(cartGroups, 0); }, true);
+  var oL = window.liveUpdate;
+  if (typeof oL === 'function') window.liveUpdate = function(){ var r = oL.apply(this, arguments); setTimeout(cartGroups, 0); return r; };
+})();
+</script>
 </body></html>
