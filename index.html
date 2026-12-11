@@ -1667,7 +1667,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
             <div id="p-tot" class="border-t border-black pt-1 text-xs space-y-1">
                 <div class="flex justify-between r-brk"><span>مجموع المواد:</span><span id="p-subtotal"></span></div>
                 <div class="flex justify-between font-bold r-brk"><span><span id="p-comm-lbl">عمولة العلوة</span> (<span id="p-rate"></span>%):</span><span id="p-commission"></span></div>
-                <div id="p-grand-row" class="r-total flex justify-between text-sm font-black border-t border-black pt-1"><span id="p-grand-lbl">الإجمالي (مع العمولة):</span><span id="p-grandtotal"></span></div>
+                <div id="p-grand-row" class="r-total flex justify-between text-sm font-black border-t border-black pt-1"><span id="p-grand-lbl">الإجمالي:</span><span id="p-grandtotal"></span></div>
                 <div id="p-pd-wrap" style="display:none" class="flex justify-between text-sm font-black border-t border-black pt-1"><span>الدين السابق:</span><span id="p-pd"></span></div>
                 <div id="p-wd-wrap" style="display:none" class="flex justify-between text-sm font-black border-t border-black pt-1"><span>الدين الباقي:</span><span id="p-wd-debt"></span></div>
                 <div id="p-wd2-wrap" style="display:none" class="r-total r-final flex justify-between text-sm font-black pt-1"><span>الإجمالي مع الدين:</span><span id="p-wd-total"></span></div>
@@ -3531,7 +3531,7 @@ function applyReceiptStyle() {
 }
 function kindLabels(inv) {
     return inv && inv.kind === 'farmer' ? { title: 'وصل فلاح رقم:', cust: 'الفلاح:', comm: 'عمولة العلوة (تُخصم)', grand: 'الصافي للفلاح:' }
-        : { title: 'وصل مبيعات رقم:', cust: 'المشتري:', comm: 'عمولة العلوة', grand: 'الإجمالي (مع العمولة):' };
+        : { title: 'وصل مبيعات رقم:', cust: 'المشتري:', comm: 'عمولة العلوة', grand: 'الإجمالي:' };
 }
 let lastCopy = false;
 function showReceipt(inv, copy) {
