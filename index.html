@@ -10417,4 +10417,34 @@ button,.tab-btn,.cat-btn,#products-grid > *,[onclick]{-webkit-touch-callout:none
   document.addEventListener('selectstart', function(e){ var t = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target; if (t && t.closest && t.closest('button,.tab-btn,.cat-btn,#products-grid > *') && !textField(t)) e.preventDefault(); }, true);
 })();
 </script>
+<style id="totfix-css">
+/* شريط الإجمالي تحت السلة: لون ثابت (ما يبيّن اللي وراه)، وآخر مادة تكدر تنزل فوقه */
+#cart-totals{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#08261b) !important}
+#cart-wrap{padding-bottom:calc(var(--tot-h,80px) + 14px) !important;scroll-padding-bottom:calc(var(--tot-h,80px) + 14px)}
+</style>
+<script>
+/* totfix: أول ما تختار مادة أو تنتقل لخانة بالسلة، تطلع فوق شريط الإجمالي وما تختفي وراه */
+(function(){
+  function bar(){ return document.getElementById('cart-totals'); }
+  function setH(){ var b = bar(); if (b && b.offsetHeight) document.documentElement.style.setProperty('--tot-h', b.offsetHeight + 'px'); }
+  function scrollers(el){ var o = [], e = el && el.parentElement; while (e && e !== document.body) { var s = getComputedStyle(e).overflowY; if ((s === 'auto' || s === 'scroll') && e.scrollHeight > e.clientHeight + 2) o.push(e); e = e.parentElement; } return o; }
+  window.cartReveal = function(el){
+    try {
+      if (!el || !el.closest || !el.closest('#cart-wrap')) return;
+      var b = bar(), box = el.closest('tr,.cart-item,[data-row]') || el.parentElement.parentElement || el;
+      setH();
+      scrollers(el).forEach(function(sc){
+        var r = box.getBoundingClientRect(), c = sc.getBoundingClientRect(), limit = c.bottom;
+        if (b) { var br = b.getBoundingClientRect(); if (br.height && br.top < limit && br.bottom > c.top) limit = Math.min(limit, br.top); }
+        if (r.bottom > limit - 10) sc.scrollTop += r.bottom - (limit - 14);
+        else if (r.top < c.top + 6) sc.scrollTop -= (c.top + 10) - r.top;
+      });
+    } catch (e) {}
+  };
+  var o = window.setActiveInput;
+  if (typeof o === 'function') window.setActiveInput = function(el){ var r = o.apply(this, arguments); requestAnimationFrame(function(){ cartReveal(el); setTimeout(function(){ cartReveal(el); }, 350); }); return r; };
+  setH(); window.addEventListener('resize', setH); setInterval(setH, 3000);
+})();
+</script>
 </body></html>
