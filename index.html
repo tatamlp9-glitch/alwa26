@@ -5215,7 +5215,7 @@ async function drawReportPages(d) {
     ctx.font = '600 22px ' + PDF_FONT; ctx.fillText((d.sub ? d.sub + ' — ' : '') + 'تاريخ الطباعة: ' + new Date().toLocaleDateString('ar-IQ'), W / 2, y); y += 40;
     ctx.fillRect(M, y, tw, 3); y += 16;
     drawHeadRow();
-    d.rows.forEach(r => rowDraw(r, null, null, false));
+    d.rows.forEach(r => Array.isArray(r) ? rowDraw(r, null, null, false) : rowDraw([r.t], [d.cols.length], r.fill || '#e8eef6', true));
     if (d.foot) rowDraw(d.foot.map(f => f[0]), d.foot.map(f => f[1]), '#f3f4f6', true);
     pages.forEach((p, i) => { const c = p.getContext('2d'); c.direction = 'ltr'; c.textAlign = 'center'; c.fillStyle = '#555'; c.font = '600 20px ' + PDF_FONT; c.fillText((i + 1) + ' / ' + pages.length, W / 2, H - 40); });
     return pages;
@@ -5314,11 +5314,11 @@ async function receiptToPdf(btn) {
 let currentReport = null;
 function renderReportHTML(d) {
     const th = d.cols.map(c => `<th style="width:${c.w}%">${esc(c.h)}</th>`).join('');
-    const body = d.rows.map(r => '<tr>' + r.map(c => `<td>${esc(c).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>').join('');
+    const body = d.rows.map(r => !Array.isArray(r) ? `<tr><td colspan="${d.cols.length}" style="background:${r.fill || '#e8eef6'};font-weight:900">${esc(r.t)}</td></tr>` : '<tr>' + r.map(c => `<td>${esc(c).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>').join('');
     const foot = d.foot ? '<tfoot><tr>' + d.foot.map(f => `<td colspan="${f[1]}">${esc(f[0])}</td>`).join('') + '</tr></tfoot>' : '';
     const hs = d.cols.map(c => c.h);
     const emptyV = c => { const t = String(c).trim(); return t === '' || t === '—' || t === '-'; };
-    const stack = '<div class="rp-stack">' + d.rows.map(r => '<div class="rp-it"><div class="rp-nm">' + esc(r[0]).replace(/\n/g, '<br>') + '</div><div class="rp-vals">' + r.slice(1).map((c, j) => emptyV(c) ? '' : `<span><small>${esc(hs[j + 1])}</small> ${esc(c).replace(/\n/g, '<br>')}</span>`).join('') + '</div></div>').join('')
+    const stack = '<div class="rp-stack">' + d.rows.map(r => !Array.isArray(r) ? '<div class="rp-it" style="font-weight:900;background:' + (r.fill || '#e8eef6') + '">' + esc(r.t) + '</div>' : '<div class="rp-it"><div class="rp-nm">' + esc(r[0]).replace(/\n/g, '<br>') + '</div><div class="rp-vals">' + r.slice(1).map((c, j) => emptyV(c) ? '' : `<span><small>${esc(hs[j + 1])}</small> ${esc(c).replace(/\n/g, '<br>')}</span>`).join('') + '</div></div>').join('')
         + (d.foot ? '<div class="rp-ft">' + d.foot.map(f => `<div>${esc(f[0])}</div>`).join('') + '</div>' : '') + '</div>';
     return rpHead(d.title, d.sub) + `<table class="rp-tbl"><thead><tr>${th}</tr></thead><tbody>${body}</tbody>${foot}</table>` + stack;
 }
@@ -10485,6 +10485,30 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   document.addEventListener('input', function(e){ if (e.target && e.target.closest && e.target.closest('#cart-wrap')) setTimeout(cartGroups, 0); }, true);
   var oL = window.liveUpdate;
   if (typeof oL === 'function') window.liveUpdate = function(){ var r = oL.apply(this, arguments); setTimeout(cartGroups, 0); return r; };
+})();
+</script>
+<script>
+/* rparch: تقرير الفواتير مثل الوصلة: كل فاتورة عنوانها، وتحتها جدول المواد (العدد، الكيلو، السعر، المبلغ) كل رقم بخانة لحاله */
+(function(){
+  window.reportArchive = function(){
+    var list = (selectedInv.size ? invoices.filter(function(i){ return selectedInv.has(i.id); }) : visibleInvoices()).slice().sort(function(a, b){ return a.id - b.id; });
+    if (!list.length) { showToast('لا توجد فواتير لعرضها', true); return; }
+    var tot = 0, com = 0, rows = [], n = function(v){ return Number(v) || 0; };
+    list.forEach(function(i){
+      tot += n(i.grandTotal); com += n(i.commission);
+      rows.push({ t: (i.customer || 'بدون اسم') + '   —   وصل #' + i.id + '   —   ' + (i.date || '') });
+      (i.items || []).forEach(function(it){
+        rows.push([it.name || '', n(it.bags) ? fmt(it.bags) : '', it.perUnit ? '' : (n(it.weight) ? fmt(it.weight) : ''), it.pricePerKg != null && it.pricePerKg !== '' ? fmt(it.pricePerKg) : '', fmt(it.total)]);
+      });
+      rows.push({ t: 'العمولة: ' + fmt(i.commission) + '   |   الإجمالي: ' + fmt(i.grandTotal) + ' د.ع', fill: '#f3f4f6' });
+    });
+    openReport({
+      title: 'تقرير الفواتير المباعة', sub: selectedInv.size ? 'الفواتير المحددة' : archiveRangeLabel(),
+      cols: [{ h: 'المادة', w: 32 }, { h: 'العدد', w: 11 }, { h: 'الكيلو', w: 15 }, { h: 'سعر الكيلو', w: 18 }, { h: 'المبلغ', w: 24 }],
+      rows: rows,
+      foot: [['المجموع (' + list.length + ' فاتورة)', 2], ['العمولة: ' + fmt(com), 1], ['الإجمالي: ' + fmt(tot), 2]]
+    });
+  };
 })();
 </script>
 </body></html>
