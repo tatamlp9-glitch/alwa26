@@ -3134,7 +3134,7 @@ function addToCart(product, dup) {
         idx = cart.length - 1;
     }
     renderCart();
-    const el = document.querySelector(`[data-idx="${idx}"][data-field="${existed ? 'weight' : 'bags'}"]`);
+    const el = document.querySelector(`[data-idx="${idx}"][data-field="weight"]:not([disabled])`) || document.querySelector(`[data-idx="${idx}"][data-field="bags"]`);
     if (el) setActiveInput(el);
     if (existed && el) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} try { const row = el.closest('tr'); if (row) { row.classList.add('flash-row'); setTimeout(() => row.classList.remove('flash-row'), 900); } } catch (e) {} }
     try { const w = $('cart-wrap'), tr = el && el.closest('tr'); if (w && tr) { const top = tr.offsetTop, bot = top + tr.offsetHeight, hh = 40; if (bot > w.scrollTop + w.clientHeight) w.scrollTop = bot - w.clientHeight + 4; else if (top - hh < w.scrollTop) w.scrollTop = Math.max(0, top - hh); } } catch (e) {}
@@ -10397,6 +10397,24 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     b.setAttribute('onclick', 'tzCycle()'); t.parentNode.insertBefore(b, t); apply();
   }
   apply(); btn(); document.addEventListener('DOMContentLoaded', function(){ apply(); btn(); }); setInterval(btn, 2000);
+})();
+</script>
+<style id="nocm-css">
+/* شاشة اللمس: الضغط المطوّل على الأزرار ما يحدد كلام ولا يطلّع قائمة */
+button,.tab-btn,.cat-btn,#products-grid > *,[onclick]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+</style>
+<script>
+/* nocm: نمنع القائمة البيضاء (كليك يمين / ضغط مطوّل) داخل البرنامج، إلا بخانات الكتابة العادية (الاسم، الملاحظة، البحث) */
+(function(){
+  function textField(t){
+    if (!t || !t.tagName) return false;
+    if (t.tagName === 'TEXTAREA' || t.isContentEditable) return true;
+    if (t.tagName !== 'INPUT') return false;
+    var im = (t.getAttribute('inputmode') || '').toLowerCase(), ty = (t.type || 'text').toLowerCase();
+    return (ty === 'text' || ty === 'search' || ty === 'email') && im !== 'decimal' && im !== 'numeric';
+  }
+  document.addEventListener('contextmenu', function(e){ if (!textField(e.target)) e.preventDefault(); }, true);
+  document.addEventListener('selectstart', function(e){ var t = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target; if (t && t.closest && t.closest('button,.tab-btn,.cat-btn,#products-grid > *') && !textField(t)) e.preventDefault(); }, true);
 })();
 </script>
 </body></html>
