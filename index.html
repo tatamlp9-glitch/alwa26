@@ -3767,7 +3767,7 @@ function checkStorage() {
             const NM = { alwa_invoices: 'الوصلات المخزنة', alwa_products: 'المواد', alwa_orders: 'الطلبيات', alwa_debts: 'الديون', alwa_stock: 'المخزن', alwa_farmers: 'الفلاحين', alwa_fdeals: 'وصولات الفلاحين', alwa_fpays: 'دفعات الفلاحين', alwa_trash: 'المحذوفات', alwa_carts: 'السلات', alwa_settings: 'الإعدادات', alwa_sync: 'بيانات المزامنة' }, TABOF = { 'الوصلات المخزنة': 'archive', 'المواد': 'manage', 'صور المواد': 'manage', 'الطلبيات': 'orders', 'الديون': 'debts', 'الفلاحين': 'farmers', 'وصولات الفلاحين': 'farmers', 'دفعات الفلاحين': 'farmers', 'المحذوفات': 'trash', 'السلات': 'pos', 'الإعدادات': 'settings' }, g = {};
             let imgs = 0; try { products.forEach(p => { if (p.img) imgs += p.img.length; }); farmers.forEach(f => (f.prods || []).forEach(p => { if (p.img) imgs += p.img.length; })); } catch (e) {}
             try { for (let n = 0; n < localStorage.length; n++) { const k = localStorage.key(n), len = k.length + (localStorage.getItem(k) || '').length, nm = NM[k] || 'أشياء ثانية'; g[nm] = (g[nm] || 0) + len; } } catch (e) {}
-            if (imgs) { g['المواد'] = Math.max(0, (g['المواد'] || 0) - imgs); g['صور المواد'] = imgs; }
+            if (imgs) { try { if (window.ALWA_LZ) { const pr = ALWA_LZ.raw; ALWA_LZ.raw = true; const _r = (localStorage.getItem('alwa_products') || '').length; ALWA_LZ.raw = false; const _d = (localStorage.getItem('alwa_products') || '').length; ALWA_LZ.raw = pr; if (_d > 0 && _r < _d) imgs = Math.round(imgs * _r / _d); } } catch (e) {} g['المواد'] = Math.max(0, (g['المواد'] || 0) - imgs); g['صور المواد'] = imgs; }
             const rows = Object.entries(g).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), tot = rows.reduce((a, x) => a + x[1], 0) || 1;
             br.innerHTML = rows.map(([n, v], k) => `<div><div class="flex justify-between items-center gap-2 text-xs font-bold ${k === 0 ? 'text-rose-700' : 'text-slate-700'}"><span class="flex items-center gap-1.5">${TABOF[n] ? `<button type="button" onclick="switchTab('${TABOF[n]}')" class="px-2 py-0.5 rounded-lg bg-brand-600 text-white text-[11px] font-black">فتح ↗</button>` : '<span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-500 text-[11px]">داخلي · لا تحذفه</span>'}<span>${k === 0 ? '⬆ ' : ''}${esc(n)}</span></span><span class="font-mono">${v >= 1e5 ? (v / 1e6).toFixed(2) + ' ميجا' : Math.max(1, Math.round(v / 1e3)) + ' كيلو'} · ${Math.round(v / tot * 100)}%</span></div><div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${k === 0 ? 'bg-rose-500' : 'bg-slate-400'}" style="width:${Math.max(2, Math.round(v / tot * 100))}%"></div></div></div>`).join('');
         }
@@ -10327,7 +10327,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     try { dv = (localStorage.getItem('alwa_invoices') || '').length; } catch (e) {}
     ALWA_LZ.raw = prev;
     var ratio = dv > 0 && rv > 0 ? rv / dv : 1;
-    if (r && ratio < 1) { r.per = Math.max(60, r.per * ratio + 30); r.invLeft = Math.floor(r.left / r.per); }
+    if (r) { if (!(ratio < 1)) ratio = 0.3; r.per = Math.max(60, r.per * ratio + 30); r.invLeft = Math.floor(r.left / r.per); }
     return r;
   };
   if (typeof oCS === 'function') window.checkStorage = function(){ var prev = ALWA_LZ.raw; ALWA_LZ.raw = true; try { return oCS.apply(this, arguments); } finally { ALWA_LZ.raw = prev; } };
