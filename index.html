@@ -10515,6 +10515,12 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 /* طباعة الوصلة على الحرارية: الطابعة 80 ملم تطبع فعلياً ~72 ملم، فنخلي الوصلة 70 ملم وملزوقة يسار حتى ما ينقطع يمينها */
 @media print{
   body[data-pr="receipt"] #printable-receipt{width:64mm !important;max-width:64mm !important;margin-left:4mm !important;margin-right:auto !important;box-sizing:border-box !important}
+  body[data-pr="receipt"] #printable-receipt .r-tbl th:nth-child(1),body[data-pr="receipt"] #printable-receipt .r-tbl td:nth-child(1){width:28% !important}
+  body[data-pr="receipt"] #printable-receipt .r-tbl th.c-bags,body[data-pr="receipt"] #printable-receipt .r-tbl td.c-bags{width:9% !important}
+  body[data-pr="receipt"] #printable-receipt .r-tbl th:nth-child(3),body[data-pr="receipt"] #printable-receipt .r-tbl td:nth-child(3){width:16% !important}
+  body[data-pr="receipt"] #printable-receipt .r-tbl th.c-price,body[data-pr="receipt"] #printable-receipt .r-tbl td.c-price{width:19% !important}
+  body[data-pr="receipt"] #printable-receipt .r-tbl th:last-child,body[data-pr="receipt"] #printable-receipt .r-tbl td:last-child{width:28% !important}
+  body[data-pr="receipt"] #printable-receipt .r-tbl td:not(:first-child){font-size:.98em !important;letter-spacing:-.2px}
 }
 </style>
 </body></html>
