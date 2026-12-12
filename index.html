@@ -10448,7 +10448,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 })();
 </script>
 <style id="grp-css">
-.cc-grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:900;line-height:1.6;background:#fef3c7;color:#78350f;border:1.5px solid #f59e0b}
+.cc-grp{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;width:max-content;align-items:center;gap:4px;margin-top:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:900;line-height:1.6;background:#fef3c7;color:#78350f;border:1.5px solid #f59e0b}
 .cc-grp.sep{background:#e0f2fe;color:#0c4a6e;border-color:#38bdf8}
 </style>
 <script>
@@ -10475,8 +10475,9 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
           cls += ' sep';
           txt = (it.sep ? '✂️ منفصلة' : '💰 سعرها غير') + ' · كل ' + name + ' مع بعض: ' + D(kg) + ' كيلو' + (bg ? ' · ' + D(bg) + ' عدد' : '');
         }
+        var tip = txt; txt = D(kg);
         if (!g) { g = document.createElement('div'); nm.appendChild(g); }
-        g.className = cls; if (g.textContent !== txt) g.textContent = txt;
+        g.className = cls; g.title = tip; if (g.textContent !== txt) g.textContent = txt;
       });
     } catch (e) {}
   };
