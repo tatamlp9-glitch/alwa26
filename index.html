@@ -1124,6 +1124,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                             <div class="flex items-baseline gap-1.5 text-emerald-300 font-black"><span class="text-xs">الإجمالي:</span><span id="grandtotal-display" class="font-mono text-xl">0 د.ع</span></div>
                             <div id="tot-extra" class="hidden text-[11px] font-black leading-snug"></div>
                         </div>
+                        <div id="tot-bigname" class="hidden"></div>
                         <button onclick="processAndPrintInvoice()" class="issue-btn shrink-0 bg-brand-500 hover:bg-brand-400 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-lg transition flex items-center justify-center gap-1.5 active:scale-95">
                             <i class="fa-solid fa-print"></i><span>إخراج الوصلة</span><kbd class="kbd-hint">Ctrl+P</kbd>
                         </button>
@@ -10674,6 +10675,22 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   addEventListener('resize',function(){ keep(); });
   var cf=window.cartFS; if(typeof cf==='function') window.cartFS=function(){ var r=cf.apply(this,arguments); setTimeout(tick,30); return r; };
   setInterval(tick,400);
+})();
+</script>
+<style id="bigname-css">
+#tot-bigname{flex:1 1 0;min-width:0;text-align:center;font-weight:900;color:#fde68a;font-size:clamp(20px,2.6vw,40px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 10px;border-radius:14px;background:rgba(0,0,0,.22);border:2px solid rgba(253,230,138,.45);text-shadow:0 2px 8px rgba(0,0,0,.4)}
+#tot-bigname.hidden{display:none}
+@media (max-width:1023px){#tot-bigname{display:none !important}}
+@media (min-width:1024px){body.has-bigname #tot-buyer{display:none !important}}
+</style>
+<script id="bigname-js">
+(function(){
+  setInterval(function(){ try{
+    var n=document.getElementById('customer-name'), b=document.getElementById('tot-bigname'); if(!n||!b) return;
+    var v=(n.value||'').trim(), t=v?('👤 '+v):'';
+    if(b.textContent!==t) b.textContent=t;
+    b.classList.toggle('hidden',!v); document.body.classList.toggle('has-bigname',!!v);
+  }catch(e){} },300);
 })();
 </script>
 </body></html>
