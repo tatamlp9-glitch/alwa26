@@ -10535,10 +10535,14 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
     var sc=allScrollers(), pos=sc.map(function(e){ return e.scrollTop; });
     var cw=document.getElementById('cart-wrap');
     var aid=null, a0=null; try { var pr=arguments[0]; aid = pr && pr.id != null ? String(pr.id).replace(/"/g,'') : null; var ae = aid != null ? document.querySelector('#products-grid [data-pid="'+aid+'"]') : null; if (ae) a0 = ae.getBoundingClientRect().top; } catch (e) {}
-    hold=Date.now()+900;
+    hold=Date.now()+600;
     var siv=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(){};
     var r; try { r=oa.apply(this, arguments); } finally { Element.prototype.scrollIntoView=siv; }
+    var stop=false; function cancel(){ stop=true; ['touchstart','wheel','pointerdown','keydown'].forEach(function(t){ window.removeEventListener(t,cancel,true); }); }
+    setTimeout(function(){ if(!stop) ['touchstart','wheel','pointerdown','keydown'].forEach(function(t){ window.addEventListener(t,cancel,{capture:true,passive:true}); }); },0);
+    setTimeout(cancel, 900);
     function back(){
+      if (stop) return;
       sc.forEach(function(e,i){ if (e!==cw && Math.abs(e.scrollTop-pos[i])>1) e.scrollTop=pos[i]; });
       try {
         var a = aid != null ? document.querySelector('#products-grid [data-pid="'+aid+'"]') : null; if (!a || a0 == null) return;
@@ -10548,7 +10552,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
         p.scrollTop += d;
       } catch (e) {}
     }
-    back(); requestAnimationFrame(back); setTimeout(back,60); setTimeout(back,150); setTimeout(back,400); setTimeout(back,800);
+    back(); requestAnimationFrame(back); setTimeout(back,60); setTimeout(back,150); setTimeout(back,300);
     return r;
   };
 })();
