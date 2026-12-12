@@ -10523,4 +10523,24 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   body[data-pr="receipt"] #printable-receipt .r-tbl td:not(:first-child){font-size:.98em !important;letter-spacing:-.2px}
 }
 </style>
+<script id="mstay">
+(function(){
+  function narrow(){ return window.innerWidth < 1024; }
+  function allScrollers(){ var o=[document.scrollingElement||document.documentElement]; document.querySelectorAll('*').forEach(function(e){ if(e.scrollHeight>e.clientHeight+2){ var s=getComputedStyle(e).overflowY; if(s==='auto'||s==='scroll') o.push(e);} }); return o; }
+  var hold=0;
+  var cr=window.cartReveal; if (typeof cr==='function') window.cartReveal=function(el){ if (Date.now()<hold) return; return cr.apply(this, arguments); };
+  var oa=window.addToCart; if (typeof oa!=='function') return;
+  window.addToCart=function(){
+    if (!narrow()) return oa.apply(this, arguments);
+    var sc=allScrollers(), pos=sc.map(function(e){ return e.scrollTop; });
+    var cw=document.getElementById('cart-wrap');
+    hold=Date.now()+900;
+    var siv=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(){};
+    var r; try { r=oa.apply(this, arguments); } finally { Element.prototype.scrollIntoView=siv; }
+    function back(){ sc.forEach(function(e,i){ if (e!==cw && Math.abs(e.scrollTop-pos[i])>1) e.scrollTop=pos[i]; }); }
+    back(); requestAnimationFrame(back); setTimeout(back,120); setTimeout(back,400);
+    return r;
+  };
+})();
+</script>
 </body></html>
