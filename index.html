@@ -10558,4 +10558,69 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   };
 })();
 </script>
+<style id="kbfix-css">
+#numpad-panel.kb-fixed{position:fixed !important;z-index:45;margin:0 !important;box-shadow:0 -6px 24px rgba(0,0,0,.25) !important}
+#numpad-panel.kb-live{border:3px solid #22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.35),0 0 22px rgba(34,197,94,.55),0 -6px 24px rgba(0,0,0,.25) !important}
+#numpad-panel.kb-live.kb-txt{border-color:#3b82f6 !important;box-shadow:0 0 0 3px rgba(59,130,246,.35),0 0 22px rgba(59,130,246,.55),0 -6px 24px rgba(0,0,0,.25) !important}
+</style>
+<script id="kbfix">
+(function(){
+  var $i=function(x){return document.getElementById(x);};
+  // ١) لوحة الأرقام تبقى كاملة وثابتة تحت الشاشة (الشاشات الكبيرة)
+  function place(){
+    var pn=$i('numpad-panel'); if(!pn) return; var col=pn.parentElement, sp=$i('screen-pos');
+    var on = innerWidth>=1024 && !pn.classList.contains('np-off') && sp && sp.offsetParent!==null && getComputedStyle(pn).display!=='none';
+    if(!on){ if(pn.classList.contains('kb-fixed')){ pn.classList.remove('kb-fixed'); pn.style.left=pn.style.width=pn.style.bottom=''; col.style.paddingBottom=''; } return; }
+    pn.classList.add('kb-fixed');
+    var r=col.getBoundingClientRect();
+    var L=Math.round(r.left)+'px', W=Math.round(r.width)+'px';
+    if(pn.style.left!==L) pn.style.left=L; if(pn.style.width!==W) pn.style.width=W; if(pn.style.bottom!=='8px') pn.style.bottom='8px';
+    var pb=(pn.offsetHeight+6)+'px'; if(col.style.paddingBottom!==pb) col.style.paddingBottom=pb;
+  }
+  // ٢) لون الحواف: بس إذا اكو حقل محدد نكتب بيه
+  function live(){
+    var pn=$i('numpad-panel'); if(!pn) return;
+    var el=(typeof activeInputEl!=='undefined')?activeInputEl:null;
+    var ok=!!(el && document.body.contains(el) && el.offsetParent!==null);
+    pn.classList.toggle('kb-live',ok);
+    pn.classList.toggle('kb-txt',ok && (el.id==='customer-name'||el.id==='search-product'));
+  }
+  function tick(){ try{place();}catch(e){} try{live();}catch(e){} }
+  addEventListener('resize',tick); document.addEventListener('scroll',tick,true);
+  setInterval(tick,400);
+  ['npApply','showKb','setActiveInput','renderCart'].forEach(function(n){ var o=window[n]; if(typeof o==='function') window[n]=function(){ var r=o.apply(this,arguments); try{requestAnimationFrame(tick);}catch(e){} return r; }; });
+  // ٣) قفل الاسم: لوحة الأحرف ما تكدر تغيّره
+  var pnp=window.pressNumpad;
+  if(typeof pnp==='function') window.pressNumpad=function(v){
+    var el=activeInputEl;
+    if(el && (el.readOnly || (el.id==='customer-name' && carts && carts[activeCart] && carts[activeCart].nameLock)) && v!=='123' && v!=='NEXT'){
+      try{showToast('🔒 الاسم مقفول — اضغط زر القفل حتى تغيره',true);}catch(e){} return;
+    }
+    var r=pnp.apply(this,arguments);
+    if(el && typeof v==='string' && v.length<=2 && el.value && el.value.indexOf('ی')>=0){ el.value=el.value.replace(/ی/g,'ي'); el.dispatchEvent(new Event('input',{bubbles:true})); }
+    return r;
+  };
+  // الاسم المقفول: أي تغيير يرجع (حتى من الكيبورد الحقيقي أو اللصق)
+  document.addEventListener('beforeinput',function(e){ var t=e.target; if(t && t.id==='customer-name' && carts && carts[activeCart] && carts[activeCart].nameLock){ e.preventDefault(); try{showToast('🔒 الاسم مقفول — اضغط زر القفل حتى تغيره',true);}catch(x){} } },true);
+  // ٤) ی الكردية/الفارسية تصير ي عربية بالحقول النصية
+  document.addEventListener('input',function(e){
+    var t=e.target; if(!t || !(t.tagName==='INPUT'||t.tagName==='TEXTAREA')) return;
+    if(t.type && t.type!=='text' && t.type!=='search' && t.tagName!=='TEXTAREA') return;
+    var v=t.value; if(!v || v.indexOf('ی')<0) return;
+    var p=t.selectionStart; t.value=v.replace(/ی/g,'ي'); try{ if(p!=null) t.setSelectionRange(p,p); }catch(x){}
+  },true);
+  // ٥) مسح: الضغط المطول يمسح بسرعة مثل الكيبورد
+  var rep=null, repT=null, fired=false;
+  function stop(){ clearTimeout(repT); clearInterval(rep); repT=rep=null; }
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target && e.target.closest && e.target.closest('button[onclick*="\'DEL\'"]'); if(!b) return;
+    stop(); fired=false;
+    repT=setTimeout(function(){ fired=true; var n=0; rep=setInterval(function(){ n++; try{ window.pressNumpad('DEL'); }catch(x){} if(n===12){ clearInterval(rep); rep=setInterval(function(){ try{ window.pressNumpad('DEL'); }catch(x){} },35); } },80); },380);
+  },true);
+  ['pointerup','pointercancel'].forEach(function(t){ document.addEventListener(t,function(){ if(rep||repT) stop(); },true); });
+  document.addEventListener('pointerleave',function(e){ if((rep||repT) && e.target && e.target.matches && e.target.matches('button[onclick*="\'DEL\'"]')) stop(); },true);
+  document.addEventListener('click',function(e){ if(!fired) return; var b=e.target && e.target.closest && e.target.closest('button[onclick*="\'DEL\'"]'); if(b){ e.stopPropagation(); e.preventDefault(); } fired=false; },true);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',tick); else tick();
+})();
+</script>
 </body></html>
