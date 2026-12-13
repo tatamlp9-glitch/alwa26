@@ -2003,9 +2003,10 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 border border-slate-200">
         <h3 class="text-lg font-bold text-slate-800 mb-1"><i class="fa-solid fa-lock text-brand-600 ml-1"></i> قسم محمي</h3>
         <p class="text-xs text-slate-500 mb-3">اكتب كلمة السر للدخول.</p>
-        <input id="gate-pass" type="text" inputmode="text" name="sec-gate" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security:disc;text-security:disc" onkeydown="if(event.key==='Enter')gateOk()" class="w-full p-3 border-2 border-slate-300 rounded-lg text-center font-bold text-lg" placeholder="كلمة السر">
+        <input id="gate-pass" type="password" inputmode="text" name="sec-gate" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security:disc;text-security:disc" onkeydown="if(event.key==='Enter')gateOk()" class="w-full p-3 border-2 border-slate-300 rounded-lg text-center font-bold text-lg" placeholder="كلمة السر">
         <p id="gate-err" class="hidden text-xs font-bold text-red-600 mt-2 text-center">كلمة السر غير صحيحة</p>
         <div class="flex gap-2 mt-3"><button onclick="gateOk()" class="flex-1 bg-brand-600 text-white py-2.5 rounded-lg font-bold">دخول</button><button onclick="gateCancel()" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إلغاء</button></div>
+        <button type="button" onclick="passChangeOpen()" class="w-full mt-2 text-xs font-bold text-slate-500 underline">🔑 غيّر كلمة السر</button>
     </div>
 </div>
 <div id="modal-cpick" class="fixed inset-0 bg-black/60 z-[75] flex items-end sm:items-center justify-center p-0 sm:p-3 hidden no-print">
@@ -2618,7 +2619,7 @@ function enterWorker() { showOnly('app-worker'); $('app-worker').classList.add('
 // ============================================================
 const TABS = ['pos', 'orders', 'profit', 'archive', 'debts', 'calc', 'farmers', 'stock', 'trash', 'manage', 'settings'];
 let curTab = 'pos', gateTab = null;
-const GATED = ['profit', 'archive', 'farmers', 'stock'], tabPass = () => settings.tabPass || 'zirak34';
+const GATED = ['profit', 'archive', 'farmers', 'stock'], tabPassH = () => settings.tabPassH || 'p2$150000$79bc6fa28a7cdd441f1632de1927622f$41cea3b85c3d297d8843f0965fad346771c8742738158f5de5c6ca491932b516';
 
 // ---------- زخرفة العناوين بأيقونات ملونة ----------
 const HDR_PAL = [['#f59e0b','#ea580c'],['#0ea5e9','#2563eb'],['#f43f5e','#be123c'],['#8b5cf6','#6d28d9'],['#10b981','#047857'],['#84cc16','#4d7c0f'],['#14b8a6','#0f766e'],['#ec4899','#be185d']];
@@ -2646,8 +2647,8 @@ function switchTab(tab) {
     if (GATED.includes(tab) && curTab !== tab && getRole() === 'owner') { gateTab = tab; $('gate-pass').value = ''; $('gate-err').classList.add('hidden'); $('modal-gate').classList.remove('hidden'); setTimeout(() => { try { $('gate-pass').focus(); } catch (e) {} }, 80); return; }
     switchTabRaw(tab);
 }
-function gateOk() {
-    if ($('gate-pass').value === tabPass()) { $('modal-gate').classList.add('hidden'); const t = gateTab; gateTab = null; $('gate-pass').value = ''; if (t) switchTabRaw(t); }
+async function gateOk() {
+    if (await passCheck($('gate-pass').value, tabPassH())) { $('modal-gate').classList.add('hidden'); const t = gateTab; gateTab = null; $('gate-pass').value = ''; if (t) switchTabRaw(t); }
     else { $('gate-err').classList.remove('hidden'); $('gate-pass').select(); }
 }
 
@@ -4891,7 +4892,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -10782,5 +10783,40 @@ html,body{overflow-x:hidden;max-width:100%}
 </style>
 <script id="nox-js">
 (function(){ try{ var c=document.getElementById('cat-farmers'); var row=c&&c.parentElement; if(row){ row.style.overflowX='auto'; row.style.flexWrap='nowrap'; row.style.maxWidth='100%'; row.style.scrollbarWidth='none'; [].forEach.call(row.children,function(x){ x.style.flexShrink='0'; }); } }catch(e){} })();
+</script>
+<div id="modal-pchg" class="fixed inset-0 bg-black/60 z-[95] flex items-center justify-center p-3 hidden no-print">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 border border-slate-200">
+    <h3 class="text-lg font-bold text-slate-800 mb-3">🔑 تغيير كلمة السر</h3>
+    <input id="pc-old" type="password" autocomplete="off" placeholder="كلمة السر الحالية" class="w-full p-2.5 border border-slate-300 rounded-lg font-bold mb-2">
+    <input id="pc-new" type="password" autocomplete="new-password" placeholder="كلمة السر الجديدة" class="w-full p-2.5 border border-slate-300 rounded-lg font-bold mb-2">
+    <input id="pc-new2" type="password" autocomplete="new-password" placeholder="اكتبها مرة ثانية" class="w-full p-2.5 border border-slate-300 rounded-lg font-bold">
+    <p class="text-[11px] text-slate-500 mt-2">٨ حروف أو أكثر، اخلط أحرف وأرقام. ما تنكتب بأي مكان، وتتغير بكل الأجهزة.</p>
+    <p id="pc-err" class="hidden text-xs font-bold text-red-600 mt-2 text-center"></p>
+    <div class="flex gap-2 mt-3"><button type="button" onclick="passChangeSave()" class="flex-1 bg-brand-600 text-white py-2.5 rounded-lg font-bold">حفظ</button><button type="button" onclick="document.getElementById('modal-pchg').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إلغاء</button></div>
+  </div>
+</div>
+<script id="passsec">
+async function pbk(pw, saltHex, it) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(String(pw)), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function passCheck(pw, stored) {
+  try { const p = String(stored || '').split('$'); if (p[0] !== 'p2' || !pw) return false; const h = await pbk(pw, p[2], +p[1]); let d = 0; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ (p[3].charCodeAt(i) || 0); return d === 0 && h.length === p[3].length; } catch (e) { return false; }
+}
+async function passMake(pw) { const s = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''), it = 150000; return 'p2$' + it + '$' + s + '$' + await pbk(pw, s, it); }
+function passChangeOpen() { ['pc-old', 'pc-new', 'pc-new2'].forEach(i => document.getElementById(i).value = ''); document.getElementById('pc-err').classList.add('hidden'); document.getElementById('modal-pchg').classList.remove('hidden'); setTimeout(() => { try { document.getElementById('pc-old').focus(); } catch (e) {} }, 60); }
+async function passChangeSave() {
+  const er = m => { const e = document.getElementById('pc-err'); e.textContent = m; e.classList.remove('hidden'); };
+  const o = document.getElementById('pc-old').value, n = document.getElementById('pc-new').value, n2 = document.getElementById('pc-new2').value;
+  if (!(await passCheck(o, tabPassH()))) return er('كلمة السر الحالية غلط');
+  if (n.length < 8) return er('الجديدة لازم ٨ حروف أو أكثر');
+  if (n !== n2) return er('الكلمتين الجديدة مو نفس الشي');
+  settings.tabPassH = await passMake(n); delete settings.tabPass; saveJSON('alwa_settings', settings);
+  ['pc-old', 'pc-new', 'pc-new2'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('modal-pchg').classList.add('hidden'); try { showToast('✅ تغيرت كلمة السر بكل الأجهزة'); } catch (e) {}
+}
+(function () { try { if (settings && settings.tabPass) { delete settings.tabPass; saveJSON('alwa_settings', settings); } } catch (e) {} })();
 </script>
 </body></html>
