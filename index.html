@@ -9065,7 +9065,7 @@ ${context()}`;
   function busy(){
     var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     if (document.querySelector('.fixed[id^="modal-"]:not(.hidden)') || document.getElementById('osum-modal')) return true;
-    return Date.now() - last < 45000;
+    return Date.now() - last < 180000;
   }
   function check(){
     tag().then(function(t){
