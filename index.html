@@ -10745,7 +10745,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 })();
 </script>
 <style id="bigname-css">
-#tot-bigname{flex:1 1 0;min-width:0;text-align:center;font-weight:900;color:#fde68a;font-size:clamp(20px,2.6vw,40px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 10px;border-radius:14px;background:rgba(0,0,0,.22);border:2px solid rgba(253,230,138,.45);text-shadow:0 2px 8px rgba(0,0,0,.4)}
+#tot-bigname{flex:1 1 0;min-width:0;text-align:center;font-weight:900;color:#fde68a;font-size:clamp(20px,2.6vw,40px);line-height:1.15;white-space:nowrap;overflow:hidden;overflow-wrap:anywhere;padding:2px 10px;border-radius:14px;background:rgba(0,0,0,.22);border:2px solid rgba(253,230,138,.45);text-shadow:0 2px 8px rgba(0,0,0,.4)}
 #tot-bigname.hidden{display:none}
 @media (max-width:1023px){#tot-bigname{display:none !important}}
 @media (min-width:1024px){body.has-bigname #tot-buyer{display:none !important}}
@@ -10755,8 +10755,15 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   setInterval(function(){ try{
     var n=document.getElementById('customer-name'), b=document.getElementById('tot-bigname'); if(!n||!b) return;
     var v=(n.value||'').trim(), t=v?('👤 '+v):'';
+    var key=t+'|'+b.clientWidth;
     if(b.textContent!==t) b.textContent=t;
     b.classList.toggle('hidden',!v); document.body.classList.toggle('has-bigname',!!v);
+    if(v && b._fit!==key && b.clientWidth>0){
+      var max=Math.min(40,Math.max(20,innerWidth*0.026)), fs=max; b.style.whiteSpace='nowrap'; b.style.fontSize=fs+'px';
+      while(b.scrollWidth>b.clientWidth+1 && fs>14){ fs-=1; b.style.fontSize=fs+'px'; }
+      if(b.scrollWidth>b.clientWidth+1){ b.style.whiteSpace='normal'; b.style.fontSize=Math.max(14,fs)+'px'; }
+      b._fit=key;
+    }
   }catch(e){} },300);
 })();
 </script>
