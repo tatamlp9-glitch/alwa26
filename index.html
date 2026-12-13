@@ -4893,7 +4893,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['tabPassH', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'devNames', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -10022,8 +10022,11 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     var u = navigator.userAgent, os = /iPhone/.test(u) ? 'آيفون' : /iPad/.test(u) ? 'آيباد' : /Android/.test(u) ? 'أندرويد' : /Windows/.test(u) ? 'ويندوز' : /Macintosh/.test(u) ? 'ماك' : 'جهاز';
     var br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'متصفح';
     var app = false; try { app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; } catch (e) {}
-    return os + ' · ' + (app ? 'تطبيق' : br);
+    var ver = ''; try { var m = u.match(/OS (\d+)[_.]\d/); if (m && /iPhone|iPad/.test(u)) ver = ' iOS ' + m[1]; m = u.match(/Android (\d+)/); if (m) ver = ' ' + m[1]; } catch (e) {}
+    var md = ''; try { md = ALWA_RAW_LS.get('alwa__devmodel') || ''; } catch (e) {}
+    return os + (md ? ' ' + md : '') + ver + ' · ' + (app ? 'تطبيق' : br);
   }
+  try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function(v){ var md = (v.model || '').trim(); if (!md && /Windows/.test(navigator.userAgent) && v.platformVersion) md = parseInt(v.platformVersion) >= 13 ? 'Windows 11' : 'Windows 10'; if (md) ALWA_RAW_LS.set('alwa__devmodel', md.slice(0, 40)); }).catch(function(){}); } catch (e) {}
 
   // شاشة البداية: العلوة الثانية تشوف اسمها بدال «علوة سه‌فين»
   (function(){ try { if (!window.ALWA_TENANT) return; var st = JSON.parse(localStorage.getItem('alwa_settings') || '{}'), nm = st.shop || ''; var sp = document.querySelector('#splash .spl-w'); if (sp && sp.parentNode) sp.parentNode.innerHTML = nm ? '<span class="spl-w">' + H(nm) + '</span>' : ''; } catch (e) {} })();
@@ -10160,7 +10163,8 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     if (!list.length) return '<div class="mt-empty">ما اكو أجهزة</div>';
     return list.map(function(x){ var d = x.data(), on = d.last && d.last.toDate && (Date.now() - d.last.toDate()) < 10 * 60e3;
       var me = !!(window.ME && ALWA_RAW_LS.get('alwa__sid_' + ME.uid) === x.id);
-      return '<div class="mt-row"><div class="mt-col"><b>' + H(d.ua || 'جهاز') + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
+      var nm = (settings.devNames || {})[x.id] || '';
+      return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button></b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
         + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
   }
   function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—'; var t = d.toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1); var day = d.toDateString() === n.toDateString() ? 'اليوم' : d.toDateString() === y.toDateString() ? 'البارحة' : d.toLocaleDateString('ar-IQ', { day: 'numeric', month: 'numeric', year: 'numeric' }); return day + ' ' + t; } catch (e) { return '—'; } }
@@ -10831,5 +10835,25 @@ async function passChangeSave() {
   document.getElementById('modal-pchg').classList.add('hidden'); try { showToast('✅ تغيرت كلمة السر بكل الأجهزة'); } catch (e) {}
 }
 (function () { try { if (settings && settings.tabPass) { delete settings.tabPass; saveJSON('alwa_settings', settings); } } catch (e) {} })();
+</script>
+<div id="modal-devname" class="fixed inset-0 bg-black/60 z-[95] flex items-center justify-center p-3 hidden no-print">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 border border-slate-200">
+    <h3 class="text-lg font-bold text-slate-800 mb-1">📛 اسم الجهاز</h3>
+    <p class="text-xs text-slate-500 mb-3">مثلاً: آيفوني، لابتوب المحل، جوال أخوي. يبين بس إلك بقائمة الأجهزة.</p>
+    <input id="dn-in" type="text" maxlength="40" autocomplete="off" class="w-full p-2.5 border border-slate-300 rounded-lg font-bold" onkeydown="if(event.key==='Enter')mtNameDevSave()">
+    <div class="flex gap-2 mt-3"><button type="button" onclick="mtNameDevSave()" class="flex-1 bg-brand-600 text-white py-2.5 rounded-lg font-bold">حفظ</button><button type="button" onclick="document.getElementById('modal-devname').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إلغاء</button></div>
+  </div>
+</div>
+<script id="devname-js">
+var _dnSid = null;
+function mtNameDev(sid){ _dnSid = sid; var i = document.getElementById('dn-in'); i.value = (settings.devNames || {})[sid] || ''; document.getElementById('modal-devname').classList.remove('hidden'); setTimeout(function(){ try { i.focus(); i.select(); } catch (e) {} }, 60); }
+function mtNameDevSave(){
+  if (!_dnSid) return; var v = (document.getElementById('dn-in').value || '').trim().slice(0, 40);
+  var m = Object.assign({}, settings.devNames || {}); if (v) m[_dnSid] = v; else delete m[_dnSid];
+  settings.devNames = m; saveJSON('alwa_settings', settings);
+  document.getElementById('modal-devname').classList.add('hidden'); _dnSid = null;
+  try { showToast(v ? '✓ تسمّى الجهاز: ' + v : 'انشال الاسم'); } catch (e) {}
+  try { mtRenderAdmin(); } catch (e) {}
+}
 </script>
 </body></html>
