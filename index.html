@@ -1,4 +1,5 @@
 <!doctype html><html><head>
+<script>try{if(localStorage.getItem('alwa__ban')==='1'&&location.pathname.indexOf('/demo/')<0){location.replace('demo/');}}catch(e){}</script>
 <script>
 /* lzstore: بيانات البرنامج تنحفظ مضغوطة بالجهاز، فنفس الـ٥ ميجا تشيل وصلات أكثر بهواية.
    البيانات تنقسم قطع حسب محتواها، والقطعة اللي ما تغيّرت ما تنضغط مرة ثانية، فالحفظ يبقى سريع. lz-string (MIT, pieroxy) */
@@ -10120,7 +10121,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     } catch (e) {}
     adminWatch();
   };
-  function kicked(key){ ALWA_RAW_LS.del(key); alert('انطلعت من هذا الجهاز من قبل المدير.'); try { (window.ALWA_AUTH || firebase.auth()).signOut().then(function(){ location.reload(); }); } catch (e) { location.reload(); } }
+  function kicked(key){ ALWA_RAW_LS.del(key); ALWA_RAW_LS.set('alwa__ban', '1'); var go = function(){ try { location.replace(new URL('demo/', location.href.split('#')[0].replace(/[^/]*$/, '')).href); } catch (e) { location.href = 'demo/'; } }; try { (window.ALWA_AUTH || firebase.auth()).signOut().then(go, go); } catch (e) { go(); } setTimeout(go, 2500); return; try { (window.ALWA_AUTH || firebase.auth()).signOut().then(function(){ location.reload(); }); } catch (e) { location.reload(); } }
 
   // ---------- تبويب «العلاوي» ----------
   function canAdmin(){ return !!(window.ME && (ME.sup || ME.tOwner)); }
@@ -10158,8 +10159,9 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
   function sessRows(list, canKick){
     if (!list.length) return '<div class="mt-empty">ما اكو أجهزة</div>';
     return list.map(function(x){ var d = x.data(), on = d.last && d.last.toDate && (Date.now() - d.last.toDate()) < 10 * 60e3;
-      return '<div class="mt-row"><div class="mt-col"><b>' + H(d.ua || 'جهاز') + '</b><small>' + (on ? '🟢 فاتح هسه' : 'آخر مرة: ' + when(d.last)) + ' · أول دخول: ' + when(d.first) + '</small></div>'
-        + (d.revoked ? '<span class="mt-chip bad">انطلع</span>' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">إخراج</button>' : '') + '</div>'; }).join('');
+      var me = !!(window.ME && ALWA_RAW_LS.get('alwa__sid_' + ME.uid) === x.id);
+      return '<div class="mt-row"><div class="mt-col"><b>' + H(d.ua || 'جهاز') + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + '</b><small>' + (on ? '🟢 فاتح هسه' : 'آخر مرة: ' + when(d.last)) + ' · أول دخول: ' + when(d.first) + '</small></div>'
+        + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
   }
   function groupBy(list, f){ var g = {}; list.forEach(function(x){ var k = f(x); (g[k] = g[k] || []).push(x); }); return g; }
 
@@ -10201,7 +10203,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     } catch (e) { sc.innerHTML = '<div class="max-w-3xl mx-auto"><div class="mt-empty">ما انفتحت: ' + H((e && e.code) || e) + '</div></div>'; }
   };
   window.mtSetSt = function(tid, st, b){ b.disabled = true; var o = { status: st }; if (st === 'active') o.approvedAt = FV().serverTimestamp(); R('tenants').doc(tid).update(o).then(function(){ toast(st === 'active' ? 'تم ✓ العلوة شغّالة' : 'تم ✓ العلوة موقوفة'); mtRenderAdmin(); }, function(e){ b.disabled = false; toast('ما صار: ' + e.code, true); }); };
-  window.mtKick = function(sid, b){ confirmBox('تطلّع هذا الجهاز من البرنامج؟', function(){ b.disabled = true; R('sessions').doc(sid).update({ revoked: true, revokedAt: FV().serverTimestamp() }).then(function(){ toast('انطلع ✓'); mtRenderAdmin(); }, function(e){ b.disabled = false; toast('ما صار: ' + e.code, true); }); }); };
+  window.mtKick = function(sid, b){ confirmBox('تطلّع هذا الجهاز وتحوّله للنسخة التجريبية؟ ما يشوف أسعارك ولا بياناتك بعد.', function(){ b.disabled = true; R('sessions').doc(sid).update({ revoked: true, revokedAt: FV().serverTimestamp() }).then(function(){ toast('انطلع ✓'); mtRenderAdmin(); }, function(e){ b.disabled = false; toast('ما صار: ' + e.code, true); }); }); };
   window.mtInvite = function(b){
     var em = (document.getElementById('mt-i-em').value || '').trim().toLowerCase(), role = document.getElementById('mt-i-role').value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast('اكتب إيميل صحيح', true); return; }
