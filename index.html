@@ -10167,7 +10167,12 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
       return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>' + (window.devPermHtml ? devPermHtml(x.id) : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
         + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
   }
-  function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—'; var t = d.toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1); var day = d.toDateString() === n.toDateString() ? 'اليوم' : d.toDateString() === y.toDateString() ? 'البارحة' : d.toLocaleDateString('ar-IQ', { day: 'numeric', month: 'numeric', year: 'numeric' }); return day + ' ' + t; } catch (e) { return '—'; } }
+  function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—';
+    var M = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'], W = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    var h = d.getHours(), mi = d.getMinutes(), ap = h < 12 ? 'صباحاً' : 'مساءً', h12 = h % 12 || 12, t = h12 + ':' + String(mi).padStart(2, '0') + ' ' + ap;
+    var n = new Date(), d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()), n0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), days = Math.round((n0 - d0) / 86400000);
+    var rel = days === 0 ? 'اليوم' : days === 1 ? 'البارحة' : days === 2 ? 'قبل يومين' : days < 11 ? 'قبل ' + days + ' أيام' : 'قبل ' + days + ' يوم';
+    return W[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ' — الساعة ' + t + ' (' + rel + ')'; } catch (e) { return '—'; } }
   function loginsCard(docs){
     var l = docs.slice().filter(function(x){ return x.data().first && x.data().first.toDate; }).sort(function(a, b){ return b.data().first.seconds - a.data().first.seconds; });
     var today = new Date().toDateString(), nT = l.filter(function(x){ return x.data().first.toDate().toDateString() === today; }).length;
@@ -10842,7 +10847,8 @@ async function passChangeSave() {
   <div class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 border border-slate-200">
     <h3 class="text-lg font-bold text-slate-800 mb-1">📛 اسم الجهاز</h3>
     <p class="text-xs text-slate-500 mb-3">مثلاً: آيفوني، لابتوب المحل، جوال أخوي. يبين بس إلك بقائمة الأجهزة.</p>
-    <input id="dn-in" type="text" maxlength="40" autocomplete="off" class="w-full p-2.5 border border-slate-300 rounded-lg font-bold" onkeydown="if(event.key==='Enter')mtNameDevSave()">
+    <input id="dn-in" type="text" maxlength="40" autocomplete="off" class="w-full p-2.5 border border-slate-300 rounded-lg font-bold" onkeydown="if(event.key==='Enter')mtNameDevSave()" oninput="document.getElementById('dn-err').textContent=''">
+    <p id="dn-err" class="text-xs font-bold text-red-600 mt-2 text-center"></p>
     <div class="flex gap-2 mt-3"><button type="button" onclick="mtNameDevSave()" class="flex-1 bg-brand-600 text-white py-2.5 rounded-lg font-bold">حفظ</button><button type="button" onclick="document.getElementById('modal-devname').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إلغاء</button></div>
   </div>
 </div>
@@ -10850,8 +10856,10 @@ async function passChangeSave() {
 var _dnSid = null;
 function mtNameDev(sid){ _dnSid = sid; var i = document.getElementById('dn-in'); i.value = (settings.devNames || {})[sid] || ''; document.getElementById('modal-devname').classList.remove('hidden'); setTimeout(function(){ try { i.focus(); i.select(); } catch (e) {} }, 60); }
 function mtNameDevSave(){
-  if (!_dnSid) return; var v = (document.getElementById('dn-in').value || '').trim().slice(0, 40);
-  var m = Object.assign({}, settings.devNames || {}); if (v) m[_dnSid] = v; else delete m[_dnSid];
+  if (!_dnSid) return; var v = (document.getElementById('dn-in').value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  var m = Object.assign({}, settings.devNames || {});
+  var norm = function(x){ return String(x || '').trim().replace(/\s+/g, ' ').replace(/[ىي]/g, 'ي').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase(); };
+  if (v) { var dup = Object.keys(m).find(function(k){ return k !== _dnSid && norm(m[k]) === norm(v); }); if (dup) { document.getElementById('dn-err').textContent = 'هذا الاسم مستعمل لجهاز ثاني، اختار اسم غيره'; return; } } if (v) m[_dnSid] = v; else delete m[_dnSid];
   settings.devNames = m; saveJSON('alwa_settings', settings);
   document.getElementById('modal-devname').classList.add('hidden'); _dnSid = null;
   try { showToast(v ? '✓ تسمّى الجهاز: ' + v : 'انشال الاسم'); } catch (e) {}
