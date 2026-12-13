@@ -1075,6 +1075,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                 <div id="cart-tabs" class="flex items-center gap-1.5 px-2 py-2 bg-slate-100 border-b border-slate-200 overflow-x-auto shrink-0"></div>
                 <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 shrink-0">
                     <label class="text-sm font-bold text-slate-700 whitespace-nowrap">اسم العميل:</label>
+                    <div id="cn-sugg"></div>
                     <button type="button" id="name-lock" onclick="toggleNameLock()" title="قفل الاسم" class="name-lock">🔓 <span>قفل الاسم</span></button>
                     <input type="text" id="customer-name" placeholder="اسم المشترِي / العميل..." class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-600 font-bold bg-white" onfocus="setActiveInput(this,'اسم العميل')" oninput="persistCarts()">
                     <div id="cust-chips-cash" class="w-full basis-full mt-0.5"></div>
@@ -1626,7 +1627,9 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
 <div id="modal-names" class="fixed inset-0 bg-black/60 z-[80] flex items-center justify-center p-3 hidden no-print">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-4 border border-slate-200">
         <h3 id="names-title" class="text-lg font-bold text-slate-800 mb-1">الأسماء المحفوظة</h3>
-        <p class="text-xs text-slate-500 mb-2">اكتب كل اسم بسطر. تبقى دايماً موجودة وتطلع كأزرار سريعة، وتنتقل لأجهزتك.</p>
+        <div class="flex gap-2 mb-2"><input id="names-new" type="text" maxlength="60" autocomplete="off" placeholder="اكتب اسم جديد..." class="flex-1 min-w-0 p-2.5 border-2 border-brand-500 rounded-lg text-base font-bold" onkeydown="if(event.key==='Enter'){event.preventDefault();namesAddOne()}"><button type="button" onclick="namesAddOne()" class="px-4 bg-brand-600 text-white rounded-lg font-black whitespace-nowrap">➕ احفظ</button></div>
+        <p id="names-msg" class="text-xs font-bold mb-2" style="min-height:16px"></p>
+        <p class="text-xs text-slate-500 mb-2">الأسماء المحفوظة (بالترتيب حسب الحروف). تكدر تعدّلها هنا كل اسم بسطر، وبعدين اضغط حفظ.</p>
         <textarea id="names-ta" rows="7" class="w-full p-2 border border-slate-300 rounded-lg text-sm font-bold" placeholder="احمد&#10;ابو علي&#10;..."></textarea>
         <div class="mt-2"><div class="text-xs font-bold text-amber-700 mb-1">↩️ أسماء محذوفة (من الوصلات) — اضغط ترجعها:</div><div id="names-rec" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div></div>
         <div class="flex gap-2 mt-3"><button onclick="saveNames()" class="flex-1 bg-brand-600 text-white py-2.5 rounded-lg font-bold">حفظ</button><button onclick="$('modal-names').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إلغاء</button></div>
@@ -11136,5 +11139,63 @@ function appRestart(){
   try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(r){ try { r && r.update(); } catch (e) {} }); } catch (e) {}
   setTimeout(go, 120);
 }
+</script>
+<style id="cnsugg-css">
+#cn-sugg{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cn-sugg button{border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px;border:2px solid #22c55e;background:rgba(34,197,94,.12);color:#15803d;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dark #cn-sugg button{color:#86efac}
+#cn-sugg button.sv{border-color:#2563eb;background:#2563eb;color:#fff}
+#cn-sugg small{font-size:11px;font-weight:800;opacity:.7}
+.pk-mini.mv{display:none !important}
+.pk-foot button[onclick^="sortPresetsByUse"]{display:none !important}
+.pk-addnew{display:block;width:100%;margin-bottom:8px;padding:12px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-weight:900;font-size:15px}
+</style>
+<script id="cnsugg-js">
+(function(){
+  function esc2(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function lev(a, b){ if (Math.abs(a.length - b.length) > 2) return 9; var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var q = [i]; for (j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }
+  function pool(){ var m = new Map(); presetList('customer').forEach(function(n){ m.set(normName(n), n); }); try { debtorList().forEach(function(o){ if (!m.has(normName(o.name))) m.set(normName(o.name), o.name); }); } catch (e) {} return [...m.values()]; }
+  function render(){
+    var box = document.getElementById('cn-sugg'), f = document.getElementById('customer-name'); if (!box || !f) return;
+    var v = (f.value || '').trim(), q = normName(v), locked = f.readOnly || (typeof carts !== 'undefined' && carts[activeCart] && carts[activeCart].nameLock);
+    if (!q || locked) { if (box.innerHTML) box.innerHTML = ''; return; }
+    var all = pool(), exact = all.some(function(n){ return normName(n) === q; }), sc = [];
+    all.forEach(function(n){ var k = normName(n); if (k === q) return; var s = k.indexOf(q) === 0 ? 0 : k.indexOf(q) > 0 ? 1 : (q.length >= 3 ? (lev(q, k.slice(0, Math.max(q.length, Math.min(k.length, q.length + 1)))) <= 1 || lev(q, k) <= 2 ? 2 : 9) : 9); if (s < 9) sc.push([s, n]); });
+    sc.sort(function(a, b){ return a[0] - b[0] || String(a[1]).localeCompare(String(b[1]), 'ar'); });
+    var h = sc.slice(0, 3).map(function(x){ return '<button type="button" data-n="' + esc2(x[1]) + '" onclick="pickName(\'name\',this.dataset.n);cnSuggR()">' + (x[0] === 2 ? '🔎 ' : '👤 ') + esc2(x[1]) + '</button>'; }).join('');
+    if (!exact && v.length >= 2) h += '<button type="button" class="sv" onclick="cnSaveTyped()">💾 احفظ «' + esc2(v) + '»</button>';
+    else if (exact) h += '<small>✓ محفوظ</small>';
+    if (box.innerHTML !== h) box.innerHTML = h;
+  }
+  window.cnSuggR = function(){ setTimeout(render, 30); };
+  window.cnSaveTyped = function(){ var f = document.getElementById('customer-name'), v = (f.value || '').trim(); if (!v) return; var arr = presetList('customer').slice(); if (!arr.some(function(n){ return normName(n) === normName(v); })) arr.push(v); arr.sort(function(a, b){ return String(a).localeCompare(String(b), 'ar'); }); settings.customerPresets = arr; saveJSON('alwa_settings', settings); try { renderPeopleChips(); } catch (e) {} try { showToast('✓ انحفظ الاسم: ' + v); } catch (e) {} render(); };
+  document.addEventListener('input', function(e){ if (e.target && e.target.id === 'customer-name') render(); });
+  setInterval(render, 800);
+  // ---- الأسماء المحفوظة بالترتيب حسب الحروف ----
+  var fp = window.fillPicker;
+  if (typeof fp === 'function') window.fillPicker = function(kind, q){
+    var r = fp.apply(this, arguments);
+    try {
+      if (!_pk || kind === 'debtor') return r; var box = _pk.querySelector('.pk-list'), rows = [].slice.call(box.querySelectorAll('.pk-row'));
+      rows.sort(function(a, b){ var x = (a.querySelector('.pk-item') || {}).dataset || {}, y = (b.querySelector('.pk-item') || {}).dataset || {}; return String(x.n || '').localeCompare(String(y.n || ''), 'ar'); }).forEach(function(rw){ box.appendChild(rw); });
+      var c = PK[kind], qq = (q || '').trim();
+      if (c && qq && !presetList(c.k).some(function(n){ return normName(n) === normName(qq); })) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pk-addnew'; b.textContent = '➕ احفظ «' + qq + '» كاسم جديد'; b.onclick = function(){ var arr = presetList(c.k).slice(); arr.push(qq); arr.sort(function(a, b2){ return String(a).localeCompare(String(b2), 'ar'); }); settings[c.k + 'Presets'] = arr; saveJSON('alwa_settings', settings); try { renderPeopleChips(); } catch (e) {} try { showToast('✓ انحفظ: ' + qq); } catch (e) {} fillPicker(kind, qq); }; box.insertBefore(b, box.firstChild); }
+    } catch (e) {}
+    return r;
+  };
+  // ---- نافذة الأسماء: إضافة اسم واحد بسهولة ----
+  var on = window.openNames;
+  if (typeof on === 'function') window.openNames = function(kind){ var r = on.apply(this, arguments); try { var ta = document.getElementById('names-ta'); ta.value = ta.value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean).sort(function(a, b){ return a.localeCompare(b, 'ar'); }).join('\n'); var i = document.getElementById('names-new'); i.value = ''; document.getElementById('names-msg').textContent = ''; setTimeout(function(){ try { i.focus(); } catch (e) {} }, 80); } catch (e) {} return r; };
+  window.namesAddOne = function(){
+    var i = document.getElementById('names-new'), m = document.getElementById('names-msg'), v = (i.value || '').trim(); if (!v) { m.textContent = 'اكتب الاسم أول'; m.style.color = '#dc2626'; return; }
+    var k = namesKind || 'customer', arr = presetList(k).slice();
+    if (arr.some(function(n){ return normName(n) === normName(v); })) { m.textContent = '«' + v + '» محفوظ من قبل'; m.style.color = '#d97706'; return; }
+    arr.push(v); arr.sort(function(a, b){ return String(a).localeCompare(String(b), 'ar'); }); settings[k + 'Presets'] = arr; saveJSON('alwa_settings', settings);
+    document.getElementById('names-ta').value = arr.join('\n'); try { renderPeopleChips(); } catch (e) {} try { namesRec(); } catch (e) {}
+    i.value = ''; m.textContent = '✓ انحفظ «' + v + '»'; m.style.color = '#16a34a'; i.focus();
+  };
+  var sn = window.saveNames;
+  if (typeof sn === 'function') window.saveNames = function(){ try { var ta = document.getElementById('names-ta'); ta.value = ta.value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean).sort(function(a, b){ return a.localeCompare(b, 'ar'); }).join('\n'); } catch (e) {} return sn.apply(this, arguments); };
+})();
 </script>
 </body></html>
