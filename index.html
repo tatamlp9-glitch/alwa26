@@ -3374,22 +3374,26 @@ function updateTotals() {
 // تحديث فوري بدون إعادة رسم الجدول (حتى لا يضيع الحقل النشط)
 let priceSaveT = null;
 function rememberPrice(it, v) {
-    if (!(v > 0)) return;
-    // المادة بدون سعر: أول سعر تكتبه يصير ثابت لها. اذا عندها سعر ما يتغير
+    // المادة سعرها صفر: السعر اللي تكتبه بالكاشير يصير سعرها (ينحفظ بعد ما تخلص كتابة، مو أول رقم)
+    // اذا عندها سعر، ما يتغير من الكاشير — يتغير بس من المواد
+    if (!(v > 0) || !it) return;
     const p = products.find(x => x.id === it.id);
-    if (p) {
-        if (p.locked || Number(p.defaultPrice) > 0) return;
-        p.defaultPrice = v;
-        clearTimeout(priceSaveT);
-        priceSaveT = setTimeout(() => { saveData(); renderProductsGrid(); showToast(`تم تثبيت سعر ${p.name}: ${fmt(v)}`); }, 700);
-        return;
-    }
-    for (const f of farmers) { const pr = (f.prods || []).find(x => x.id === it.id); if (pr) {
-        if (Number(pr.price) > 0) return;
-        pr.price = v; f.upd = Date.now();
-        clearTimeout(priceSaveT);
-        priceSaveT = setTimeout(() => { saveFarmers(); renderProductsGrid(); showToast(`تم تثبيت سعر ${pr.name}: ${fmt(v)}`); }, 700);
-        return; } }
+    let fp = null, ff = null;
+    if (!p) { for (const f of farmers) { const pr = (f.prods || []).find(x => x.id === it.id); if (pr) { fp = pr; ff = f; break; } } }
+    if (p) { if (p.locked || Number(p.defaultPrice) > 0) return; }
+    else if (fp) { if (Number(fp.price) > 0) return; }
+    else return;
+    clearTimeout(priceSaveT);
+    priceSaveT = setTimeout(() => {
+        const n = Math.round(Number(it.pricePerKg) || 0); if (!(n > 0)) return;
+        if (p) {
+            if (p.locked || Number(p.defaultPrice) > 0) return;
+            p.defaultPrice = n; saveData(); renderProductsGrid(); showToast(`تم تثبيت سعر ${p.name}: ${fmt(n)}`);
+        } else if (fp) {
+            if (Number(fp.price) > 0) return;
+            fp.price = n; ff.upd = Date.now(); saveFarmers(); renderProductsGrid(); showToast(`تم تثبيت سعر ${fp.name}: ${fmt(n)}`);
+        }
+    }, 1500);
 }
 function liveUpdate(index, field, el) {
     const v = parseFloat(el.value) || 0, it = cart[index];
