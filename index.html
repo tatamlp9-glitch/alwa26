@@ -10887,6 +10887,7 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
   function save(){ saveJSON('alwa_settings', settings); try { mtRenderAdmin(); } catch (e) {} apply(); }
   window.devPermHtml = function(sid){
     var d = devOf(sid); if (!d) return '';
+    if (!kings().length) return '';
     var k = kings().indexOf(d) >= 0, f = fulls().indexOf(d) >= 0, iam = devIsKing();
     var chip = k ? ' <span class="mt-chip ok">👑 رئيسي</span>' : f ? ' <span class="mt-chip ok">🔓 صلاحية كاملة</span>' : ' <span class="mt-chip wait">🔒 محدود</span>';
     if (!iam) return chip;
