@@ -4893,7 +4893,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -10024,8 +10024,10 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     var app = false; try { app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; } catch (e) {}
     var ver = ''; try { var m = u.match(/OS (\d+)[_.]\d/); if (m && /iPhone|iPad/.test(u)) ver = ' iOS ' + m[1]; m = u.match(/Android (\d+)/); if (m) ver = ' ' + m[1]; } catch (e) {}
     var md = ''; try { md = ALWA_RAW_LS.get('alwa__devmodel') || ''; } catch (e) {}
-    return os + (md ? ' ' + md : '') + ver + ' · ' + (app ? 'تطبيق' : br);
+    var loc = ''; try { var g = JSON.parse(ALWA_RAW_LS.get('alwa__geo') || 'null'); if (g && g.c) loc = ' · 📍 ' + g.c; } catch (e) {}
+    return os + (md ? ' ' + md : '') + ver + ' · ' + (app ? 'تطبيق' : br) + loc;
   }
+  window.mtDevDesc = devDesc;
   try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function(v){ var md = (v.model || '').trim(); if (!md && /Windows/.test(navigator.userAgent) && v.platformVersion) md = parseInt(v.platformVersion) >= 13 ? 'Windows 11' : 'Windows 10'; if (md) ALWA_RAW_LS.set('alwa__devmodel', md.slice(0, 40)); }).catch(function(){}); } catch (e) {}
 
   // شاشة البداية: العلوة الثانية تشوف اسمها بدال «علوة سه‌فين»
@@ -10164,7 +10166,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     return list.map(function(x){ var d = x.data(), on = d.last && d.last.toDate && (Date.now() - d.last.toDate()) < 10 * 60e3;
       var me = !!(window.ME && ALWA_RAW_LS.get('alwa__sid_' + ME.uid) === x.id);
       var nm = (settings.devNames || {})[x.id] || '';
-      return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>' + (window.devPermHtml && !d.revoked ? devPermHtml(x.id) : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
+      return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>' + (window.devPanel && window.devIsKing && devIsKing() ? ' <button type="button" class="mt-sbtn" style="padding:1px 9px;font-size:15px" title="إعدادات الجهاز" onclick="devPanel(\'' + H(x.id) + '\')">⚙️</button>' : '') + (window.devPermHtml && !d.revoked ? devPermHtml(x.id) : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
         + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
   }
   function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—';
@@ -10191,7 +10193,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
       var claim = window.devClaimHtml ? devClaimHtml() : '';
       var rf = '<div style="text-align:center;margin:10px 0"><button type="button" class="mt-sbtn ok" style="font-size:15px;padding:9px 22px" onclick="this.disabled=true;this.textContent=\'لحظة...\';mtRenderAdmin()">🔄 تحديث القائمة</button></div>';
       if (ME.sup) {
-        var ts = await R('tenants').get(), ss = await R('sessions').orderBy('last', 'desc').limit(300).get();
+        var ts = await R('tenants').get(), ss = await R('sessions').orderBy('last', 'desc').limit(300).get(); window._sessDocs = ss.docs;
         var tl = ts.docs.slice().sort(function(a, b){ var o = { pending: 0, active: 1, blocked: 2 }; return (o[a.data().status] - o[b.data().status]) || ((b.data().createdAt && b.data().createdAt.seconds || 0) - (a.data().createdAt && a.data().createdAt.seconds || 0)); });
         var names = { '': 'علوتك (سه‌فين)' }; tl.forEach(function(t){ names[t.id] = t.data().name; });
         var h = '<div class="mt-card2"><h3>🏪 العلاوي اللي تستخدم البرنامج (' + tl.length + ')</h3><p class="mt-sub2">توافق على العلوة الجديدة، وتكدر توقفها وترجعها. ما تشوف بياناتها (الأسعار، الأرباح، الديون)، بس اسمها وحالتها.</p>';
@@ -10209,7 +10211,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
         h += '</div>';
         sc.innerHTML = '<div class="max-w-3xl mx-auto">' + rf + claim + h + rf + '</div>';
       } else if (ME.tOwner) {
-        var tid = ME.tid, t = await R('tenants').doc(tid).get(), us = await R('users').where('tid', '==', tid).get(), iv = await R('invites').where('tid', '==', tid).get(), ss2 = await R('sessions').where('tid', '==', tid).get();
+        var tid = ME.tid, t = await R('tenants').doc(tid).get(), us = await R('users').where('tid', '==', tid).get(), iv = await R('invites').where('tid', '==', tid).get(), ss2 = await R('sessions').where('tid', '==', tid).get(); window._sessDocs = ss2.docs;
         var td = t.data() || {}, h2 = '<div class="mt-card2"><h3>🏪 ' + H(td.name) + ' ' + stChip(td.status) + '</h3><p class="mt-sub2">📞 ' + H(td.phone || '—') + ' · ✍️ ' + H(td.writer || '—') + '<br>الاسم والرقم اللي بالوصلة تغيّرهم من الإعدادات ← الوصلة والطباعة.</p></div>';
         h2 += '<div class="mt-card2"><h3>👷 العمال</h3><p class="mt-sub2">اكتب إيميل Google مال العامل. يدخل بحسابه ويصير ويا علوتك مباشرة.</p>'
           + '<div class="mt-inv"><input id="mt-i-em" type="email" placeholder="worker@gmail.com" dir="ltr"><select id="mt-i-role"><option value="cashier">كاشير (كل شي)</option><option value="worker">طلبيات بس</option></select><button type="button" class="mt-sbtn ok" onclick="mtInvite(this)">أضف</button></div>';
@@ -10869,11 +10871,14 @@ function mtNameDevSave(){
 </script>
 <style id="devperm-css">
 body.dev-limited .dev-sens{display:none !important}
-body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limited #tab-btn-debts,body.dev-limited #tab-btn-farmers,body.dev-limited #tab-btn-stock,body.dev-limited #tab-btn-trash,body.dev-limited #tab-btn-manage,body.dev-limited #tab-btn-admin{display:none !important}
+.dv-hide{display:none !important}
+body.dev-limited #tab-btn-admin{display:none !important}
 </style>
 <script id="devperm-js">
 (function(){
-  var ALLOWED = ['pos', 'orders', 'calc', 'settings'];
+  var ALLOWED0 = ['pos', 'orders', 'calc', 'settings'];
+  function allowedFor(d){ var m = settings.devTabs || {}; return Array.isArray(m[d]) ? m[d] : ALLOWED0; }
+  window.devAllowedFor = allowedFor; window.DEV_ALLOWED0 = ALLOWED0;
   function myDev(){ try { return ALWA_RAW_LS.get('alwa__dev') || ''; } catch (e) { return ''; } }
   function kings(){ return Array.isArray(settings.devKing) ? settings.devKing : []; }
   function fulls(){ return Array.isArray(settings.devFull) ? settings.devFull : []; }
@@ -10888,11 +10893,12 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
     return !devHasFull();
   }
   function apply(){
-    var lim = limited(); document.body.classList.toggle('dev-limited', lim);
-    if (lim && typeof curTab !== 'undefined' && ALLOWED.indexOf(curTab) < 0 && curTab !== 'admin') { try { switchTabRaw('pos'); } catch (e) {} }
+    var lim = limited(), AL = allowedFor(myDev()); document.body.classList.toggle('dev-limited', lim);
+    try { TABS.forEach(function(t){ var b = document.getElementById('tab-btn-' + t); if (!b) return; var hide = lim && AL.indexOf(t) < 0; b.classList.toggle('dv-hide', hide); if (hide) b.style.setProperty('display', 'none', 'important'); else if (b.style.getPropertyPriority('display') === 'important') b.style.removeProperty('display'); }); } catch (e) {}
+    if (lim && typeof curTab !== 'undefined' && AL.indexOf(curTab) < 0 && curTab !== 'admin') { try { switchTabRaw(AL[0] || 'pos'); } catch (e) {} }
   }
   var raw = window.switchTabRaw;
-  if (typeof raw === 'function') window.switchTabRaw = function(tab){ if ((limited() && ALLOWED.indexOf(tab) < 0) || (tab === 'admin' && !devCanAdmin())) { try { showToast('🔒 هذا الجهاز ما عنده صلاحية لهذا القسم', true); } catch (e) {} return raw.call(this, 'pos'); } return raw.apply(this, arguments); };
+  if (typeof raw === 'function') window.switchTabRaw = function(tab){ if ((limited() && allowedFor(myDev()).indexOf(tab) < 0) || (tab === 'admin' && !devCanAdmin())) { try { showToast('🔒 هذا الجهاز ما عنده صلاحية لهذا القسم', true); } catch (e) {} return raw.call(this, 'pos'); } return raw.apply(this, arguments); };
   var SENS = /المديون|الديون|المساعد الذكي|الفلاحين|بيانات العلوة|العمولة|بيانات دخول|كلمة السر|كلمات السر|الأسعار|مدة حفظ|النسخ الاحتياطي|نقل البيانات|المزامنة|Gemini|المفتاح|مفتاح|البصمة|Face ID|Windows Hello|الأجهزة|مسح كل|حذف كل|تصفير/;
   function markSens(){
     var sc = document.getElementById('screen-settings'); if (!sc) return;
@@ -11007,6 +11013,103 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
     } catch (e) {}
   }
   setInterval(tick, 1500); setTimeout(tick, 800);
+})();
+</script>
+<style id="devpanel-css">
+#dvp{position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:12px}
+#dvp.on{display:flex}
+#dvp .p{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:18px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#dvp h3{font-size:18px;font-weight:900;margin:0 0 2px}#dvp .sub{color:#94a3b8;font-size:12.5px;font-weight:700}
+#dvp .sec{margin-top:14px;border-top:1px solid #1e293b;padding-top:12px}#dvp .sec b.t{display:block;font-size:13px;color:#fbbf24;margin-bottom:8px}
+#dvp .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px}#dvp .kv span:nth-child(odd){color:#94a3b8;font-weight:700}#dvp .kv span:nth-child(even){font-weight:800}
+#dvp .lv{display:grid;grid-template-columns:1fr 1fr;gap:6px}#dvp .lv button{border:2px solid #334155;background:#1e293b;color:#fff;border-radius:12px;padding:9px;font-weight:900;font-size:13px}
+#dvp .lv button.on{border-color:#22c55e;background:#14532d}
+#dvp .tb{display:grid;grid-template-columns:1fr 1fr;gap:6px}#dvp .tb label{display:flex;align-items:center;gap:8px;background:#1e293b;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px}#dvp .tb input{width:18px;height:18px}
+#dvp .ac{display:grid;grid-template-columns:1fr 1fr;gap:6px}#dvp .ac button{border:0;border-radius:12px;padding:10px;font-weight:900;font-size:13px;color:#fff;background:#334155}
+#dvp .ac .r{background:#991b1b}#dvp .x{float:left;background:#334155;color:#fff;border:0;border-radius:10px;padding:4px 12px;font-weight:900}
+</style>
+<div id="dvp" class="no-print" onclick="if(event.target===this)this.classList.remove('on')"><div class="p" id="dvp-in"></div></div>
+<script id="devpanel-js">
+(function(){
+  var TABN = { pos: 'الكاشير', orders: 'الطلبيات', calc: 'الحاسبة', settings: 'الإعدادات', debts: 'الديون', manage: 'المواد', stock: 'المخزن', farmers: 'الفلاحين', profit: 'الأرباح', archive: 'التخزين', trash: 'المحذوفات' };
+  function H(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function devOf(sid){ var p = String(sid || '').split('_'); return p.length >= 3 ? p[1] : ''; }
+  function arr(k){ return Array.isArray(settings[k]) ? settings[k].slice() : []; }
+  function fmt(d){ if (!d) return '—'; try { var M = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'], W = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; var h = d.getHours(), t = (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'صباحاً' : 'مساءً'); var n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); var rel = days === 0 ? 'اليوم' : days === 1 ? 'البارحة' : 'قبل ' + days + ' يوم'; return W[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ' — ' + t + ' (' + rel + ')'; } catch (e) { return '—'; } }
+  function td(x){ return x && x.toDate ? x.toDate() : null; }
+  function save(){ saveJSON('alwa_settings', settings); }
+  var cur = null;
+  function level(d){ if (arr('devKing').indexOf(d) >= 0) return 'king'; if (arr('devFull').indexOf(d) >= 0) return 'full'; if (!settings.devOkInit || arr('devOk').indexOf(d) >= 0) return 'lim'; return 'none'; }
+  window.devPanel = function(sid){ cur = { sid: sid, dev: devOf(sid) }; draw(); document.getElementById('dvp').classList.add('on'); };
+  function draw(){
+    if (!cur) return; var d = cur.dev, docs = (window._sessDocs || []).filter(function(x){ return devOf(x.id) === d; });
+    var firsts = docs.map(function(x){ return td(x.data().first); }).filter(Boolean).sort(function(a, b){ return a - b; });
+    var lasts = docs.map(function(x){ return td(x.data().last); }).filter(Boolean).sort(function(a, b){ return b - a; });
+    var latest = docs.slice().sort(function(a, b){ return ((td(b.data().first) || 0) - (td(a.data().first) || 0)); })[0], ld = latest ? latest.data() : {};
+    var ua = ld.ua || 'جهاز', loc = (ua.match(/📍\s*([^·]+)/) || [])[1] || 'ما معروف (يتسجل أول ما يفتح البرنامج بعد التحديث)';
+    var nm = (settings.devNames || {})[cur.sid] || '', lv = level(d), me = d === (ALWA_RAW_LS.get('alwa__dev') || ''), online = lasts[0] && (Date.now() - lasts[0]) < 10 * 60e3;
+    var AL = window.devAllowedFor ? devAllowedFor(d) : [];
+    var h = '<button type="button" class="x" onclick="document.getElementById(\'dvp\').classList.remove(\'on\')">✕</button><h3>⚙️ ' + H(nm || ua.replace(/\s*·\s*📍.*/, '')) + (me ? ' (هذا الجهاز)' : '') + '</h3><div class="sub">' + H(ua) + '</div>';
+    h += '<div class="sec"><b class="t">📋 معلومات</b><div class="kv">'
+      + '<span>الحساب</span><span dir="ltr" style="text-align:right">' + H(ld.email || '—') + '</span>'
+      + '<span>أول تسجيل دخول</span><span>' + fmt(firsts[0]) + '</span>'
+      + '<span>آخر تسجيل دخول</span><span>' + fmt(firsts[firsts.length - 1]) + '</span>'
+      + '<span>آخر مرة فتح</span><span>' + (online ? '🟢 فاتح هسه' : fmt(lasts[0])) + '</span>'
+      + '<span>عدد مرات الدخول</span><span>' + docs.length + '</span>'
+      + '<span>منين دخل</span><span>📍 ' + H(loc.trim()) + '</span>'
+      + '<span>الحالة</span><span>' + (ld.revoked ? '🚫 انطلع للديمو' : { king: '👑 رئيسي', full: '🔓 يشوف كل شي', lim: '🔒 محدود', none: '⛔ ما يشوف شي' }[lv]) + '</span></div></div>';
+    if (!ld.revoked) {
+      h += '<div class="sec"><b class="t">🔑 الصلاحية</b><div class="lv">'
+        + [['none', '⛔ ما يشوف شي'], ['lim', '🔒 محدود'], ['full', '🔓 يشوف كل شي'], ['king', '👑 رئيسي']].map(function(o){ return '<button type="button" class="' + (lv === o[0] ? 'on' : '') + '" ' + (me ? 'disabled style="opacity:.5"' : '') + ' onclick="devSetLevel(\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</div></div>';
+      if (lv === 'lim') h += '<div class="sec"><b class="t">📂 الأقسام اللي يشوفها (المحدود)</b><div class="tb">' + Object.keys(TABN).map(function(t){ return '<label><input type="checkbox" ' + (AL.indexOf(t) >= 0 ? 'checked' : '') + ' onchange="devSetTab(\'' + t + '\', this.checked)"> ' + TABN[t] + '</label>'; }).join('') + '</div><div class="sub" style="margin-top:6px">الأرقام الحساسة بالإعدادات (كلمات السر والأسعار والنسخ الاحتياطي) تبقى مخفية عن المحدود.</div></div>';
+      h += '<div class="sec"><b class="t">🛠️ أوامر للجهاز</b><div class="ac">'
+        + '<button type="button" onclick="mtNameDev(\'' + H(cur.sid) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>'
+        + '<button type="button" onclick="devCmd(\'reload\')">🔄 حدّث البرنامج عنده</button>'
+        + '<button type="button" onclick="devCmd(\'cache\')">🧹 امسح الكاش عنده</button>'
+        + (me ? '' : '<button type="button" onclick="devCmd(\'logout\')">🚪 طلّعه من الحساب</button>')
+        + (me ? '' : '<button type="button" class="r" onclick="document.getElementById(\'dvp\').classList.remove(\'on\');mtKick(\'' + H(cur.sid) + '\', this)">🚫 إخراج للديمو</button>')
+        + '</div><div class="sub" style="margin-top:6px">الأمر يوصل للجهاز خلال ثواني إذا البرنامج مفتوح عنده، أو أول ما يفتحه. مسح الكاش ما يمسح بياناته.</div></div>';
+    }
+    document.getElementById('dvp-in').innerHTML = h;
+  }
+  window.devSetLevel = function(l){
+    if (!(window.devIsKing && devIsKing()) || !cur) return; var d = cur.dev;
+    var K = arr('devKing'), F = arr('devFull'), O = arr('devOk'), rm = function(a){ var i = a.indexOf(d); if (i >= 0) a.splice(i, 1); return a; };
+    if (l !== 'king' && K.indexOf(d) >= 0 && K.length === 1) { try { showToast('لازم يبقى جهاز رئيسي واحد على الأقل', true); } catch (e) {} return; }
+    rm(K); rm(F); rm(O);
+    if (l === 'king') { K.push(d); O.push(d); } else if (l === 'full') { F.push(d); O.push(d); } else if (l === 'lim') O.push(d);
+    settings.devKing = K; settings.devFull = F; settings.devOk = O; settings.devOkInit = true; save(); draw(); try { mtRenderAdmin(); } catch (e) {}
+    try { showToast('✓ تغيّرت الصلاحية'); } catch (e) {}
+  };
+  window.devSetTab = function(t, on){ if (!(window.devIsKing && devIsKing()) || !cur) return; var m = Object.assign({}, settings.devTabs || {}), a = Array.isArray(m[cur.dev]) ? m[cur.dev].slice() : DEV_ALLOWED0.slice(), i = a.indexOf(t); if (on && i < 0) a.push(t); if (!on && i >= 0) a.splice(i, 1); m[cur.dev] = a; settings.devTabs = m; save(); };
+  window.devCmd = function(c){ if (!(window.devIsKing && devIsKing()) || !cur) return; var m = Object.assign({}, settings.devCmd || {}); m[cur.dev] = { c: c, t: Date.now() }; settings.devCmd = m; save(); try { showToast({ reload: '🔄 انرسل: تحديث', cache: '🧹 انرسل: مسح الكاش', logout: '🚪 انرسل: تسجيل خروج' }[c]); } catch (e) {} };
+  // ---- الجهاز نفسه: ينفذ الأوامر ----
+  function myCmd(){
+    try {
+      var d = ALWA_RAW_LS.get('alwa__dev'); if (!d) return; var m = settings.devCmd || {}, c = m[d]; if (!c || !c.t) return;
+      var done = +(ALWA_RAW_LS.get('alwa__cmdT') || 0); if (c.t <= done) return; ALWA_RAW_LS.set('alwa__cmdT', String(c.t));
+      if (Date.now() - c.t > 2 * 864e5) return;
+      if (c.c === 'reload') { location.reload(); }
+      else if (c.c === 'cache') { Promise.resolve().then(function(){ return window.caches ? caches.keys().then(function(k){ return Promise.all(k.map(function(x){ return caches.delete(x); })); }) : 0; }).then(function(){ return navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function(r){ return Promise.all(r.map(function(x){ return x.unregister(); })); }) : 0; }).catch(function(){}).then(function(){ location.reload(); }); }
+      else if (c.c === 'logout') { try { logout(); } catch (e) { location.reload(); } }
+    } catch (e) {}
+  }
+  setInterval(myCmd, 2000);
+  // ---- موقع تقريبي (المدينة) ----
+  var AR = { 'Duhok': 'دهوك', 'Dahuk': 'دهوك', 'Dohuk': 'دهوك', 'Mosul': 'الموصل', 'Erbil': 'أربيل', 'Arbil': 'أربيل', 'Baghdad': 'بغداد', 'Sulaymaniyah': 'السليمانية', 'As Sulaymaniyah': 'السليمانية', 'Kirkuk': 'كركوك', 'Zakho': 'زاخو', 'Basra': 'البصرة', 'Najaf': 'النجف', 'Karbala': 'كربلاء', 'Nineveh': 'نينوى', 'Halabja': 'حلبجة', 'Simele': 'سيميل', 'Akre': 'عقرة', 'Amadiya': 'العمادية', 'Ramadi': 'الرمادي', 'Tikrit': 'تكريت', 'Samarra': 'سامراء', 'Hilla': 'الحلة', 'Kut': 'الكوت', 'Nasiriyah': 'الناصرية', 'Diwaniyah': 'الديوانية', 'Fallujah': 'الفلوجة', 'Iraq': 'العراق', 'Turkey': 'تركيا', 'Syria': 'سوريا', 'Iran': 'إيران' };
+  function geo(){
+    try {
+      var g = JSON.parse(ALWA_RAW_LS.get('alwa__geo') || 'null'); if (g && Date.now() - g.t < 6 * 3600e3) return;
+      fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+        var city = AR[j.city] || j.city || '', reg = AR[j.region] || '', ct = AR[j.country] || j.country || '';
+        var c = [city || reg, ct !== 'العراق' ? ct : ''].filter(Boolean).join('، ') || ct; if (!c) return;
+        var old = g && g.c; ALWA_RAW_LS.set('alwa__geo', JSON.stringify({ c: c, t: Date.now() }));
+        if (old === c) return;
+        try { if (window.ME && ME.uid) { var sid = ALWA_RAW_LS.get('alwa__sid_' + ME.uid); if (sid) (window.rootCol ? rootCol('sessions') : firebase.firestore().collection('sessions')).doc(sid).update({ ua: window.mtDevDesc ? mtDevDesc() : c }).catch(function(){}); } } catch (e) {}
+      }).catch(function(){});
+    } catch (e) {}
+  }
+  setTimeout(geo, 4000);
 })();
 </script>
 </body></html>
