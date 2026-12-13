@@ -4893,7 +4893,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -10895,6 +10895,7 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
     var d = devOf(sid); if (!d) return '';
     if (!kings().length) return '';
     var k = kings().indexOf(d) >= 0, f = fulls().indexOf(d) >= 0, iam = devIsKing();
+    if (settings.devOkInit && window.devApproved && !devApproved(d)) return ' <span class="mt-chip wait">⏳ ينتظر موافقتك</span>' + (iam ? ' <button type="button" class="mt-sbtn ok" style="padding:1px 8px" onclick="devApprove(\'' + d + '\')">✅ اسمح</button>' : '');
     var chip = k ? ' <span class="mt-chip ok">👑 رئيسي</span>' : f ? ' <span class="mt-chip ok">🔓 صلاحية كاملة</span>' : ' <span class="mt-chip wait">🔒 محدود</span>';
     if (!iam) return chip;
     var b = '';
@@ -10934,6 +10935,68 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
     var d = myDev(); if (!d) { b.disabled = false; e.textContent = 'هذا الجهاز بعده ما مسجل، سكّر البرنامج وافتحه'; return; }
     settings.devKing = [d]; save(); try { showToast('👑 صار هذا الجهاز رئيسي'); } catch (x) {}
   };
+})();
+</script>
+<style id="devapprove-css">
+#dv-wait{position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#e2e8f0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:inherit}
+#dv-wait.on{display:flex}
+#dv-wait .b{max-width:360px}#dv-wait h2{font-size:22px;font-weight:900;margin:10px 0}#dv-wait p{color:#94a3b8;font-weight:700;line-height:1.7}
+#dv-wait button{margin-top:16px;background:#334155;color:#fff;border:0;border-radius:12px;padding:10px 18px;font-weight:900}
+#dv-new{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147482000;width:min(94vw,460px);display:flex;flex-direction:column;gap:8px}
+#dv-new .c{background:#0f172a;color:#fff;border:3px solid #f59e0b;border-radius:16px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.45);font-weight:800}
+#dv-new .c small{display:block;color:#cbd5e1;font-weight:700;margin-top:3px}
+#dv-new .c .a{display:flex;gap:8px;margin-top:10px}#dv-new .c .a button{flex:1;border:0;border-radius:10px;padding:9px;font-weight:900;color:#fff}
+#dv-new .ok{background:#16a34a}#dv-new .no{background:#dc2626}#dv-new .later{background:#475569;flex:.6 !important}
+</style>
+<div id="dv-wait" class="no-print"><div class="b"><div style="font-size:54px">⏳</div><h2>ينتظر موافقة المدير</h2><p>هذا جهاز جديد. صاحب البرنامج وصله إشعار، وأول ما يوافق ينفتح البرنامج هنا لحاله.</p><button type="button" onclick="try{logout()}catch(e){location.reload()}">تسجيل خروج</button></div></div>
+<div id="dv-new" class="no-print"></div>
+<script id="devapprove-js">
+(function(){
+  function myDev(){ try { return ALWA_RAW_LS.get('alwa__dev') || ''; } catch (e) { return ''; } }
+  function arr(k){ return Array.isArray(settings[k]) ? settings[k] : []; }
+  function devOf(sid){ var p = String(sid || '').split('_'); return p.length >= 3 ? p[1] : ''; }
+  function approved(d){ if (!settings.devOkInit) return true; if (!d) return true; return arr('devOk').indexOf(d) >= 0 || arr('devKing').indexOf(d) >= 0 || arr('devFull').indexOf(d) >= 0; }
+  window.devApproved = approved;
+  function save(){ saveJSON('alwa_settings', settings); try { mtRenderAdmin(); } catch (e) {} }
+  window.devApprove = function(d){ if (!(window.devIsKing && devIsKing())) return; var l = arr('devOk').slice(); if (l.indexOf(d) < 0) l.push(d); settings.devOk = l; save(); dismiss(d); try { showToast('✅ انقبل الجهاز'); } catch (e) {} };
+  window.devReject = function(sid, d){ if (!(window.devIsKing && devIsKing())) return; try { firebase.firestore && (window.rootCol ? rootCol('sessions') : firebase.firestore().collection('sessions')).doc(sid).update({ revoked: true, revokedAt: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) {} dismiss(d); try { showToast('🚫 انرفض وانطلع للديمو'); } catch (e) {} };
+  var shown = {};
+  function dismiss(d){ var el = document.getElementById('dvn-' + d); if (el) el.remove(); }
+  window.devLater = function(d){ dismiss(d); };
+  function H(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function notify(sid, data){
+    var d = devOf(sid); if (!d || shown[d]) return; shown[d] = 1;
+    var box = document.getElementById('dv-new'); if (!box) return;
+    var t = ''; try { t = data.first && data.first.toDate ? data.first.toDate().toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }) : ''; } catch (e) {}
+    var c = document.createElement('div'); c.className = 'c'; c.id = 'dvn-' + d;
+    c.innerHTML = '🔔 جهاز جديد يريد يدخل<small>' + H(data.email || '') + '</small><small>' + H(data.ua || 'جهاز') + (t ? ' · ' + H(t) : '') + '</small><div class="a"><button type="button" class="ok" onclick="devApprove(\'' + d + '\')">✅ اسمح</button><button type="button" class="no" onclick="devReject(\'' + H(sid) + '\',\'' + d + '\')">🚫 ارفض</button><button type="button" class="later" onclick="devLater(\'' + d + '\')">بعدين</button></div>';
+    box.appendChild(c);
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.value = .15; o.start(); setTimeout(function(){ o.stop(); a.close(); }, 350); } catch (e) {}
+    try { if (window.Notification && Notification.permission === 'granted') new Notification('🔔 جهاز جديد يريد يدخل', { body: (data.email || '') + ' · ' + (data.ua || ''), tag: 'dv-' + d }); } catch (e) {}
+  }
+  var watching = false, booting = false;
+  function col(){ return window.rootCol ? rootCol('sessions') : firebase.firestore().collection('sessions'); }
+  async function boot(){
+    if (booting || settings.devOkInit) return; booting = true;
+    try { var ss = await col().get(), l = arr('devOk').slice(); ss.docs.forEach(function(x){ var d = devOf(x.id); if (d && !x.data().revoked && l.indexOf(d) < 0) l.push(d); }); var me = myDev(); if (me && l.indexOf(me) < 0) l.push(me); settings.devOk = l; settings.devOkInit = true; saveJSON('alwa_settings', settings); } catch (e) {} booting = false;
+  }
+  function watch(){
+    if (watching) return; watching = true;
+    try { col().orderBy('first', 'desc').limit(30).onSnapshot(function(q){
+      q.docs.forEach(function(x){ var v = x.data(), d = devOf(x.id); if (!d || v.revoked || approved(d)) return; var f = v.first && v.first.toDate ? v.first.toDate() : null; if (f && Date.now() - f > 3 * 86400e3) return; notify(x.id, v); });
+    }, function(){ watching = false; }); } catch (e) { watching = false; }
+  }
+  function tick(){
+    try {
+      if (!window.ONLINE || !window.ME) return;
+      var king = window.devIsKing && devIsKing();
+      if (king) { if (!settings.devOkInit) boot(); else watch(); try { if (window.Notification && Notification.permission === 'default' && !tick._asked) { tick._asked = 1; document.addEventListener('click', function f(){ document.removeEventListener('click', f); try { Notification.requestPermission(); } catch (e) {} }, { once: true }); } } catch (e) {} }
+      var w = document.getElementById('dv-wait'), block = !!(settings.devOkInit && arr('devKing').length && !king && !approved(myDev()));
+      if (w) w.classList.toggle('on', block);
+    } catch (e) {}
+  }
+  setInterval(tick, 1500); setTimeout(tick, 800);
 })();
 </script>
 </body></html>
