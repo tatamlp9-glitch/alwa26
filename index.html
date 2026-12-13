@@ -10908,14 +10908,14 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
   window.devClaimBio = async function(b){
     var e = document.getElementById('dk-err'); if (kings().length) return;
     var d = myDev(); if (!d) { e.textContent = 'هذا الجهاز بعده ما مسجل، سكّر البرنامج وافتحه'; return; }
-    try { if (!window.BIO || !(await BIO.ok())) { e.textContent = 'هذا الجهاز ما يدعم Face ID / البصمة بالمتصفح. استعمل كلمة السر'; return; } } catch (x) { e.textContent = 'ما يدعم'; return; }
+    if (!window.BIO || !window.PublicKeyCredential || !navigator.credentials) { e.textContent = 'هذا المتصفح ما يدعم Face ID. استعمل كلمة السر'; return; }
     b.disabled = true; e.textContent = '';
     try {
       var ok = false;
       if (BIO.ids().length) ok = await BIO.check();
       else { await BIO.enroll((window.ME && ME.email) || 'alwa', 'الجهاز الرئيسي'); ok = await BIO.check(); }
       if (!ok) { b.disabled = false; e.textContent = 'ما تأكد'; return; }
-    } catch (x) { b.disabled = false; e.textContent = 'انلغى أو ما صار، جرّب مرة ثانية'; return; }
+    } catch (x) { b.disabled = false; e.textContent = 'ما صار (' + ((x && x.name) || 'خطأ') + '). جرّب مرة ثانية، أو افتح البرنامج من Safari، أو استعمل كلمة السر'; return; }
     if (kings().length) return;
     settings.devKing = [d]; save(); try { showToast('👑 صار هذا الجهاز رئيسي'); } catch (x) {}
   };
