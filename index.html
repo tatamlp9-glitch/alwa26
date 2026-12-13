@@ -3781,7 +3781,7 @@ function checkStorage() {
         }
         const tx = $('stor-txt'); if (tx) tx.textContent = `مستخدم ${mb(i.used)} ميجا من حوالي 5 · باقي تقريباً ${fmt(i.invLeft)} وصلة`;
         const w = $('storage-warn'); if (!w) return;
-        const owner = getRole() === 'owner', hidden = window._swHide && Date.now() - window._swHide < 6 * 36e5;
+        const owner = getRole() === 'owner' && mainDev(), hidden = window._swHide && Date.now() - window._swHide < 6 * 36e5;
         if (owner && i.invLeft < 100 && !hidden) { $('storage-warn-txt').textContent = `⚠️ التخزين قرب يمتلي: باقي حوالي ${fmt(i.invLeft)} وصلة بس. احذف وصلات قديمة أو حمّل نسخة احتياطية.`; w.classList.remove('hidden'); } else w.classList.add('hidden');
     } catch (e) {}
 }
@@ -4217,7 +4217,7 @@ async function saveFile(name, text, mime) {
 function checkBackupReminder() {
     let last = 0, snooze = 0; try { last = Number(localStorage.getItem('alwa_lastbackup')) || 0; snooze = Number(localStorage.getItem('alwa_bksnooze')) || 0; } catch (e) {}
     if (!last) { try { if (!localStorage.getItem('alwa_firstseen')) localStorage.setItem('alwa_firstseen', String(Date.now())); last = Number(localStorage.getItem('alwa_firstseen')) || Date.now(); } catch (e) { return; } }
-    if (getRole() !== 'owner' || invoices.length + debts.length + orders.length === 0) return;
+    if (getRole() !== 'owner' || !mainDev() || invoices.length + debts.length + orders.length === 0) return;
     const days = Math.floor((Date.now() - last) / 864e5);
     if (days >= 1 && Date.now() > snooze) setTimeout(() => showBackupBanner(days), 1800);
 }
@@ -4659,6 +4659,8 @@ let confirmCb = null, confirmNo = null;
 function confirmBox(msg, cb, no, yesL, noL) { $('confirm-yes').textContent = yesL || 'نعم، احذف'; $('confirm-no').textContent = noL || 'إلغاء'; $('confirm-msg').textContent = msg; confirmCb = cb; confirmNo = no || null; $('modal-confirm').classList.remove('hidden'); }
 function confirmAnswer(yes) { $('modal-confirm').classList.add('hidden'); const cb = confirmCb, no = confirmNo; confirmCb = confirmNo = null; if (yes && cb) cb(); else if (!yes && no) no(); }
 
+// الإشعارات (طلبيات جديدة، التخزين، النسخة الاحتياطية) تطلع بس بالجهاز الرئيسي 👑
+function mainDev() { try { if (!window.ONLINE || !window.devIsKing) return true; var k = Array.isArray(settings.devKing) ? settings.devKing : []; return !k.length || devIsKing(); } catch (e) { return true; } }
 let audioCtx = null;
 function notify(msg) {
     const bar = $('notify-bar'); if (!bar) return;
@@ -4986,11 +4988,11 @@ function applyRemoteDocs(col, docs, force) {
             const t = x.created || x.ts || 0;
             if (cut && t && t < cut) { m[k] = x.upd || 0; return; }
             arr.unshift(x); sg[k] = sigOf(x); m[k] = x.upd || 0; changed = true; added++;
-            if (col === 'orders' && recent(x)) notify('طلبية جديدة: ' + x.customer + (x.who ? ' (' + x.who + ')' : '') + (x.sent ? ' — بسلة الطلبيات' : ''));
+            if (col === 'orders' && recent(x) && mainDev()) notify('طلبية جديدة: ' + x.customer + (x.who ? ' (' + x.who + ')' : '') + (x.sent ? ' — بسلة الطلبيات' : ''));
             if (col === 'orders' && x.no >= orderCounter) orderCounter = x.no + 1;
         } else if (force || (x.upd || 0) > (loc.upd || 0)) {
             const keep = loc.wHide, wasFull = col === 'orders' && orderProgress(loc).full, wasSent = loc.sent; Object.keys(loc).forEach(q => delete loc[q]); Object.assign(loc, x); if (keep !== undefined) loc.wHide = keep;
-            if (col === 'orders' && recent(x) && !x.invoiced) { if (!wasFull && orderProgress(loc).full) notify('✓ طلبية ' + loc.customer + ' جاهزة'); else if (!wasSent && loc.sent) notify('طلبية ' + loc.customer + ' وصلت لسلة الطلبيات'); }
+            if (col === 'orders' && recent(x) && !x.invoiced && mainDev()) { if (!wasFull && orderProgress(loc).full) notify('✓ طلبية ' + loc.customer + ' جاهزة'); else if (!wasSent && loc.sent) notify('طلبية ' + loc.customer + ' وصلت لسلة الطلبيات'); }
             sg[k] = sigOf(loc); m[k] = x.upd || 0; changed = true;
         } else if ((x.upd || 0) === (loc.upd || 0)) m[k] = x.upd || 0;
     });
