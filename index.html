@@ -10765,4 +10765,15 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 .dark #cart-wrap .cart-in.active-input:not(.pdiff):not(.price-empty){color:#fef08a !important;-webkit-text-fill-color:#fef08a !important}
 .dark #cart-wrap .cart-in::placeholder{color:#94a3b8 !important;-webkit-text-fill-color:#94a3b8 !important}
 </style>
+<style id="nox-css">
+html,body{overflow-x:hidden;max-width:100%}
+[id^="screen-"]{overflow-x:hidden !important;overscroll-behavior-x:none}
+#prod-card > div:first-child{flex-wrap:wrap;row-gap:6px}
+#prod-card > div:first-child > .relative.w-36{flex:1 1 120px;width:auto;min-width:0}
+#cat-farmers{flex-shrink:0}
+#cat-farmers.cat-btn, #cat-priced.cat-btn{white-space:nowrap}
+</style>
+<script id="nox-js">
+(function(){ try{ var c=document.getElementById('cat-farmers'); var row=c&&c.parentElement; if(row){ row.style.overflowX='auto'; row.style.flexWrap='nowrap'; row.style.maxWidth='100%'; row.style.scrollbarWidth='none'; [].forEach.call(row.children,function(x){ x.style.flexShrink='0'; }); } }catch(e){} })();
+</script>
 </body></html>
