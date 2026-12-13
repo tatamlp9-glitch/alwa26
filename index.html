@@ -2125,7 +2125,7 @@ const defaultProducts = [
     { id: 52, name: 'أفوكادو', category: 'fruit', defaultPrice: 4000, icon: '🥑' },
     { id: 53, name: 'جوز هند', category: 'fruit', defaultPrice: 2500, icon: '🥥' }
 ];
-const defaultSettings = { color: '#16a34a', shop: 'علوة سه‌فين (26)', rate: 6, writer: 'شڤان سعدالله', user: 'zirak', pass: 'Zzxcvbnm' };
+const defaultSettings = { color: '#16a34a', shop: 'علوة سه‌فين (26)', rate: 6, writer: 'شڤان سعدالله', user: 'zirak', pass: '' };
 const colorPresets = ['#16a34a', '#2563eb', '#7c3aed', '#dc2626', '#ea580c', '#0d9488', '#db2777', '#475569', '#ca8a04', '#0891b2'];
 
 // ============================================================
@@ -2552,7 +2552,7 @@ function showOnly(id) {
 }
 function doLogin() {
     const u = $('login-user').value.trim().toLowerCase(), p = $('login-pass').value;
-    if (u === String(settings.user).toLowerCase() && p === settings.pass) {
+    if (p && settings.pass && u === String(settings.user).toLowerCase() && p === settings.pass) {
         $('login-error').classList.add('hidden');
         setRole('owner'); remember('owner'); $('login-pass').value = '';
         enterOwner(); handleHash();
