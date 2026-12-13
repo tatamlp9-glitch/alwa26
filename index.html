@@ -1029,7 +1029,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
             <button onclick="switchTab('manage')" id="tab-btn-manage" class="tab-btn"><i class="fa-solid fa-boxes-packing ml-1.5"></i> المواد</button>
             <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn"><i class="fa-solid fa-gear ml-1.5"></i> الإعدادات</button>
             <button onclick="openTabOrder()" id="tab-order-btn" class="tab-btn" title="ترتيب التبويبات"><i class="fa-solid fa-arrows-up-down"></i></button>
-            <button onclick="appRestart()" class="tab-btn" title="حدّث البرنامج" style="background:#16a34a;color:#fff;border-color:#16a34a"><i class="fa-solid fa-rotate-right"></i></button>
+            <button onclick="appRestart()" class="tab-btn" title="حدّث البرنامج" style="background:#16a34a;color:#fff;border-color:#16a34a"><span style="font-size:18px;line-height:1">🔄</span></button>
             <button onclick="logout()" class="tab-btn" title="تسجيل خروج"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>
     </header>
@@ -10169,8 +10169,15 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     return list.map(function(x){ var d = x.data(), on = d.last && d.last.toDate && (Date.now() - d.last.toDate()) < 10 * 60e3;
       var me = !!(window.ME && ALWA_RAW_LS.get('alwa__sid_' + ME.uid) === x.id);
       var nm = (settings.devNames || {})[x.id] || '';
-      return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>' + (window.devPanel && window.devIsKing && devIsKing() ? ' <button type="button" class="mt-sbtn ok" style="padding:6px 14px;font-size:15px;background:#2563eb;color:#fff;border-color:#2563eb" onclick="devPanel(\'' + H(x.id) + '\')">⚙️ تحكم بالجهاز</button>' : '') + (window.devPermHtml && !d.revoked ? devPermHtml(x.id) : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
-        + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
+      var BTN = 'style="padding:8px 14px;font-size:14px;margin:0"';
+      var acts = [];
+      if (!d.revoked) acts.push('<button type="button" class="mt-sbtn" ' + BTN + ' onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>');
+      if (window.devPanel && window.devIsKing && devIsKing()) acts.push('<button type="button" class="mt-sbtn" style="padding:8px 16px;font-size:14px;margin:0;background:#2563eb;color:#fff;border-color:#2563eb" onclick="devPanel(\'' + H(x.id) + '\')">⚙️ تحكم بالجهاز</button>');
+      var perm = window.devPermHtml && !d.revoked ? devPermHtml(x.id) : '';
+      if (!d.revoked && !me && canKick) acts.push('<button type="button" class="mt-sbtn bad" ' + BTN + ' onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>');
+      return '<div class="mt-row" style="display:block"><div style="font-weight:900;font-size:15px;line-height:1.5">' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (on ? ' <span title="فاتح هسه">🟢</span>' : '') + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + (d.revoked ? ' <span class="mt-chip bad">انطلع ← الديمو</span>' : '') + '</div>'
+        + '<div class="dv-acts" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px">' + acts.join('') + perm.replace(/<button /g, '<button style="margin:0;padding:8px 14px;font-size:14px" ') + '</div></div>';
+    }).join('');
   }
   function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—';
     var M = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'], W = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
