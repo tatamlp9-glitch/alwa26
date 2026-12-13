@@ -6519,7 +6519,7 @@ window.printOrderReceipt = function(id){
         try { await auth.signInWithEmailAndPassword(u + DOM, p); err.classList.add('hidden'); document.getElementById('login-pass').value = ''; }
         catch (e) { err.textContent = (e && e.code === 'auth/network-request-failed') ? 'لا يوجد اتصال بالإنترنت' : 'الاسم أو كلمة المرور غير صحيحة'; err.classList.remove('hidden'); }
     };
-    window.logout = function () { try { setRole(null); } catch (e) {} auth.signOut().then(function () { location.reload(); }, function () { location.reload(); }); };
+    window.logout = function () { try { setRole(null); } catch (e) {} try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('alwa__sid_') === 0) ks.push(k); } ks.forEach(function (k) { window.ALWA_RAW_LS ? ALWA_RAW_LS.del(k) : localStorage.removeItem(k); }); } catch (e) {} auth.signOut().then(function () { location.reload(); }, function () { location.reload(); }); };
     // ===== علاوي متعددة: كل علوة جديدة بياناتها تحت tenants/<رقمها> =====
     var GLOBAL_COLS = ['tenants', 'users', 'invites', 'sessions'];
     var _col = db.collection.bind(db);
@@ -10160,8 +10160,17 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     if (!list.length) return '<div class="mt-empty">ما اكو أجهزة</div>';
     return list.map(function(x){ var d = x.data(), on = d.last && d.last.toDate && (Date.now() - d.last.toDate()) < 10 * 60e3;
       var me = !!(window.ME && ALWA_RAW_LS.get('alwa__sid_' + ME.uid) === x.id);
-      return '<div class="mt-row"><div class="mt-col"><b>' + H(d.ua || 'جهاز') + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + '</b><small>' + (on ? '🟢 فاتح هسه' : 'آخر مرة: ' + when(d.last)) + ' · أول دخول: ' + when(d.first) + '</small></div>'
+      return '<div class="mt-row"><div class="mt-col"><b>' + H(d.ua || 'جهاز') + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
         + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
+  }
+  function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—'; var t = d.toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1); var day = d.toDateString() === n.toDateString() ? 'اليوم' : d.toDateString() === y.toDateString() ? 'البارحة' : d.toLocaleDateString('ar-IQ', { day: 'numeric', month: 'numeric', year: 'numeric' }); return day + ' ' + t; } catch (e) { return '—'; } }
+  function loginsCard(docs){
+    var l = docs.slice().filter(function(x){ return x.data().first && x.data().first.toDate; }).sort(function(a, b){ return b.data().first.seconds - a.data().first.seconds; });
+    var today = new Date().toDateString(), nT = l.filter(function(x){ return x.data().first.toDate().toDateString() === today; }).length;
+    var h = '<div class="mt-card2"><h3>🔑 آخر تسجيلات الدخول</h3><p class="mt-sub2">مين سجّل دخول بحسابه ومن يا جهاز، الأحدث فوق. اليوم: <b>' + nT + '</b></p>';
+    h += l.slice(0, 25).map(function(x){ var d = x.data(), td = d.first.toDate().toDateString() === today;
+      return '<div class="mt-row"><div class="mt-col"><b>' + H(d.email || d.name || '') + (td ? ' <span class="mt-chip ok">اليوم</span>' : '') + (d.revoked ? ' <span class="mt-chip bad">انطلع</span>' : '') + '</b><small>' + H(d.ua || 'جهاز') + ' · ' + whenFull(d.first) + '</small></div></div>'; }).join('') || '<div class="mt-empty">ما اكو</div>';
+    return h + '</div>';
   }
   function groupBy(list, f){ var g = {}; list.forEach(function(x){ var k = f(x); (g[k] = g[k] || []).push(x); }); return g; }
 
@@ -10180,6 +10189,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
               : d.status === 'active' ? '<button type="button" class="mt-sbtn bad" onclick="mtSetSt(\'' + t.id + '\',\'blocked\',this)">إيقاف</button>'
               : '<button type="button" class="mt-sbtn ok" onclick="mtSetSt(\'' + t.id + '\',\'active\',this)">إرجاع</button>') + '</div></div>'; }).join('') : '<div class="mt-empty">لسه محد سجّل</div>';
         h += '</div>';
+        h += loginsCard(ss.docs);
         var byAcc = groupBy(ss.docs, function(x){ return x.data().email || x.data().uid; });
         h += '<div class="mt-card2"><h3>📱 الأجهزة اللي فاتحة البرنامج</h3><p class="mt-sub2">كل حساب والأجهزة اللي دخل منها. «إخراج» يطلّعه من هذاك الجهاز.</p>';
         h += Object.keys(byAcc).map(function(em){ var l = byAcc[em], d0 = l[0].data();
@@ -10197,6 +10207,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
         if (!mem.length && !iv.size) h2 += '<div class="mt-empty">ما اكو عمال بعد</div>';
         h2 += '</div>';
         var l2 = ss2.docs.slice().sort(function(a, b){ return (b.data().last && b.data().last.seconds || 0) - (a.data().last && a.data().last.seconds || 0); }), by2 = groupBy(l2, function(x){ return x.data().email; });
+        h2 += loginsCard(ss2.docs);
         h2 += '<div class="mt-card2"><h3>📱 الأجهزة</h3>' + (Object.keys(by2).map(function(em){ return '<div class="mt-acc"><div class="mt-acch"><b>' + H(em) + '</b><small>' + by2[em].length + ' جهاز</small></div>' + sessRows(by2[em], true) + '</div>'; }).join('') || '<div class="mt-empty">ما اكو</div>') + '</div>';
         sc.innerHTML = '<div class="max-w-3xl mx-auto">' + h2 + '</div>';
       }
