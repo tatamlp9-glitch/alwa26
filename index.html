@@ -1029,6 +1029,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
             <button onclick="switchTab('manage')" id="tab-btn-manage" class="tab-btn"><i class="fa-solid fa-boxes-packing ml-1.5"></i> المواد</button>
             <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn"><i class="fa-solid fa-gear ml-1.5"></i> الإعدادات</button>
             <button onclick="openTabOrder()" id="tab-order-btn" class="tab-btn" title="ترتيب التبويبات"><i class="fa-solid fa-arrows-up-down"></i></button>
+            <button onclick="appRestart()" class="tab-btn" title="حدّث البرنامج" style="background:#16a34a;color:#fff;border-color:#16a34a"><i class="fa-solid fa-rotate-right"></i></button>
             <button onclick="logout()" class="tab-btn" title="تسجيل خروج"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>
     </header>
@@ -4893,7 +4894,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'devSec', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -10166,7 +10167,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     return list.map(function(x){ var d = x.data(), on = d.last && d.last.toDate && (Date.now() - d.last.toDate()) < 10 * 60e3;
       var me = !!(window.ME && ALWA_RAW_LS.get('alwa__sid_' + ME.uid) === x.id);
       var nm = (settings.devNames || {})[x.id] || '';
-      return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>' + (window.devPanel && window.devIsKing && devIsKing() ? ' <button type="button" class="mt-sbtn" style="padding:1px 9px;font-size:15px" title="إعدادات الجهاز" onclick="devPanel(\'' + H(x.id) + '\')">⚙️</button>' : '') + (window.devPermHtml && !d.revoked ? devPermHtml(x.id) : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
+      return '<div class="mt-row"><div class="mt-col"><b>' + (nm ? '📛 ' + H(nm) + ' <span style="font-weight:600;opacity:.75">— ' + H(d.ua || 'جهاز') + '</span>' : H(d.ua || 'جهاز')) + (me ? ' <span class="mt-chip ok">هذا الجهاز</span>' : '') + ' <button type="button" class="mt-sbtn" style="padding:1px 8px" onclick="mtNameDev(\'' + H(x.id) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>' + (window.devPanel && window.devIsKing && devIsKing() ? ' <button type="button" class="mt-sbtn ok" style="padding:6px 14px;font-size:15px;background:#2563eb;color:#fff;border-color:#2563eb" onclick="devPanel(\'' + H(x.id) + '\')">⚙️ تحكم بالجهاز</button>' : '') + (window.devPermHtml && !d.revoked ? devPermHtml(x.id) : '') + '</b><small>' + '🔑 سجّل دخول: ' + whenFull(d.first) + ' · ' + (on ? '🟢 فاتح هسه' : 'آخر مرة فتح: ' + when(d.last)) + '</small></div>'
         + (d.revoked ? '<span class="mt-chip bad">انطلع ← الديمو</span>' : me ? '' : canKick ? '<button type="button" class="mt-sbtn bad" onclick="mtKick(\'' + H(x.id) + '\', this)">🚫 إخراج للديمو</button>' : '') + '</div>'; }).join('');
   }
   function whenFull(ts){ try { var d = ts && ts.toDate ? ts.toDate() : null; if (!d) return '—';
@@ -10192,6 +10193,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
       if (window.devCanAdmin && !devCanAdmin()) { sc.innerHTML = '<div class="max-w-3xl mx-auto"><div class="mt-empty">هذا الجهاز ما عنده صلاحية</div></div>'; return; }
       var claim = window.devClaimHtml ? devClaimHtml() : '';
       var rf = '<div style="text-align:center;margin:10px 0"><button type="button" class="mt-sbtn ok" style="font-size:15px;padding:9px 22px" onclick="this.disabled=true;this.textContent=\'لحظة...\';mtRenderAdmin()">🔄 تحديث القائمة</button></div>';
+      var rfTop = '<div style="text-align:center;margin:6px 0 12px"><button type="button" onclick="appRestart()" style="background:#16a34a;color:#fff;border:0;border-radius:14px;padding:12px 26px;font-size:16px;font-weight:900;box-shadow:0 6px 18px rgba(22,163,74,.35)">🔄 حدّث البرنامج هسه</button></div>';
       if (ME.sup) {
         var ts = await R('tenants').get(), ss = await R('sessions').orderBy('last', 'desc').limit(300).get(); window._sessDocs = ss.docs;
         var tl = ts.docs.slice().sort(function(a, b){ var o = { pending: 0, active: 1, blocked: 2 }; return (o[a.data().status] - o[b.data().status]) || ((b.data().createdAt && b.data().createdAt.seconds || 0) - (a.data().createdAt && a.data().createdAt.seconds || 0)); });
@@ -10209,7 +10211,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
         h += Object.keys(byAcc).map(function(em){ var l = byAcc[em], d0 = l[0].data();
           return '<div class="mt-acc"><div class="mt-acch"><b>' + H(em) + '</b><small>' + H(names[d0.tid] != null ? names[d0.tid] : d0.tid ? 'علوة' : '') + ' · ' + l.length + ' جهاز</small></div>' + sessRows(l, em !== ME.email || true) + '</div>'; }).join('') || '<div class="mt-empty">ما اكو</div>';
         h += '</div>';
-        sc.innerHTML = '<div class="max-w-3xl mx-auto">' + rf + claim + h + rf + '</div>';
+        sc.innerHTML = '<div class="max-w-3xl mx-auto">' + rfTop + claim + h + rf + '</div>';
       } else if (ME.tOwner) {
         var tid = ME.tid, t = await R('tenants').doc(tid).get(), us = await R('users').where('tid', '==', tid).get(), iv = await R('invites').where('tid', '==', tid).get(), ss2 = await R('sessions').where('tid', '==', tid).get(); window._sessDocs = ss2.docs;
         var td = t.data() || {}, h2 = '<div class="mt-card2"><h3>🏪 ' + H(td.name) + ' ' + stChip(td.status) + '</h3><p class="mt-sub2">📞 ' + H(td.phone || '—') + ' · ✍️ ' + H(td.writer || '—') + '<br>الاسم والرقم اللي بالوصلة تغيّرهم من الإعدادات ← الوصلة والطباعة.</p></div>';
@@ -10223,7 +10225,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
         var l2 = ss2.docs.slice().sort(function(a, b){ return (b.data().last && b.data().last.seconds || 0) - (a.data().last && a.data().last.seconds || 0); }), by2 = groupBy(l2, function(x){ return x.data().email; });
         h2 += loginsCard(ss2.docs);
         h2 += '<div class="mt-card2"><h3>📱 الأجهزة</h3>' + (Object.keys(by2).map(function(em){ return '<div class="mt-acc"><div class="mt-acch"><b>' + H(em) + '</b><small>' + by2[em].length + ' جهاز</small></div>' + sessRows(by2[em], true) + '</div>'; }).join('') || '<div class="mt-empty">ما اكو</div>') + '</div>';
-        sc.innerHTML = '<div class="max-w-3xl mx-auto">' + rf + claim + h2 + rf + '</div>';
+        sc.innerHTML = '<div class="max-w-3xl mx-auto">' + rfTop + claim + h2 + rf + '</div>';
       }
     } catch (e) { sc.innerHTML = '<div class="max-w-3xl mx-auto"><div class="mt-empty">ما انفتحت: ' + H((e && e.code) || e) + '</div></div>'; }
   };
@@ -10870,7 +10872,6 @@ function mtNameDevSave(){
 }
 </script>
 <style id="devperm-css">
-body.dev-limited .dev-sens{display:none !important}
 .dv-hide{display:none !important}
 body.dev-limited #tab-btn-admin{display:none !important}
 </style>
@@ -10899,10 +10900,14 @@ body.dev-limited #tab-btn-admin{display:none !important}
   }
   var raw = window.switchTabRaw;
   if (typeof raw === 'function') window.switchTabRaw = function(tab){ if ((limited() && allowedFor(myDev()).indexOf(tab) < 0) || (tab === 'admin' && !devCanAdmin())) { try { showToast('🔒 هذا الجهاز ما عنده صلاحية لهذا القسم', true); } catch (e) {} return raw.call(this, 'pos'); } return raw.apply(this, arguments); };
-  var SENS = /المديون|الديون|المساعد الذكي|الفلاحين|بيانات العلوة|العمولة|بيانات دخول|كلمة السر|كلمات السر|الأسعار|مدة حفظ|النسخ الاحتياطي|نقل البيانات|المزامنة|Gemini|المفتاح|مفتاح|البصمة|Face ID|Windows Hello|الأجهزة|مسح كل|حذف كل|تصفير/;
+  var SECS = [['pass', /بيانات دخول|كلمة السر|كلمات السر/], ['prices', /الأسعار|بيانات العلوة|العمولة/], ['backup', /النسخ الاحتياطي|نقل البيانات|مدة حفظ/], ['sync', /المزامنة/], ['debts', /المديون|الديون|الفلاحين/], ['ai', /المساعد الذكي|Gemini|المفتاح|مفتاح/], ['bio', /البصمة|Face ID|Windows Hello|الأجهزة|مسح كل|حذف كل|تصفير/]];
+  window.DEV_SECS = { pass: 'كلمات السر وبيانات الدخول', prices: 'الأسعار والعمولة وبيانات العلوة', backup: 'النسخ الاحتياطي ومدة الحفظ', sync: 'المزامنة', debts: 'إعدادات الديون والفلاحين', ai: 'المساعد الذكي ومفتاحه', bio: 'البصمة والأجهزة والمسح' };
+  function secFor(d){ var m = settings.devSec || {}; return Array.isArray(m[d]) ? m[d] : []; }
   function markSens(){
     var sc = document.getElementById('screen-settings'); if (!sc) return;
-    sc.querySelectorAll('h2,h3').forEach(function(h){ if (h._ds) return; h._ds = 1; if (!SENS.test(h.textContent || '')) return; var c = h.closest('.rounded-xl,.rounded-2xl,.mt-card2,section') || h.parentElement; if (c && c !== sc) c.classList.add('dev-sens'); });
+    sc.querySelectorAll('h2,h3').forEach(function(h){ if (h._ds) return; h._ds = 1; var tx = h.textContent || '', k = null; SECS.some(function(x){ if (x[1].test(tx)) { k = x[0]; return true; } return false; }); if (!k) return; var c = h.closest('.rounded-xl,.rounded-2xl,.mt-card2,section') || h.parentElement; if (c && c !== sc) { c.classList.add('dev-sens'); c.setAttribute('data-sk', k); } });
+    var lim = limited(), al = secFor(myDev());
+    sc.querySelectorAll('.dev-sens').forEach(function(c){ var hide = lim && al.indexOf(c.getAttribute('data-sk')) < 0; if (hide) c.style.setProperty('display', 'none', 'important'); else if (c.style.getPropertyPriority('display') === 'important') c.style.removeProperty('display'); });
   }
   setInterval(function(){ try { markSens(); } catch (e) {} apply(); }, 1000); setTimeout(function(){ try { markSens(); } catch (e) {} apply(); }, 300);
   function save(){ saveJSON('alwa_settings', settings); try { mtRenderAdmin(); } catch (e) {} apply(); }
@@ -11061,7 +11066,8 @@ body.dev-limited #tab-btn-admin{display:none !important}
     if (!ld.revoked) {
       h += '<div class="sec"><b class="t">🔑 الصلاحية</b><div class="lv">'
         + [['none', '⛔ ما يشوف شي'], ['lim', '🔒 محدود'], ['full', '🔓 يشوف كل شي'], ['king', '👑 رئيسي']].map(function(o){ return '<button type="button" class="' + (lv === o[0] ? 'on' : '') + '" ' + (me ? 'disabled style="opacity:.5"' : '') + ' onclick="devSetLevel(\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</div></div>';
-      if (lv === 'lim') h += '<div class="sec"><b class="t">📂 الأقسام اللي يشوفها (المحدود)</b><div class="tb">' + Object.keys(TABN).map(function(t){ return '<label><input type="checkbox" ' + (AL.indexOf(t) >= 0 ? 'checked' : '') + ' onchange="devSetTab(\'' + t + '\', this.checked)"> ' + TABN[t] + '</label>'; }).join('') + '</div><div class="sub" style="margin-top:6px">الأرقام الحساسة بالإعدادات (كلمات السر والأسعار والنسخ الاحتياطي) تبقى مخفية عن المحدود.</div></div>';
+      if (lv === 'lim') h += '<div class="sec"><b class="t">📂 الأقسام اللي يشوفها (المحدود)</b><div class="tb">' + Object.keys(TABN).map(function(t){ return '<label><input type="checkbox" ' + (AL.indexOf(t) >= 0 ? 'checked' : '') + ' onchange="devSetTab(\'' + t + '\', this.checked)"> ' + TABN[t] + '</label>'; }).join('') + '</div></div></div>';
+      if (lv === 'lim') { var SC = (settings.devSec || {})[d] || []; h += '<div class="sec"><b class="t">⚙️ أجزاء الإعدادات اللي يشوفها</b><div class="tb">' + Object.keys(window.DEV_SECS || {}).map(function(k){ return '<label><input type="checkbox" ' + (SC.indexOf(k) >= 0 ? 'checked' : '') + ' onchange="devSetSec(\'' + k + '\', this.checked)"> ' + DEV_SECS[k] + '</label>'; }).join('') + '</div><div class="sub" style="margin-top:6px">اللغة والألوان والطباعة وشكل الوصلة يشوفها دائماً.</div></div>'; }
       h += '<div class="sec"><b class="t">🛠️ أوامر للجهاز</b><div class="ac">'
         + '<button type="button" onclick="mtNameDev(\'' + H(cur.sid) + '\')">✏️ ' + (nm ? 'غيّر الاسم' : 'سمّيه') + '</button>'
         + '<button type="button" onclick="devCmd(\'reload\')">🔄 حدّث البرنامج عنده</button>'
@@ -11082,6 +11088,7 @@ body.dev-limited #tab-btn-admin{display:none !important}
     try { showToast('✓ تغيّرت الصلاحية'); } catch (e) {}
   };
   window.devSetTab = function(t, on){ if (!(window.devIsKing && devIsKing()) || !cur) return; var m = Object.assign({}, settings.devTabs || {}), a = Array.isArray(m[cur.dev]) ? m[cur.dev].slice() : DEV_ALLOWED0.slice(), i = a.indexOf(t); if (on && i < 0) a.push(t); if (!on && i >= 0) a.splice(i, 1); m[cur.dev] = a; settings.devTabs = m; save(); };
+  window.devSetSec = function(k, on){ if (!(window.devIsKing && devIsKing()) || !cur) return; var m = Object.assign({}, settings.devSec || {}), a = Array.isArray(m[cur.dev]) ? m[cur.dev].slice() : [], i = a.indexOf(k); if (on && i < 0) a.push(k); if (!on && i >= 0) a.splice(i, 1); m[cur.dev] = a; settings.devSec = m; save(); };
   window.devCmd = function(c){ if (!(window.devIsKing && devIsKing()) || !cur) return; var m = Object.assign({}, settings.devCmd || {}); m[cur.dev] = { c: c, t: Date.now() }; settings.devCmd = m; save(); try { showToast({ reload: '🔄 انرسل: تحديث', cache: '🧹 انرسل: مسح الكاش', logout: '🚪 انرسل: تسجيل خروج' }[c]); } catch (e) {} };
   // ---- الجهاز نفسه: ينفذ الأوامر ----
   function myCmd(){
@@ -11111,5 +11118,14 @@ body.dev-limited #tab-btn-admin{display:none !important}
   }
   setTimeout(geo, 4000);
 })();
+</script>
+<script id="apprestart-js">
+try { var _u = new URL(location.href); if (_u.searchParams.has('r')) { _u.searchParams.delete('r'); history.replaceState(null, '', _u.pathname + (_u.search || '') + _u.hash); } } catch (e) {}
+function appRestart(){
+  try { var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.85);color:#fff;display:flex;align-items:center;justify-content:center;font:900 20px system-ui,sans-serif'; o.textContent = '🔄 لحظة...'; document.body.appendChild(o); } catch (e) {}
+  var go = function(){ try { var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.href); } catch (e) { location.reload(); } };
+  try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(r){ try { r && r.update(); } catch (e) {} }); } catch (e) {}
+  setTimeout(go, 120);
+}
 </script>
 </body></html>
