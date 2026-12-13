@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   const same = u.origin === location.origin, cdn = CDN.includes(u.hostname);
   if (!same && !cdn) return;               // Firestore / Auth يروحون مباشرة للإنترنت
   if (same) {                               // ملفات الموقع: الأحدث أولاً، والكاش عند انقطاع النت
-    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(V).then(ch => ch.put(r, c)); return res; }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
+    e.respondWith(fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res && res.ok) { const c = res.clone(); caches.open(V).then(ch => ch.put(r, c)); } return res; }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
   } else {                                  // مكتبات خارجية: من الكاش فوراً وتتحدث بالخلفية
     e.respondWith(caches.match(r).then(m => { const f = fetch(r).then(res => { if (res && (res.ok || res.type === 'opaque')) { const c = res.clone(); caches.open(V).then(ch => ch.put(r, c)); } return res; }).catch(() => m); return m || f; }));
   }
