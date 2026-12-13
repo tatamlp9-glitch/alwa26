@@ -10859,6 +10859,7 @@ function mtNameDevSave(){
 }
 </script>
 <style id="devperm-css">
+body.dev-limited .dev-sens{display:none !important}
 body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limited #tab-btn-debts,body.dev-limited #tab-btn-farmers,body.dev-limited #tab-btn-stock,body.dev-limited #tab-btn-trash,body.dev-limited #tab-btn-manage,body.dev-limited #tab-btn-admin{display:none !important}
 </style>
 <script id="devperm-js">
@@ -10883,7 +10884,12 @@ body.dev-limited #tab-btn-profit,body.dev-limited #tab-btn-archive,body.dev-limi
   }
   var raw = window.switchTabRaw;
   if (typeof raw === 'function') window.switchTabRaw = function(tab){ if ((limited() && ALLOWED.indexOf(tab) < 0) || (tab === 'admin' && !devCanAdmin())) { try { showToast('🔒 هذا الجهاز ما عنده صلاحية لهذا القسم', true); } catch (e) {} return raw.call(this, 'pos'); } return raw.apply(this, arguments); };
-  setInterval(apply, 1000); setTimeout(apply, 300);
+  var SENS = /المديون|الديون|المساعد الذكي|الفلاحين|بيانات العلوة|العمولة|بيانات دخول|كلمة السر|كلمات السر|الأسعار|مدة حفظ|النسخ الاحتياطي|نقل البيانات|المزامنة|Gemini|المفتاح|مفتاح|البصمة|Face ID|Windows Hello|الأجهزة|مسح كل|حذف كل|تصفير/;
+  function markSens(){
+    var sc = document.getElementById('screen-settings'); if (!sc) return;
+    sc.querySelectorAll('h2,h3').forEach(function(h){ if (h._ds) return; h._ds = 1; if (!SENS.test(h.textContent || '')) return; var c = h.closest('.rounded-xl,.rounded-2xl,.mt-card2,section') || h.parentElement; if (c && c !== sc) c.classList.add('dev-sens'); });
+  }
+  setInterval(function(){ try { markSens(); } catch (e) {} apply(); }, 1000); setTimeout(function(){ try { markSens(); } catch (e) {} apply(); }, 300);
   function save(){ saveJSON('alwa_settings', settings); try { mtRenderAdmin(); } catch (e) {} apply(); }
   window.devPermHtml = function(sid){
     var d = devOf(sid); if (!d) return '';
