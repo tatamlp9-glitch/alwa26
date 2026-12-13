@@ -3104,7 +3104,7 @@ function markCartTiles() {
                 const w = document.createElement('span'); w.className = 'pm';
                 w.innerHTML = '<span class="pm-m" role="button">−</span><span class="pm-c">0</span><span class="pm-p" role="button">+</span>';
                 const stop = e => { e.stopPropagation(); e.preventDefault(); };
-                w.querySelector('.pm-p').onclick = e => { stop(e); addToCart(b._p); };
+                w.querySelector('.pm-p').onclick = e => { stop(e); const now = Date.now(); if (now - (b._pmT || 0) < 900) return; b._pmT = now; addToCart(b._p, true); };
                 w.querySelector('.pm-m').onclick = e => { stop(e); tileMinus(b._p); };
                 w.onclick = stop; b.appendChild(w);
             }
