@@ -3492,10 +3492,7 @@ function processAndPrintInvoice() {
     if (cart.length === 0 && !(($('inv-note').value || '').trim() || parseNum($('inv-debt').value) > 0 || (carts[activeCart].debtor && (parseNum($('inv-paid').value) > 0 || parseNum($('inv-extra').value) > 0)))) { showToast('عذراً، الفاتورة فارغة! اكتب ملاحظة أو دين إذا تريد وصلة بلا مواد', true); return; }
     if (!window._dChoice && !(parseNum($('inv-recv').value) > 0) && !(carts[activeCart] && carts[activeCart].debtor)) {
         const nm = $('customer-name').value.trim(), left = parseNum($('inv-debt').value) || 0, tot = debtorTotal(nm);
-        if (left > 0 && tot > 0 && left < tot) {
-            confirmBox('«' + nm + '» عليه ' + fmt(tot) + ' دين. الرقم ' + fmt(left) + ' تريده؟', () => { window._dChoice = 'add'; processAndPrintInvoice(); }, () => { window._dChoice = 'set'; processAndPrintInvoice(); }, 'أضيفه على دينه (يصير ' + fmt(tot + left) + ')', 'هذا الباقي عليه (تسديد ' + fmt(tot - left) + ')');
-            return;
-        }
+        if (left > 0 && tot > 0) window._dChoice = 'add'; // بدون سؤال: الرقم ينضاف على دينه القديم
     }
     if (issueBusy) { showToast('انتظر لحظة قبل إخراج وصلة جديدة', true); return; }
     issueBusy = true; setTimeout(() => { issueBusy = false; }, Math.max(printLockSec(), 0) * 1000);
