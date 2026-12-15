@@ -10694,7 +10694,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 })();
 </script>
 <style id="fkp-css">
-#fkp{position:fixed;z-index:120;width:300px;background:#0f172a;border:3px solid #334155;border-radius:18px;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,.45);display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#fkp{position:fixed;z-index:10050;width:300px;background:#0f172a;border:3px solid #334155;border-radius:18px;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,.45);display:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #fkp.show{display:block}
 #fkp.live{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.35),0 0 24px rgba(34,197,94,.55),0 12px 40px rgba(0,0,0,.45)}
 #fkp .fk-h{display:flex;align-items:center;gap:6px;padding:2px 4px 8px;cursor:grab;color:#cbd5e1;font-weight:900;font-size:13px}
@@ -10711,7 +10711,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 #fkp .fk-r{display:flex;gap:5px;margin-bottom:5px}
 #fkp .fk-r button{flex:1;min-height:46px;font-size:20px;padding:0}
 #fkp .fk-r .sp{flex:5;font-size:15px}#fkp .fk-r .del,#fkp .fk-r .nx2{flex:1.6;font-size:18px}#fkp .fk-r .nx2{background:#15803d}
-#fk-fab{position:fixed;left:14px;bottom:14px;z-index:121;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#e2e8f0;border:2px solid #475569;font-size:22px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:.75}
+#fk-fab{position:fixed;left:14px;bottom:14px;z-index:10051;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#e2e8f0;border:2px solid #475569;font-size:22px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:.75}
 #fk-fab.on{border-color:#22c55e;color:#86efac;opacity:1}
 #fk-fab:hover{opacity:1}
 </style>
@@ -10792,13 +10792,14 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   function setOn(v){ try{localStorage.setItem(ON,v?'1':'0');}catch(e){} tick(); if(v) keep(); }
   function setPos(x,y){ var w=box.offsetWidth||300, hh=box.offsetHeight||360; x=Math.max(4,Math.min(innerWidth-w-4,x)); y=Math.max(4,Math.min(innerHeight-hh-4,y)); box.style.left=Math.round(x)+'px'; box.style.top=Math.round(y)+'px'; }
   function keep(){ if(!box||!box.classList.contains('show')) return; var p=null; try{p=JSON.parse(localStorage.getItem(K)||'null');}catch(e){} if(p&&isFinite(p.x)) setPos(p.x,p.y); else setPos(24,innerHeight-(box.offsetHeight||360)-76); }
-  function docked(){ var pn=document.getElementById('numpad-panel'), cw=document.getElementById('cart-wrap'); return !!(pn && pn.classList.contains('kb-fixed') && !(cw&&cw.classList.contains('cart-fs'))); }
+  function inModal(){ var t=target(); if(!t||!t.el) return false; var m=t.el.closest('.fixed[id^="modal-"],#qp,#ch-panel,[id^="modal"]'); return !!(m && m.getClientRects().length); }
+  function docked(){ if(inModal()) return false; var pn=document.getElementById('numpad-panel'), cw=document.getElementById('cart-wrap'); return !!(pn && pn.classList.contains('kb-fixed') && !(cw&&cw.classList.contains('cart-fs'))); }
   function tick(){
     if(innerWidth<700){ if(box){ box.classList.remove('show'); fab.style.display='none'; } return; }
     build(); var dk=docked();
     fab.style.display=dk?'none':'';
     fab.classList.toggle('on',isOn());
-    var show=isOn() && !dk;
+    var show=(isOn() || inModal()) && !dk;
     if(show && !box.classList.contains('show')){ box.classList.add('show'); keep(); }
     if(!show) box.classList.remove('show');
     if(show){ var t=target(); box.classList.toggle('live',!!t);
@@ -11303,12 +11304,24 @@ html.dark body.lg main .bg-white:not(.fixed),html.dark body.lg #screen-pos .bg-w
 #products-grid{padding-top:8px !important}
 #products-grid>button{transition:transform .12s !important}
 #products-grid>button *{text-shadow:none}
-html body #products-grid>button.in-cart{background:linear-gradient(160deg,#dcfce7,#bbf7d0) !important;background-image:linear-gradient(160deg,#dcfce7,#bbf7d0) !important;border:2.5px solid #16a34a !important;box-shadow:0 0 0 3px rgba(22,163,74,.28) !important;overflow:visible !important}
-html.dark body #products-grid>button.in-cart{background:linear-gradient(160deg,#065f46,#022c22) !important;background-image:linear-gradient(160deg,#065f46,#022c22) !important;border-color:#22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.35),0 8px 20px -8px rgba(34,197,94,.55) !important}
-html.dark body #products-grid>button.in-cart .font-bold,html.dark body #products-grid>button.in-cart span.font-bold,html.dark body #products-grid>button.in-cart .text-slate-700,html.dark body #products-grid>button.in-cart .text-slate-800{color:#fff !important}
-html body #products-grid>button.in-cart::after{content:'✓' !important;left:-7px !important;top:-7px !important;width:24px;height:24px;padding:0 !important;display:flex;align-items:center;justify-content:center;border-radius:50% !important;font-size:14px !important;line-height:1 !important;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3}
-html body #products-grid>button.in-cart .pm{background:rgba(255,255,255,.92) !important;border-color:#16a34a !important}
-html.dark body #products-grid>button.in-cart .pm{background:rgba(2,44,34,.85) !important;border-color:#22c55e !important;color:#fff}
-html.dark body #products-grid>button.in-cart .pm *{color:#fff}
+html body #products-grid>button.in-cart{background:repeating-linear-gradient(135deg,#f0fdf4 0 10px,#bbf7d0 10px 20px) !important;background-image:repeating-linear-gradient(135deg,#f0fdf4 0 10px,#bbf7d0 10px 20px) !important;border:3px solid #16a34a !important;box-shadow:0 0 0 3px rgba(22,163,74,.35),0 8px 20px -8px rgba(22,163,74,.6) !important}
+html body #products-grid>button.in-cart .font-bold,html body #products-grid>button.in-cart span.font-bold,html body #products-grid>button.in-cart .text-slate-700,html body #products-grid>button.in-cart .text-slate-800,html.nt.dark body #products-grid>button.in-cart>div:first-child>span:first-child{color:#052e16 !important;text-shadow:none !important;font-weight:900 !important}
+html body #products-grid>button.in-cart span.font-mono,html body #products-grid>button.in-cart b.font-mono{background:#15803d !important;color:#fff !important;border:0 !important}
+html body #products-grid>button.in-cart{overflow:visible !important}
+#products-grid{padding-left:8px !important}
+html body #products-grid>button.in-cart::after{content:'✓' !important;left:-8px !important;top:-8px !important;width:24px;height:24px;padding:0 !important;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#16a34a !important;color:#fff !important;font-size:14px !important;line-height:1 !important;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3}
+html body #products-grid>button.in-cart .pm{position:relative;z-index:2;background:#fff !important;border:2px solid #16a34a !important;color:#052e16 !important}
+html body #products-grid>button.in-cart .pm .pm-c{color:#052e16 !important;font-weight:900}
+html.nt body #products-grid>button.in-cart img{top:8px !important;bottom:auto !important;left:8px !important;margin:0 !important;width:min(28%,46px) !important;height:auto !important;max-width:none !important}
 </style>
+<script id="scroll-fix">
+// يمنع السلة والشاشات تتحرك يمين ويسار (أي حاوية مقفول بيها التمرير الأفقي ترجع لمكانها)
+(function(){
+  function fix(el){ try{ if(!el||el.nodeType!==1&&el!==document) return; var e=el===document?document.scrollingElement:el; if(!e||!e.scrollLeft) return; var ox=getComputedStyle(e).overflowX; if(ox==='hidden'||ox==='clip'||e===document.scrollingElement||e.closest('#screen-pos')&&!/auto|scroll/.test(ox)) e.scrollLeft=0; }catch(x){} }
+  document.addEventListener('scroll',function(ev){ fix(ev.target); },true);
+  setInterval(function(){ fix(document); ['screen-pos','cart-wrap'].forEach(function(id){ var e=document.getElementById(id); if(e){ fix(e); var p=e.parentElement; while(p&&p!==document.body){ fix(p); p=p.parentElement; } } }); },500);
+  var st=document.createElement('style'); st.textContent='#cart-wrap,#cart-items,#screen-pos .lg\\:col-span-5{overscroll-behavior-x:none}';
+  document.head.appendChild(st);
+})();
+</script>
 </body></html>
