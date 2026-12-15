@@ -11296,4 +11296,19 @@ function appRestart(){
   setInterval(function(){ var f = document.getElementById('qp-fab'); if (!f) return; var on = typeof curTab !== 'undefined' && curTab === 'pos' && can(); f.classList.toggle('on', on); }, 700);
 })();
 </script>
+<style id="smooth-css">
+/* سلاسة: تشيل الضبابية (blur) عن اللوحات الكبيرة اللي تتحرك — هي سبب التقطيع */
+#prod-card,#numpad-panel,#cart-wrap,.lg\:col-span-5,.tab-btn,#inv-note,.is-chip,.tc,#info-strip,body.lg main .bg-white,body.lg #screen-pos .bg-white{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html.dark body.lg main .bg-white:not(.fixed),html.dark body.lg #screen-pos .bg-white{background-color:rgba(24,34,52,.96) !important}
+#products-grid{padding-top:8px !important}
+#products-grid>button{transition:transform .12s !important}
+#products-grid>button *{text-shadow:none}
+html body #products-grid>button.in-cart{background:linear-gradient(160deg,#dcfce7,#bbf7d0) !important;background-image:linear-gradient(160deg,#dcfce7,#bbf7d0) !important;border:2.5px solid #16a34a !important;box-shadow:0 0 0 3px rgba(22,163,74,.28) !important;overflow:visible !important}
+html.dark body #products-grid>button.in-cart{background:linear-gradient(160deg,#065f46,#022c22) !important;background-image:linear-gradient(160deg,#065f46,#022c22) !important;border-color:#22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.35),0 8px 20px -8px rgba(34,197,94,.55) !important}
+html.dark body #products-grid>button.in-cart .font-bold,html.dark body #products-grid>button.in-cart span.font-bold,html.dark body #products-grid>button.in-cart .text-slate-700,html.dark body #products-grid>button.in-cart .text-slate-800{color:#fff !important}
+html body #products-grid>button.in-cart::after{content:'✓' !important;left:-7px !important;top:-7px !important;width:24px;height:24px;padding:0 !important;display:flex;align-items:center;justify-content:center;border-radius:50% !important;font-size:14px !important;line-height:1 !important;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3}
+html body #products-grid>button.in-cart .pm{background:rgba(255,255,255,.92) !important;border-color:#16a34a !important}
+html.dark body #products-grid>button.in-cart .pm{background:rgba(2,44,34,.85) !important;border-color:#22c55e !important;color:#fff}
+html.dark body #products-grid>button.in-cart .pm *{color:#fff}
+</style>
 </body></html>
