@@ -10721,14 +10721,14 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   var EN=[[...'1234567890'],[...'qwertyuiop'],[...'asdfghjkl'],[...'zxcvbnm']];
   var AR=[[...'جحخهعغفقثصض'],[...'ةكمنتالبيسش'],[...'ىورزدذطظء'],['ئ','ؤ','لا','أ','إ','آ','پ','چ','گ','ڤ']];
   function isEd(e){ return e && (e.tagName==='TEXTAREA' || (e.tagName==='INPUT' && !/^(checkbox|radio|button|submit|file|color|range|hidden|date|time)$/i.test(e.type||''))) && !e.disabled; }
-  document.addEventListener('focusin',function(e){ if(isEd(e.target) && !(box&&box.contains(e.target))){ lastEd=e.target; lastT=Date.now(); } },true);
-  document.addEventListener('pointerdown',function(e){ var t=e.target&&e.target.closest&&e.target.closest('input,textarea'); if(isEd(t)){ lastEd=t; lastT=Date.now(); } },true);
+  var dism=false; document.addEventListener('focusin',function(e){ if(isEd(e.target) && !(box&&box.contains(e.target))){ if(lastEd!==e.target) dism=false; lastEd=e.target; lastT=Date.now(); } },true);
+  document.addEventListener('pointerdown',function(e){ var t=e.target&&e.target.closest&&e.target.closest('input,textarea'); if(isEd(t)){ dism=false; lastEd=t; lastT=Date.now(); } },true);
   var sa=window.setActiveInput; if(typeof sa==='function') window.setActiveInput=function(){ actT=Date.now(); return sa.apply(this,arguments); };
   function target(){
     var a=(typeof activeInputEl!=='undefined')?activeInputEl:null;
     var vis=function(x){ return x.getClientRects().length>0; };
     var aOk=a && document.body.contains(a) && vis(a);
-    var lOk=lastEd && document.body.contains(lastEd) && vis(lastEd);
+    var lOk=lastEd && document.body.contains(lastEd) && vis(lastEd) && document.activeElement===lastEd;
     if(aOk && (!lOk || actT>=lastT || lastEd===a)) return {el:a,app:true};
     if(lOk) return {el:lastEd,app:false};
     return null;
@@ -10776,7 +10776,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
     box.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) e.preventDefault(); });
     box.addEventListener('mousedown',function(e){ if(e.target.closest('button')) e.preventDefault(); });
     [].forEach.call(box.querySelectorAll('[data-m]'),function(b){ b.onclick=function(){ fkPress('M:'+b.getAttribute('data-m')); }; });
-    box.querySelector('[data-x]').onclick=function(){ setOn(false); };
+    var xb=box.querySelector('[data-x]'); var xf=function(e){ if(e){ e.preventDefault(); e.stopPropagation(); } dism=true; setOn(false); }; xb.addEventListener('pointerup',xf); xb.onclick=xf;
     var h=box.querySelector('.fk-h');
     h.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=box.getBoundingClientRect(); drag={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{h.setPointerCapture(e.pointerId);}catch(x){} e.preventDefault(); });
     h.addEventListener('pointermove',function(e){ if(drag) setPos(e.clientX-drag.dx,e.clientY-drag.dy); });
@@ -10785,7 +10785,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
     draw();
     fab=document.createElement('button'); fab.type='button'; fab.id='fk-fab'; fab.className='no-print'; fab.title='لوحة الكتابة'; fab.textContent='⌨';
     fab.addEventListener('pointerdown',function(e){ e.preventDefault(); });
-    fab.onclick=function(){ setOn(!isOn()); };
+    fab.onclick=function(){ var v=!isOn(); if(v) dism=false; setOn(v); };
     document.body.appendChild(fab);
   }
   function isOn(){ try{ return localStorage.getItem(ON)!=='0'; }catch(e){ return true; } }
@@ -10799,7 +10799,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
     build(); var dk=docked();
     fab.style.display=dk?'none':'';
     fab.classList.toggle('on',isOn());
-    var show=(isOn() || inModal()) && !dk;
+    var tg=target(); var show=(isOn() || inModal()) && !dk && !dism && !!tg;
     if(show && !box.classList.contains('show')){ box.classList.add('show'); keep(); }
     if(!show) box.classList.remove('show');
     if(show){ var t=target(); box.classList.toggle('live',!!t);
