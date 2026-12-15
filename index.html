@@ -2819,10 +2819,11 @@ function cartDelSel() {
         try { h.setPointerCapture(e.pointerId); } catch (x) {}
         row.classList.add('mp-dragging'); d.raf = requestAnimationFrame(frame);
     }
-    function move(e) { if (d && e.pointerId === d.pid) { e.preventDefault(); d.y = e.clientY; } }
+    function move(e) { if (d && e.pointerId === d.pid) { e.preventDefault(); d.y = e.clientY; if (Math.abs(d.y - d.y0) > 6) d.moved = true; } }
     function up(e) {
         if (!d || e.pointerId !== d.pid) return; cancelAnimationFrame(d.raf);
         const dd = d; d = null; dd.row.classList.remove('mp-dragging'); dd.row.style.transform = ''; rows().forEach(r => r.classList.remove('mp-before', 'mp-after'));
+        if (!dd.moved || !dd.others) return; // ضغطة بدون سحب: ما يتغير المكان
         const before = dd.others && dd.idx < dd.others.length ? Number(dd.others[dd.idx].dataset.pid) : null;
         const arr = byCode(products).filter(p => p.id !== dd.id), mv = products.find(p => p.id === dd.id); if (!mv) return;
         let at = before == null ? arr.length : arr.findIndex(p => p.id === before); if (at < 0) at = arr.length;
@@ -11211,6 +11212,55 @@ function appRestart(){
   }
   window.auSave = function(){ var n = Math.max(0, Math.min(600, Math.round(Number(document.getElementById('au-min').value) || 0))); settings.autoUpdMin = n; saveJSON('alwa_settings', settings); try { showToast(n ? '✓ التحديث التلقائي كل ' + n + ' دقيقة' : '✓ التحديث التلقائي مطفي'); } catch (e) {} };
   setInterval(card, 1500); setTimeout(card, 500);
+})();
+</script>
+<style id="mp-grid-css">
+#manage-products-list .mp-acts{display:grid !important;grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:8px !important;overflow:visible !important;padding:8px 0 0 !important;width:100% !important;touch-action:auto !important}
+#manage-products-list .mp-acts > *{width:auto !important;min-width:0 !important;height:44px !important;margin:0 !important;order:0 !important;border-radius:12px !important}
+#manage-products-list .mp-acts > input[placeholder="السعر"]{grid-column:span 3;font-size:20px !important;order:1 !important}
+#manage-products-list .mp-acts > input[placeholder="رقم"]{grid-column:span 2;font-size:16px !important;order:2 !important}
+#manage-products-list .mp-acts > button[onclick^="toggleLock"]{grid-column:span 1;order:3 !important}
+#manage-products-list .mp-acts > button[onclick^="toggleProdHide"]{grid-column:span 2;order:4 !important;font-size:13px !important}
+#manage-products-list .mp-acts > button[onclick^="toggleProdPerUnit"]{grid-column:span 2;order:5 !important;font-size:13px !important}
+#manage-products-list .mp-acts > button[onclick^="toggleProdNoCom"]{grid-column:span 2;order:6 !important;font-size:13px !important}
+#manage-products-list .mp-acts > button[onclick^="moveProduct"]{grid-column:span 1;order:7 !important;font-size:16px !important}
+#manage-products-list .mp-acts > button[onclick^="editProduct"]{grid-column:span 2;order:8 !important;font-size:14px !important}
+#manage-products-list .mp-acts > button[onclick^="deleteProduct"]{grid-column:span 2;order:9 !important;font-size:14px !important}
+#qp-fab{position:fixed;left:8px;bottom:236px;z-index:10000;width:50px;height:50px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:24px;background:#0f172a;color:#fff;border:2px solid #f59e0b;box-shadow:0 10px 26px -8px rgba(0,0,0,.5)}
+#qp-fab.on{display:flex}
+#qp{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#qp.on{display:flex}
+#qp .sh{background:#0f172a;color:#e2e8f0;width:min(640px,100%);max-height:86vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#qp .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #1e293b}#qp .hd b{flex:1;font-size:17px}
+#qp .hd button{background:#334155;color:#fff;border:0;border-radius:10px;padding:6px 12px;font-weight:900}
+#qp .q{margin:10px 14px;padding:11px 14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:800;font-size:16px}
+#qp .ls{overflow:auto;padding:0 10px 14px}
+#qp .it{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 6px;border-bottom:1px solid #1e293b}
+#qp .nm{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;min-width:0}#qp .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qp .pr{width:110px;padding:9px;border-radius:10px;border:2px solid #22c55e;background:#0b1220;color:#fff;text-align:center;font-weight:900;font-size:18px}
+#qp .pr:disabled{border-color:#f59e0b;opacity:.7}
+#qp .tg{grid-column:1/-1;display:flex;gap:8px}
+#qp .tg button{flex:1;border:0;border-radius:10px;padding:9px;font-weight:900;font-size:13px;background:#334155;color:#cbd5e1}
+#qp .tg button.on1{background:#4f46e5;color:#fff}#qp .tg button.on2{background:#e11d48;color:#fff}
+</style>
+<button type="button" id="qp-fab" class="no-print" title="تعديل سريع للمواد" onclick="qpOpen()">🥬</button>
+<div id="qp" class="no-print" onclick="if(event.target===this)qpClose()"><div class="sh"><div class="hd"><b>🥬 تعديل سريع للمواد</b><button type="button" onclick="qpClose()">✕</button></div><input class="q" id="qp-q" type="text" placeholder="ابحث عن مادة..." oninput="qpDraw()"><div class="ls" id="qp-ls"></div></div></div>
+<script id="qp-js">
+(function(){
+  function E(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function can(){ try { if (document.body.classList.contains('dev-limited')) { var A = window.devAllowedFor ? devAllowedFor(ALWA_RAW_LS.get('alwa__dev')) : []; return A.indexOf('manage') >= 0; } return getRole() === 'owner'; } catch (e) { return false; } }
+  window.qpOpen = function(){ document.getElementById('qp').classList.add('on'); document.getElementById('qp-q').value = ''; qpDraw(); };
+  window.qpClose = function(){ document.getElementById('qp').classList.remove('on'); };
+  window.qpDraw = function(){
+    var q = (document.getElementById('qp-q').value || '').trim(), nq = typeof normName === 'function' ? normName(q) : q;
+    var l = byCode(products).filter(function(p){ return !p.hide && (!nq || normName(p.name).indexOf(nq) >= 0 || String(p.code || '') === q); });
+    document.getElementById('qp-ls').innerHTML = l.map(function(p){
+      return '<div class="it"><div class="nm">' + (typeof picOf === 'function' ? picOf(p, 28) : '') + '<span>' + E(p.name) + (p.locked ? ' 🔒' : '') + '</span></div>'
+        + '<input class="pr" type="text" inputmode="decimal" ' + (p.locked ? 'disabled' : '') + ' value="' + (p.defaultPrice > 0 ? p.defaultPrice : '') + '" placeholder="السعر" onchange="setProdPrice(' + p.id + ',this.value)">'
+        + '<div class="tg"><button type="button" class="' + (p.perUnit ? 'on1' : '') + '" onclick="toggleProdPerUnit(' + p.id + ');qpDraw()">' + (p.perUnit ? '📦 سعر إجمالي' : '⚖️ بالكيلو') + '</button><button type="button" class="' + (p.noCom ? 'on2' : '') + '" onclick="toggleProdNoCom(' + p.id + ');qpDraw()">' + (p.noCom ? '🚫 بدون عمولة' : '💰 عليها عمولة') + '</button></div></div>';
+    }).join('') || '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:800">ما اكو مادة</div>';
+  };
+  setInterval(function(){ var f = document.getElementById('qp-fab'); if (!f) return; var on = typeof curTab !== 'undefined' && curTab === 'pos' && can(); f.classList.toggle('on', on); }, 700);
 })();
 </script>
 </body></html>
