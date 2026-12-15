@@ -7794,7 +7794,7 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
 // ---------- سحب الأزرار العائمة لأي مكان ----------
 (function fabDrag() {
     // الأزرار العائمة تنسحب لأي مكان. إذا سحبتها لبرّا الشاشة تصير شريط صغير على الحافة (مثل المكالمة بالآيفون)، وتضغطه أو تسحبه لجوّا يرجع دائرة
-    const SEL = '#ch-fab,#ai-fab', TW = 16, TH = 86; let st = null;
+    const SEL = '#ch-fab,#ai-fab,#qp-fab', TW = 16, TH = 86; let st = null;
     const isT = el => el.classList.contains('fab-tuck');
     const place = (el, x, y) => { const w = el.offsetWidth || 50, h = el.offsetHeight || 50; x = Math.max(TW - w, Math.min(innerWidth - TW, x)); y = Math.max(4, Math.min(innerHeight - h - 4, y)); el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('bottom', 'auto', 'important'); el.style.setProperty('right', 'auto', 'important'); return { x, y }; };
     const save = (el, p) => { try { localStorage.setItem('alwa_pos_' + el.id, JSON.stringify(p)); } catch (e) {} };
@@ -11228,6 +11228,13 @@ function appRestart(){
 #manage-products-list .mp-acts > button[onclick^="deleteProduct"]{grid-column:span 2;order:9 !important;font-size:14px !important}
 #qp-fab{position:fixed;left:8px;bottom:236px;z-index:10000;width:50px;height:50px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:24px;background:#0f172a;color:#fff;border:2px solid #f59e0b;box-shadow:0 10px 26px -8px rgba(0,0,0,.5)}
 #qp-fab.on{display:flex}
+#qp-fab{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#qp-fab.fab-anim{transition:left .34s,top .34s,width .34s,height .34s,border-radius .34s !important}
+#qp-fab.fab-tuck{width:16px !important;height:86px !important;font-size:0 !important;border-width:1px !important}
+#qp-fab.fab-tl{border-radius:0 14px 14px 0 !important;border-left:0 !important}#qp-fab.fab-tr{border-radius:14px 0 0 14px !important;border-right:0 !important}
+#qp .hd .add{background:#16a34a}
+#qp .sec{padding:12px 6px 4px;color:#fbbf24;font-weight:900;font-size:13px}
+@media (min-width:700px){#qp .ls .it{grid-template-columns:1fr 120px 300px}#qp .ls .tg{grid-column:auto}#qp .ls .tg button{padding:11px 6px}}
 #qp{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
 #qp.on{display:flex}
 #qp .sh{background:#0f172a;color:#e2e8f0;width:min(640px,100%);max-height:86vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
@@ -11244,21 +11251,25 @@ function appRestart(){
 #qp .tg button.on1{background:#4f46e5;color:#fff}#qp .tg button.on2{background:#e11d48;color:#fff}
 </style>
 <button type="button" id="qp-fab" class="no-print" title="تعديل سريع للمواد" onclick="qpOpen()">🥬</button>
-<div id="qp" class="no-print" onclick="if(event.target===this)qpClose()"><div class="sh"><div class="hd"><b>🥬 تعديل سريع للمواد</b><button type="button" onclick="qpClose()">✕</button></div><input class="q" id="qp-q" type="text" placeholder="ابحث عن مادة..." oninput="qpDraw()"><div class="ls" id="qp-ls"></div></div></div>
+<div id="qp" class="no-print" onclick="if(event.target===this)qpClose()"><div class="sh"><div class="hd"><b>🥬 تعديل سريع للمواد</b><button type="button" class="add" onclick="qpAdd()">➕ مادة جديدة</button><button type="button" onclick="qpClose()">✕</button></div><input class="q" id="qp-q" type="text" placeholder="ابحث عن مادة..." oninput="qpDraw()"><div class="ls" id="qp-ls"></div></div></div>
 <script id="qp-js">
 (function(){
   function E(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function can(){ try { if (document.body.classList.contains('dev-limited')) { var A = window.devAllowedFor ? devAllowedFor(ALWA_RAW_LS.get('alwa__dev')) : []; return A.indexOf('manage') >= 0; } return getRole() === 'owner'; } catch (e) { return false; } }
   window.qpOpen = function(){ document.getElementById('qp').classList.add('on'); document.getElementById('qp-q').value = ''; qpDraw(); };
+  window.qpAdd = function(){ qpClose(); window._qpBack = 1; openAddProductModal(); };
+  var _cpm = window.closeProductModal; if (_cpm) window.closeProductModal = function(){ var r = _cpm.apply(this, arguments); if (window._qpBack) { window._qpBack = 0; setTimeout(qpOpen, 50); } return r; };
   window.qpClose = function(){ document.getElementById('qp').classList.remove('on'); };
   window.qpDraw = function(){
     var q = (document.getElementById('qp-q').value || '').trim(), nq = typeof normName === 'function' ? normName(q) : q;
     var l = byCode(products).filter(function(p){ return !p.hide && (!nq || normName(p.name).indexOf(nq) >= 0 || String(p.code || '') === q); });
-    document.getElementById('qp-ls').innerHTML = l.map(function(p){
+    var a = l.filter(function(p){ return p.defaultPrice > 0; }), b = l.filter(function(p){ return !(p.defaultPrice > 0); });
+    var row = function(p){
       return '<div class="it"><div class="nm">' + (typeof picOf === 'function' ? picOf(p, 28) : '') + '<span>' + E(p.name) + (p.locked ? ' 🔒' : '') + '</span></div>'
         + '<input class="pr" type="text" inputmode="decimal" ' + (p.locked ? 'disabled' : '') + ' value="' + (p.defaultPrice > 0 ? p.defaultPrice : '') + '" placeholder="السعر" onchange="setProdPrice(' + p.id + ',this.value)">'
         + '<div class="tg"><button type="button" class="' + (p.perUnit ? 'on1' : '') + '" onclick="toggleProdPerUnit(' + p.id + ');qpDraw()">' + (p.perUnit ? '📦 سعر إجمالي' : '⚖️ بالكيلو') + '</button><button type="button" class="' + (p.noCom ? 'on2' : '') + '" onclick="toggleProdNoCom(' + p.id + ');qpDraw()">' + (p.noCom ? '🚫 بدون عمولة' : '💰 عليها عمولة') + '</button></div></div>';
-    }).join('') || '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:800">ما اكو مادة</div>';
+    };
+    document.getElementById('qp-ls').innerHTML = (a.map(row).join('') + (b.length ? '<div class="sec">⬇️ بدون سعر (' + b.length + ')</div>' + b.map(row).join('') : '')) || '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:800">ما اكو مادة</div>';
   };
   setInterval(function(){ var f = document.getElementById('qp-fab'); if (!f) return; var on = typeof curTab !== 'undefined' && curTab === 'pos' && can(); f.classList.toggle('on', on); }, 700);
 })();
