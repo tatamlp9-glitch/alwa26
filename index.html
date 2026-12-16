@@ -6956,7 +6956,7 @@ function ai2Snd(kind) {
         const long = Date.now() - t0 >= 380; reset();
         if (!long) return;
         fired = true; ai2Snd('start'); // داخل نفس اللمسة حتى الآيفون يسمح بالمايك
-        try { aiOpen(); aiMic(); } catch (x) {}
+        try { if (window.aiSiri) aiSiri(); else { aiOpen(); aiMic(); } } catch (x) {}
     }, true);
     document.addEventListener('pointercancel', reset, true);
     document.addEventListener('click', e => { if (fired && isFab(e)) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -7872,7 +7872,7 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
 (function alwaGemini() {
     const $g = id => document.getElementById(id);
     const LS = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
-    let KEY = LS.get('alwa_gem_key'), MODEL = LS.get('alwa_gem_model'), busy = false, REC = null, HIST = [], HT = 0, viaVoice = false, contStop = false, quiet = 0;
+    let SIRI = false; let KEY = LS.get('alwa_gem_key'), MODEL = LS.get('alwa_gem_model'), busy = false, REC = null, HIST = [], HT = 0, viaVoice = false, contStop = false, quiet = 0;
     const CONT = () => LS.get('alwa_ai_cont') !== '0';
     const cfg = () => firebase.firestore().collection('cfg').doc('ai');
     async function loadKey() {
@@ -8033,6 +8033,7 @@ ${context()}`;
     function status(html) { const b = $g('ai-prev'); if (b) b.innerHTML = html; }
     function fail(e) {
         busy = false; const m = String(e && e.message || e);
+        if (SIRI) { glow('err'); SIRI = false; try { showToast(m === 'quota' ? 'خلصت طلبات الذكاء لليوم' : m === 'badkey' ? 'مفتاح Gemini غلط' : 'ما گدرت أوصل للذكاء (النت؟)', true); } catch (x) {} }
         if (m === 'quota') status('<div class="text-amber-700 font-bold text-sm">خلصت طلبات الذكاء المجانية لليوم. رجعت للمساعد العادي.</div>');
         else if (m === 'badkey') status('<div class="text-red-700 font-bold text-sm">مفتاح Gemini غلط. صلّحه من الإعدادات.</div>');
         else status('<div class="text-red-700 font-bold text-sm">ما گدرت أوصل للذكاء (النت؟). جرّب مرة ثانية.</div>');
@@ -8046,7 +8047,7 @@ ${context()}`;
             const res = await ask(parts); busy = false;
             const t = $g('ai-txt'); if (t) { t.classList.remove('hidden'); t.value = res.heard || heardFallback || ''; }
             if (mic) mic.textContent = '🎤 اضغط وتكلم';
-            contStop = false; run(res);
+            contStop = false; if (SIRI) { glow('ok'); try { $g('modal-ai').classList.add('hidden'); } catch (e) {} } run(res); if (SIRI) { try { $g('modal-ai').classList.add('hidden'); } catch (e) {} if (!(viaVoice && CONT())) SIRI = false; }
             if (viaVoice && CONT() && !contStop) { const wait = res.say ? Math.min(4500, 1200 + String(res.say).length * 55) : 900; setTimeout(() => { if (!busy && !REC && !contStop) voice(true); }, wait); }
         } catch (e) { fail(e); }
     }
@@ -8055,17 +8056,30 @@ ${context()}`;
         if (REC) { REC.stop(); return; }
         if (!auto) { contStop = false; quiet = 0; }
         viaVoice = true;
-        const mic = $g('ai-mic'); $g('modal-ai').classList.remove('hidden');
+        const mic = $g('ai-mic'); if (!SIRI) $g('modal-ai').classList.remove('hidden'); else glow('listen');
         status('<div class="ai3-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>');
         if (mic) mic.innerHTML = '🔴 أسمعك... تكلم (اضغط حتى توقف)';
         const bars = () => document.querySelectorAll('.ai3-wave i');
         let b64 = null;
         try { b64 = await recWav(lv => { bars().forEach((x, i) => { x.style.transform = 'scaleY(' + (0.25 + lv * (0.6 + ((i * 37) % 5) / 6)) + ')'; }); }); }
-        catch (e) { if (mic) mic.textContent = '🎤 اضغط وتكلم'; status('<div class="text-red-700 font-bold text-sm">اسمح للمايك من إعدادات المتصفح وجرّب مرة ثانية.</div>'); return; }
+        catch (e) { if (SIRI) { glow('err'); SIRI = false; try { showToast('اسمح للمايك من إعدادات المتصفح', true); } catch (x) {} } if (mic) mic.textContent = '🎤 اضغط وتكلم'; status('<div class="text-red-700 font-bold text-sm">اسمح للمايك من إعدادات المتصفح وجرّب مرة ثانية.</div>'); return; }
+        if (!b64 && SIRI) { glow(''); SIRI = false; if (!auto) try { showToast('ما سمعت شي', true); } catch (x) {} return; }
         if (!b64) { if (mic) mic.textContent = '🎤 اضغط وتكلم'; status('<div class="text-slate-500 font-bold text-sm">' + (auto ? 'وگفت أسمع. اضغط وتكلم إذا تريد شي.' : 'ما سمعت شي. اضغط وتكلم.') + '</div>'); if (auto) { try { $g('modal-ai').classList.add('hidden'); } catch (e) {} } return; }
         try { ai2Snd('tick'); } catch (e) {}
+        if (SIRI) glow('think');
         handle([{ inlineData: { mimeType: 'audio/wav', data: b64 } }, { text: 'هذا أمري الصوتي. افهمه ونفّذه.' }]);
     }
+    function glow(st){
+        let g = $g('ai-glow'); if (!g) { g = document.createElement('div'); g.id = 'ai-glow'; g.className = 'no-print'; document.body.appendChild(g); }
+        g.className = 'no-print' + (st ? ' on ' + st : ''); clearTimeout(g._t);
+        if (st === 'ok' || st === 'err') g._t = setTimeout(() => { if (!REC && !busy) g.className = 'no-print'; }, 900);
+    }
+    window.aiSiri = function () {
+        if (!KEY || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { try { aiOpen(); aiMic(); } catch (e) {} return; }
+        if (REC) { REC.stop(); return; } if (busy) return;
+        try { $g('modal-ai').classList.add('hidden'); } catch (e) {}
+        SIRI = true; window._siriT = Date.now(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} voice();
+    };
     // ---------- ربط بالمساعد الموجود ----------
     const oldMic = window.aiMic;
     window.aiMic = function () { if (KEY && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) return voice(); return oldMic.apply(this, arguments); };
@@ -11428,5 +11442,24 @@ html.nt body #products-grid>button.in-cart img{top:8px !important;bottom:auto !i
   var st=document.createElement('style'); st.textContent='#cart-wrap,#cart-items,#screen-pos .lg\\:col-span-5{overscroll-behavior-x:none}';
   document.head.appendChild(st);
 })();
+</script>
+<style id="ai-glow-css">
+#ai-glow{position:fixed;inset:0;z-index:100000;pointer-events:none;opacity:0;transition:opacity .25s;border-radius:0}
+#ai-glow.on{opacity:1}
+#ai-glow::before{content:"";position:absolute;inset:0;padding:7px;border-radius:inherit;background:conic-gradient(from var(--ag,0deg),#22d3ee,#7c3aed,#ec4899,#f59e0b,#22c55e,#22d3ee);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(3px);animation:agspin 2.2s linear infinite}
+#ai-glow::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 40px 10px rgba(124,58,237,.55),inset 0 0 90px 20px rgba(34,211,238,.25);animation:agpulse 1.1s ease-in-out infinite alternate}
+#ai-glow.think::before{animation-duration:.8s}
+#ai-glow.think::after{box-shadow:inset 0 0 50px 14px rgba(236,72,153,.5),inset 0 0 100px 24px rgba(124,58,237,.35)}
+#ai-glow.ok::before{background:#22c55e;animation:none}#ai-glow.ok::after{box-shadow:inset 0 0 60px 16px rgba(34,197,94,.6);animation:none}
+#ai-glow.err::before{background:#ef4444;animation:none}#ai-glow.err::after{box-shadow:inset 0 0 60px 16px rgba(239,68,68,.6);animation:none}
+@property --ag{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes agspin{to{--ag:360deg}}
+@keyframes agpulse{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#ai-glow::before,#ai-glow::after{animation:none}}
+#ai-fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+</style>
+<script id="ai-hold-js">
+// إذا الحواف تضوي (يسمع): ضغطة على زر المساعد توقف السماع بدل ما تفتح النافذة
+document.addEventListener('click', function(e){ if (!(e.target.closest && e.target.closest('#ai-fab'))) return; var g = document.getElementById('ai-glow'); if (g && /\bon\b/.test(g.className)) { e.stopPropagation(); e.preventDefault(); if (Date.now() - (window._siriT || 0) > 900 && window.aiSiri) aiSiri(); } }, true);
 </script>
 </body></html>
