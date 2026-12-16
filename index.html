@@ -3836,7 +3836,7 @@ function moveProduct(id, dir) {
     saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {}
 }
 function toggleProdHide(id) {
-    const p = products.find(x => x.id === id); if (!p) return;
+    const p = products.find(x => String(x.id) === String(id)); if (!p) return;
     if (p.hide) delete p.hide; else p.hide = true;
     saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {}
     showToast(p.hide ? 'انخفت «' + p.name + '» من الكاشير' : 'رجعت «' + p.name + '» للكاشير');
@@ -3870,12 +3870,12 @@ function addByCode(force) {
 let spT = null;
 function schedProdPrice(id, v) { clearTimeout(spT); spT = setTimeout(() => { const p = products.find(x => x.id === id); if (!p || p.locked) return; const n = Math.round(parseNum(v)); if (n === Math.round(Number(p.defaultPrice) || 0)) return; p.defaultPrice = n; saveData(); try { renderProductsGrid(); } catch (e) {} }, 500); }
 function setProdPrice(id, v) {
-    const p = products.find(x => x.id === id); if (!p) return;
+    const p = products.find(x => String(x.id) === String(id)); if (!p) return;
     if (p.locked) { showToast('السعر مقفول 🔒', true); renderManageProducts(); return; }
     p.defaultPrice = Math.round(parseNum(v)); saveData(); renderProductsGrid(); showToast('تم تحديث سعر «' + p.name + '»');
 }
-function toggleProdPerUnit(id) { const p = products.find(x => x.id === id); if (!p) return; if (p.perUnit) delete p.perUnit; else p.perUnit = true; saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.perUnit ? 'سعر إجمالي (العدد × السعر): ' + p.name : 'رجع بالكيلو: ' + p.name); }
-function toggleProdNoCom(id) { const p = products.find(x => x.id === id); if (!p) return; if (p.noCom) delete p.noCom; else p.noCom = true; saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.noCom ? 'بدون عمولة: ' + p.name : 'رجعت العمولة: ' + p.name); }
+function toggleProdPerUnit(id) { const p = products.find(x => String(x.id) === String(id)); if (!p) return; if (p.perUnit) delete p.perUnit; else p.perUnit = true; saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.perUnit ? 'سعر إجمالي (العدد × السعر): ' + p.name : 'رجع بالكيلو: ' + p.name); }
+function toggleProdNoCom(id) { const p = products.find(x => String(x.id) === String(id)); if (!p) return; if (p.noCom) delete p.noCom; else p.noCom = true; saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.noCom ? 'بدون عمولة: ' + p.name : 'رجعت العمولة: ' + p.name); }
 function toggleLock(id) {
     const p = products.find(x => x.id === id); if (!p) return;
     p.locked = !p.locked; if (!p.locked) delete p.locked; saveData(); renderManageProducts(); showToast(p.locked ? 'تم قفل سعر «' + p.name + '»' : 'تم فتح القفل');
@@ -7898,7 +7898,8 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
         const open = (carts || []).filter(x => !x.orderId).map(x => (x.customer || 'بدون اسم') + ' (' + ((x.items || []).length) + ' مواد)').join('، ');
         let today = ''; try { const ts = new Date().toLocaleDateString('ar-IQ'); const tv = (invoices || []).filter(v => String(v.date || '').startsWith(ts)); today = tv.length + ' وصلة، مجموعها ' + tv.reduce((a, v) => a + (Number(v.grandTotal) || 0), 0); } catch (e) {}
         let deb = ''; try { deb = JSON.stringify((debts || []).slice(0, 25).map(d => ({ n: d.name || d.customer, a: d.amount || d.total || d.debt }))); } catch (e) {}
-        return 'المواد (رقم|اسم|وحدة|السعر الاعتيادي):\n' + P
+        let NM = ''; try { const m = new Map(); presetList('customer').forEach(n => m.set(normName(n), n)); debtorList().forEach(o => { if (!m.has(normName(o.name))) m.set(normName(o.name), o.name); }); NM = Array.from(m.values()).slice(0, 200).join('، '); } catch (e) {}
+        return 'المواد (رقم|اسم|وحدة|السعر الاعتيادي):\n' + P + '\n\nأسماء المشترين المحفوظة: ' + (NM || 'لا شي')
             + '\n\nالسلة الحالية: المشتري «' + (c.customer || ($g('customer-name') || {}).value || 'بدون') + '»، المواد: ' + items
             + '\nالسلال المفتوحة: ' + (open || 'لا شي') + '\nمبيعات اليوم: ' + (today || 'غير معروف') + '\nالديون: ' + (deb || '[]')
             + '\nالتبويب الحالي: ' + (typeof curTab !== 'undefined' ? curTab : 'pos')
@@ -7910,7 +7911,9 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
 قواعد:
 - الأسعار بالدينار العراقي للكيلو (أو للعدد إذا المادة بالعدد). «بالف» = 1000، «الف وخمسميه» = 1500، «ربع» = 250 إذا سعر أو 0.25 إذا وزن، «كيلو ونص» = 1.5.
 - طابق أسماء المواد مع القائمة حتى لو الكلام مختلف شوي (طماطة/طماطم/بندورة، لالنگي/يوسفي...) ورجّع رقم المادة id بالضبط من القائمة. إذا ما موجودة نهائياً لا تخترع، اذكرها بـ say.
-- إذا ذكر اسم شخص («عند احمد»، «حساب ابو علي»، «لكاوه») فهذا المشتري.
+- إذا ذكر اسم شخص («عند احمد»، «حساب ابو علي»، «لكاوه»، «روح لفلان»، «افتح سلة فلان») فهذا المشتري: إذا يشبه اسم من «أسماء المشترين المحفوظة» رجّع الاسم المحفوظ بنفس كتابته بالضبط.
+- انت تنفذ مثل سيري: أول ما يگول شي تسويه فوراً. لا تسأل «تريد؟» ولا تطلب إذن ولا تأكيد. إذا ما فهمت جزء، نفّذ الباقي وگول بـ say شنو اللي ما فهمته.
+- إذا گال «روح للمواد/الديون/الطلبيات...» استخدم tab. إذا گال «غيّر سعر X بالمواد» أو «خلي X بالعدد/بالكيلو» أو «X بدون عمولة» أو «اخفي/رجّع X» نفّذها على المادة مباشرة.
 - «الواصل/دفع/استلمت N» = paid. «الباقي دين/الدين N» = debt.
 - نفّذ كل اللي يطلبه مباشرة وبدون ما ترجع تسأله. إذا الكلام بيه أكثر من أمر، رجّع كل الأوامر بالترتيب.
 - تذكر الكلام اللي قبل: «زيد عليه»، «هم هذا»، «نفس السعر»، «شيله» تعني آخر مادة أو آخر مشتري حچينا عليه.
@@ -7929,8 +7932,10 @@ html.dark #ch-ttlm,html.dark #ch-rec{background:#141f2c}html.dark #ch-ttlm butto
  {"t":"tab","tab":"pos|orders|archive|debts|calc|farmers|profit|stock|trash|manage|settings"},
  {"t":"set","id":123,"kg":0,"count":0,"price":0},
  {"t":"setprice","id":123,"price":0},
+ {"t":"unit","id":123,"perUnit":true},{"t":"nocom","id":123,"on":true},{"t":"hide","id":123,"on":true},
  {"t":"slip"},{"t":"rprint"},{"t":"stop"}
 ]}
+unit = perUnit:true تخلي المادة بالعدد (سعر إجمالي)، false ترجعها بالكيلو. nocom on:true = بدون عمولة. hide on:true = اخفيها من الكاشير، false = رجّعها.
 set = تعديل مادة موجودة بالسلة (القيمة 0 = لا تغيرها). setprice = تغيير السعر الاعتيادي للمادة بقسم المواد. slip = وصلة أسعار اليوم. rprint = اطبع الوصلة على طابعة اللابتوب.
 kg و count و price حطها 0 إذا ما ذكرها (السعر 0 = السعر الاعتيادي).
 
@@ -7939,7 +7944,7 @@ ${context()}`;
         if (!(await loadKey())) throw new Error('nokey');
         const m = await pickModel();
         const gen = { responseMimeType: 'application/json', temperature: 0.2 };
-        if (/2\.5/.test(m)) gen.thinkingConfig = { thinkingBudget: /lite/.test(m) ? 512 : 1024 };
+        if (/2\.5/.test(m)) gen.thinkingConfig = { thinkingBudget: /lite/.test(m) ? 1024 : 2048 };
         if (Date.now() - HT > 10 * 60e3) HIST = [];
         const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYS() }] }, contents: HIST.concat([{ role: 'user', parts }]), generationConfig: gen }) });
         if (r.status === 429) throw new Error('quota');
@@ -7955,10 +7960,13 @@ ${context()}`;
     // ---------- تسجيل الصوت (WAV) مع إيقاف تلقائي عند السكوت ----------
     function recWav(onLevel) {
         const AC = new (window.AudioContext || window.webkitAudioContext)(); try { AC.resume(); } catch (e) {}
-        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(stream => new Promise(res => {
+        const live = window._aiStream && window._aiStream.getAudioTracks().some(t => t.readyState === 'live');
+        const getS = live ? Promise.resolve(window._aiStream) : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(st => (window._aiStream = st));
+        clearTimeout(window._aiStreamT);
+        return getS.then(stream => new Promise(res => {
             const src = AC.createMediaStreamSource(stream), proc = AC.createScriptProcessor(4096, 1, 1), chunks = [];
             let spoke = false, last = Date.now(), t0 = Date.now(), floor = 0, nf = 0, done = false;
-            const stop = (cancel) => { if (done) return; done = true; try { proc.disconnect(); src.disconnect(); } catch (e) {} stream.getTracks().forEach(t => t.stop()); const rate = AC.sampleRate; try { AC.close(); } catch (e) {} REC = null; res(!cancel && spoke ? wav(chunks, rate) : null); };
+            const stop = (cancel) => { if (done) return; done = true; try { proc.disconnect(); src.disconnect(); } catch (e) {} clearTimeout(window._aiStreamT); window._aiStreamT = setTimeout(() => { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} window._aiStream = null; }, 5 * 60e3); const rate = AC.sampleRate; try { AC.close(); } catch (e) {} REC = null; res(!cancel && spoke ? wav(chunks, rate) : null); };
             REC = { stop };
             proc.onaudioprocess = e => {
                 const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
@@ -8014,6 +8022,7 @@ ${context()}`;
                 else if (t === 'tab' && TABS.includes(a.tab)) setTimeout(() => switchTab(a.tab), has ? 500 : 0);
                 else if (t === 'set') { const p = findP(a); const it = p && cart.find(x => x.id === p.id); if (it) { if (Number(a.kg)) it.weight = Number(a.kg); if (Number(a.count)) it.bags = Number(a.count); if (Number(a.price)) it.pricePerKg = Number(a.price); it.total = Math.round((it.perUnit ? (Number(it.bags) || 0) : (Number(it.weight) || 0)) * (Number(it.pricePerKg) || 0)); renderCart(); persistCarts(); } }
                 else if (t === 'setprice') { const p = findP(a); if (p && Number(a.price) > 0) { p.defaultPrice = Number(a.price); p.upd = Date.now(); saveData(); try { renderProductsGrid(); } catch (e) {} try { renderCart(); } catch (e) {} } }
+                else if (t === 'unit' || t === 'nocom' || t === 'hide') { const p = findP(a); if (p) { const want = t === 'unit' ? a.perUnit !== false : a.on !== false, cur = t === 'unit' ? !!p.perUnit : t === 'nocom' ? !!p.noCom : !!p.hide; if (want !== cur) { if (t === 'unit') toggleProdPerUnit(p.id); else if (t === 'nocom') toggleProdNoCom(p.id); else toggleProdHide(p.id); } } }
                 else if (t === 'slip') { if (window.priceSlip) setTimeout(() => window.priceSlip(), 300); }
                 else if (t === 'rprint') { if (window.remotePrint && typeof lastReceipt !== 'undefined' && lastReceipt) window.remotePrint(lastReceipt); }
                 else if (t === 'stop') contStop = true;
@@ -8200,14 +8209,16 @@ ${context()}`;
       var m = list[i];
       var gen = { temperature: 0.1, responseMimeType: 'application/json' };
       if (schema) gen.responseSchema = schema;
-      if (/2\.5-flash/.test(m)) gen.thinkingConfig = { thinkingBudget: 512 };
+      if (/2\.5-flash/.test(m)) gen.thinkingConfig = { thinkingBudget: 2048 };
+      gen.maxOutputTokens = 16384;
       var r;
       try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: gen }) }); }
       catch (e) { last = new Error('net'); continue; }
       if (r.ok) {
         var j = await r.json(); LS.set('alwa_pscan_model', m);
         var t = (((j.candidates || [])[0] || {}).content || {}).parts; t = (t || []).map(function(p){ return p.text || ''; }).join('');
-        return JSON.parse(t);
+        try { return JSON.parse(t); } catch (pe) { try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (pe2) { try { var a0 = t.indexOf('['), a1 = t.lastIndexOf('}'); if (a0 > -1 && a1 > a0) return JSON.parse('{"items":' + t.slice(a0, a1 + 1) + ']}'); } catch (pe3) {} } }
+        last = new Error('parse'); continue;
       }
       var txt = ''; try { txt = await r.text(); } catch (e) {}
       if (/API key not valid|API_KEY_INVALID|PERMISSION_DENIED/i.test(txt)) throw new Error('badkey');
@@ -8235,16 +8246,17 @@ ${context()}`;
 
   var ST = { rows: [], img: '' };
   var SCHEMA = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
-    written: { type: 'STRING' }, price: { type: 'NUMBER' }, id: { type: 'STRING' }, sure: { type: 'BOOLEAN' } }, required: ['written', 'price', 'id', 'sure'] } } }, required: ['items'] };
+    written: { type: 'STRING' }, price: { type: 'NUMBER' }, id: { type: 'STRING' }, sure: { type: 'BOOLEAN' } }, required: ['written'] } } }, required: ['items'] };
 
   function prompt(){
     var list = products.map(function(p){ return p.id + '|' + p.name; }).join('\n');
     return 'هذه صورة قائمة أسعار مكتوبة بخط اليد لعلوة خضار وفواكه في دهوك/العراق. الكتابة عربية وقد تكون فيها كلمات كردية (بادينانية) أو لهجة عراقية.\n'
-      + 'كل سطر: اسم مادة، ثم خط، ثم السعر بالدينار للكيلو.\n'
+      + 'كل سطر فيه اسم مادة وسعرها (ممكن يكون بينهم خط أو نقاط أو فراغ، وممكن السعر يمين أو يسار الاسم). اقرأ كل السطور اللي تكدر تقراها حتى لو بعضها مو واضح.\n'
       + 'قواعد الأسعار: الأرقام عربية هندية (٠١٢٣٤٥٦٧٨٩). «٧..» أو «٧٠٠» = 700. «١٤٠٠» = 1400. «هزار» تعني ألف: «٢,٥ هزار» = 2500، «١٤ هزار» = 14000. أعد السعر رقماً عادياً بالدينار.\n'
       + 'هذه قائمة المواد الموجودة في البرنامج (رقم|اسم):\n' + list + '\n'
       + 'لكل سطر في الصورة: written = الاسم كما هو مكتوب، price = السعر، id = رقم المادة المطابقة من القائمة أعلاه (طابق بالمعنى وليس الحروف فقط: مثلاً «تفاح زرد» = تفاح أصفر، «تفاح سور» = تفاح أحمر، «فلفل» = فلفل بطبط إذا ما في فلفل ثاني، «شوندر غزل» مادة مختلفة عن «شوندر»). إذا ما في مادة مطابقة ضع id = "". sure = false إذا الخط مو واضح أو المطابقة مو أكيدة.\n'
-      + 'لا تخترع سطور غير موجودة. أعد JSON فقط.';
+      + 'إذا السطر ما تكدر تقرا اسمه أو سعره زين: رجّعه بس خلي sure = false وحط اللي تظنه. إذا السعر ما مقروء نهائياً حط price = 0.\n'
+      + 'لا تخترع سطور غير موجودة. لا توقف إذا سطر واحد صعب، كمّل الباقي. أعد JSON فقط.';
   }
 
   function css(){
@@ -8352,15 +8364,16 @@ ${context()}`;
       var out = await gem(key, [{ text: prompt() }, { inlineData: { mimeType: 'image/jpeg', data: sh.b64 } }], SCHEMA);
       if (!$i('ps-modal')) return;
       var items = (out && out.items) || [];
-      ST.rows = items.filter(function(x){ return x && (x.written || x.id) && Number(x.price) > 0; }).map(function(x){
-        var p = products.find(function(q){ return String(q.id) === String(x.id); });
-        if (!p) { var n = nn(x.written); p = products.find(function(q){ return nn(q.name) === n; }) || null; }
-        return { written: String(x.written || ''), price: Math.round(Number(x.price)), pid: p ? String(p.id) : '', sure: !!x.sure && !!p, on: !!p };
+      ST.rows = items.filter(function(x){ return x && (x.written || x.id); }).map(function(x){
+        var p = products.find(function(q){ return x.id && String(q.id) === String(x.id); }) || null, byName = fuzzy(x.written);
+        if (!p) p = byName;
+        var pr = Math.round(Number(String(x.price).replace(/[^\d.]/g, '')) || 0);
+        return { written: String(x.written || ''), price: pr, pid: p ? String(p.id) : '', sure: x.sure !== false && !!p && pr > 0, on: false, done: false };
       });
-      review();
+      autoApply(); result();
     } catch (e) {
       if (!$i('ps-modal')) return;
-      var msg = { badkey: 'مفتاح الذكاء ما يشتغل. احذفه من الإعدادات وحط واحد جديد.', quota: 'خلص الحد المجاني لهسه. جرّب بعد شوية.', net: 'ماكو إنترنت. تأكد من الاتصال وجرّب مرة ثانية.' }[e && e.message] || 'ما كدرت أقرأ الصورة. صوّرها أقرب وبضوء أوضح وجرّب مرة ثانية.';
+      var msg = { badkey: 'مفتاح الذكاء ما يشتغل. احذفه من الإعدادات وحط واحد جديد.', quota: 'خلص الحد المجاني لهسه. جرّب بعد شوية.', net: 'ماكو إنترنت. تأكد من الاتصال وجرّب مرة ثانية.', parse: 'الذكاء رجّع جواب ناقص. جرّب مرة ثانية، أو صوّر نص القائمة بكل صورة.' }[e && e.message] || 'ما كدرت أقرأ الصورة. صوّرها أقرب وبضوء أوضح وجرّب مرة ثانية.';
       body('<img class="ps-thumb" alt="" src="' + sh.url + '"><p class="ps-msg">' + E(msg) + '</p>');
       foot('<button type="button" class="ps-go" id="ps-again">صورة ثانية</button><button type="button" class="ps-no" id="ps-cc2">إغلاق</button>');
       $i('ps-cc2').onclick = close; $i('ps-again').onclick = function(){ close(); pick(); };
@@ -8368,6 +8381,58 @@ ${context()}`;
     }
   }
 
+  function fuzzy(w){
+    var n = nn(w); if (!n) return null;
+    var ex = products.filter(function(q){ return nn(q.name) === n; }); if (ex.length === 1) return ex[0];
+    var c = products.filter(function(q){ var m = nn(q.name); return m && (m.indexOf(n) === 0 || n.indexOf(m) === 0) && Math.abs(m.length - n.length) <= 3; });
+    if (c.length === 1) return c[0];
+    if (n.length >= 3 && typeof ai2Lev === 'function') { var best = null, bd = 9, tie = false; products.forEach(function(q){ var d = ai2Lev(nn(q.name), n); if (d < bd) { bd = d; best = q; tie = false; } else if (d === bd) tie = true; }); if (best && !tie && bd <= (n.length >= 6 ? 2 : 1)) return best; }
+    return null;
+  }
+  var UNDO = [];
+  function autoApply(){
+    UNDO = []; var now = Date.now();
+    ST.rows.forEach(function(r){
+      if (!r.sure) return; var p = products.find(function(q){ return String(q.id) === r.pid; }); if (!p) return;
+      if (p.locked) { r.lock = true; return; }
+      var o = Math.round(Number(p.defaultPrice) || 0); r.old = o;
+      if (o !== r.price) { UNDO.push({ p: p, o: p.defaultPrice }); p.defaultPrice = r.price; p.upd = now; }
+      r.done = true;
+    });
+    if (UNDO.length) { try { saveData(); } catch (e) {} try { renderProductsGrid(); } catch (e) {} try { renderManageProducts(); } catch (e) {} }
+  }
+  function result(){
+    var t = $i('ps-t'); if (t) t.textContent = 'تحديث الأسعار من الصورة';
+    var ok = ST.rows.filter(function(r){ return r.done; }), ch = ok.filter(function(r){ return r.old !== r.price; }).length, bad = ST.rows.filter(function(r){ return !r.done; });
+    var h = (ST.img ? '<img class="ps-thumb" alt="" src="' + ST.img + '">' : '')
+      + '<div class="ps-sum">✓ تغيّر ' + ch + ' سعر' + (ok.length - ch ? ' · ' + (ok.length - ch) + ' نفسه' : '') + (bad.length ? ' · <span style="color:#dc2626">' + bad.length + ' ما فهمتها (بالأحمر، ما تغيّرت)</span>' : '') + '</div>';
+    if (!ST.rows.length) h += '<p class="ps-msg">ما لگيت أسعار بالصورة. صوّرها أقرب وبضوء أوضح.</p>';
+    h += bad.map(function(r){ var i = ST.rows.indexOf(r);
+      return '<div class="ps-row" style="border-color:#dc2626;background:rgba(220,38,38,.08)" data-i="' + i + '"><span style="font-size:20px">❌</span>'
+        + '<div style="min-width:0"><div class="ps-w" style="opacity:1;color:#dc2626;font-size:13px">مكتوب: «' + E(r.written) + '»' + (r.lock ? ' — 🔒 السعر مقفول' : r.pid ? ' — مو متأكد' : ' — ما عرفتها') + '</div><select class="ps-sel" data-k="pid" aria-label="المادة">' + opts(r.pid).replace('<option value="__new">➕ أضفها مادة جديدة</option>', '') + '</select></div>'
+        + '<div class="ps-pr"><input class="ps-new" data-k="price" inputmode="numeric" aria-label="السعر" value="' + (r.price || '') + '"><button type="button" data-k="save" style="margin-top:4px;background:#16a34a;color:#fff;border-radius:10px;padding:5px 10px;font-weight:900;font-size:12px">حفظ</button></div></div>';
+    }).join('');
+    h += ok.map(function(r){ var p = products.find(function(q){ return String(q.id) === r.pid; }) || {};
+      return '<div class="ps-row" style="grid-template-columns:auto 1fr auto;border-color:#16a34a;background:rgba(22,163,74,.08)"><span style="font-size:18px">✅</span><div style="min-width:0;font-weight:900">' + E(p.name || r.written) + (nn(p.name) !== nn(r.written) ? '<div class="ps-w">مكتوب: «' + E(r.written) + '»</div>' : '') + '</div>'
+        + '<div class="ps-pr">' + (r.old !== r.price ? '<span class="ps-old">' + money(r.old) + '</span>' : '') + '<b style="font-size:16px">' + money(r.price) + '</b></div></div>';
+    }).join('');
+    body(h);
+    foot('<button type="button" class="ps-go" id="ps-ok">تم</button>' + (UNDO.length ? '<button type="button" class="ps-no" id="ps-undo">↩️ تراجع</button>' : ''));
+    $i('ps-ok').onclick = function(){ close(); try { showToast('تم تحديث ' + ch + ' سعر ✓'); } catch (e) {} };
+    if ($i('ps-undo')) $i('ps-undo').onclick = function(){ UNDO.forEach(function(u){ u.p.defaultPrice = u.o; u.p.upd = Date.now(); }); UNDO = []; try { saveData(); renderProductsGrid(); renderManageProducts(); } catch (e) {} close(); try { showToast('رجعت الأسعار مثل قبل'); } catch (e) {} };
+    $i('ps-body').querySelectorAll('.ps-row[data-i]').forEach(function(row){
+      var i = +row.dataset.i, r = ST.rows[i];
+      row.querySelector('[data-k=pid]').onchange = function(){ r.pid = this.value; };
+      row.querySelector('[data-k=price]').oninput = function(){ r.price = Math.round(parseFloat(String(this.value).replace(/[٠-٩]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^\d.]/g, '')) || 0); };
+      row.querySelector('[data-k=save]').onclick = function(){
+        var p = products.find(function(q){ return String(q.id) === r.pid; });
+        if (!p) { try { showToast('اختار المادة أول', true); } catch (e) {} return; } if (!(r.price > 0)) { try { showToast('اكتب السعر', true); } catch (e) {} return; }
+        if (p.locked) { try { showToast('السعر مقفول 🔒', true); } catch (e) {} return; }
+        r.old = Math.round(Number(p.defaultPrice) || 0); UNDO.push({ p: p, o: p.defaultPrice }); p.defaultPrice = r.price; p.upd = Date.now(); r.done = true; r.sure = true;
+        try { saveData(); renderProductsGrid(); renderManageProducts(); } catch (e) {} result();
+      };
+    });
+  }
   function opts(sel){
     var a = products.slice().sort(function(x, y){ return String(x.name).localeCompare(String(y.name), 'ar'); });
     return '<option value="">— ما مطابق (اختر مادة) —</option>' + a.map(function(p){ return '<option value="' + E(p.id) + '"' + (String(p.id) === sel ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '<option value="__new">➕ أضفها مادة جديدة</option>';
@@ -11292,15 +11357,29 @@ function appRestart(){
   window.qpClose = function(){ document.getElementById('qp').classList.remove('on'); };
   var TAB = 'p';
   window.qpTab = function(t){ TAB = t; qpDraw(); };
-  window.qpHide = function(id){ toggleProdHide(id); qpDraw(); };
+  var QP = [], QF = [], QT = {};
+  function P(i){ return QP[i]; }
+  window.qpHide = function(i){ var p = P(i); if (p) { toggleProdHide(p.id); qpDraw(); } };
+  window.qpUnit = function(i){ var p = P(i); if (p) { toggleProdPerUnit(p.id); qpDraw(); } };
+  window.qpCom = function(i){ var p = P(i); if (p) { toggleProdNoCom(p.id); qpDraw(); } };
+  window.qpPrice = function(i, el, now){
+    var p = P(i); if (!p) return; clearTimeout(QT['p' + i]);
+    var go = function(){ var v = Math.round(parseNum(el.value)); if (!(v >= 0) || v === Math.round(Number(p.defaultPrice) || 0)) return; if (p.locked) { showToast('السعر مقفول 🔒', true); return; } p.defaultPrice = v; p.upd = Date.now(); saveData(); try { renderProductsGrid(); } catch (e) {} el.style.borderColor = '#22c55e'; showToast('✓ ' + p.name + ': ' + fmt(v)); };
+    if (now) go(); else { el.style.borderColor = '#f59e0b'; QT['p' + i] = setTimeout(go, 900); }
+  };
+  window.qpFPrice = function(i, el, now){
+    var x = QF[i]; if (!x) return; clearTimeout(QT['f' + i]);
+    var go = function(){ var v = Math.round(parseNum(el.value)); if (!(v >= 0) || v === Math.round(Number(x.pr.price) || 0)) return; editFProd(x.f.id, x.i, 'price', String(v)); el.style.borderColor = '#22c55e'; showToast('✓ ' + x.pr.name + ': ' + fmt(v)); };
+    if (now) go(); else { el.style.borderColor = '#f59e0b'; QT['f' + i] = setTimeout(go, 900); }
+  };
   function farmersHtml(nq, q){
     var out = '';
     (farmers || []).forEach(function(f){
       var ps = (f.prods || []).map(function(pr, i){ return { pr: pr, i: i }; }).filter(function(x){ return !nq || normName(x.pr.name + ' ' + f.name).indexOf(nq) >= 0; });
       if (!ps.length) return;
-      out += '<div class="fh">👨‍🌾 ' + E(f.name) + '</div>' + ps.map(function(x){
+      out += '<div class="fh">👨‍🌾 ' + E(f.name) + '</div>' + ps.map(function(x){ var k = QF.length; QF.push({ f: f, i: x.i, pr: x.pr });
         return '<div class="it fi"><div class="nm"><span style="font-size:22px">' + E(x.pr.icon || '🥬') + '</span><span>' + E(x.pr.name) + '</span></div>'
-          + '<input class="pr" type="text" inputmode="decimal" value="' + (x.pr.price > 0 ? x.pr.price : '') + '" placeholder="السعر" onchange="editFProd(\'' + f.id + '\',' + x.i + ',\'price\',this.value);showToast(\'تم تحديث السعر\')"></div>';
+          + '<input class="pr" type="text" inputmode="decimal" value="' + (x.pr.price > 0 ? x.pr.price : '') + '" placeholder="السعر" oninput="qpFPrice(' + k + ',this)" onchange="qpFPrice(' + k + ',this,1)"></div>';
       }).join('');
     });
     return out || '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:800">ما اكو مواد فلاحين</div>';
@@ -11309,13 +11388,14 @@ function appRestart(){
     var q = (document.getElementById('qp-q').value || '').trim(), nq = typeof normName === 'function' ? normName(q) : q;
     var nh = products.filter(function(p){ return p.hide; }).length, nf = 0; (farmers || []).forEach(function(f){ nf += (f.prods || []).length; });
     document.getElementById('qp-tabs').innerHTML = '<button type="button" class="' + (TAB === 'p' ? 'on' : '') + '" onclick="qpTab(\'p\')">🥬 المواد</button><button type="button" class="' + (TAB === 'f' ? 'on' : '') + '" onclick="qpTab(\'f\')">👨‍🌾 الفلاحين (' + nf + ')</button><button type="button" class="' + (TAB === 'h' ? 'on' : '') + '" onclick="qpTab(\'h\')">🚫 المخفية (' + nh + ')</button>';
+    QP = []; QF = [];
     if (TAB === 'f') { document.getElementById('qp-ls').innerHTML = farmersHtml(nq, q); return; }
     var l = byCode(products).filter(function(p){ return (TAB === 'h' ? !!p.hide : !p.hide) && (!nq || normName(p.name).indexOf(nq) >= 0 || String(p.code || '') === q); });
     var a = l.filter(function(p){ return p.defaultPrice > 0; }), b = l.filter(function(p){ return !(p.defaultPrice > 0); });
-    var row = function(p){
+    var row = function(p){ var k = QP.length; QP.push(p);
       return '<div class="it"><div class="nm">' + (typeof picOf === 'function' ? picOf(p, 28) : '') + '<span>' + E(p.name) + (p.locked ? ' 🔒' : '') + '</span></div>'
-        + '<input class="pr" type="text" inputmode="decimal" ' + (p.locked ? 'disabled' : '') + ' value="' + (p.defaultPrice > 0 ? p.defaultPrice : '') + '" placeholder="السعر" onchange="setProdPrice(' + p.id + ',this.value)">'
-        + '<div class="tg"><button type="button" class="' + (p.perUnit ? 'on1' : '') + '" onclick="toggleProdPerUnit(' + p.id + ');qpDraw()">' + (p.perUnit ? '📦 سعر إجمالي' : '⚖️ بالكيلو') + '</button><button type="button" class="' + (p.noCom ? 'on2' : '') + '" onclick="toggleProdNoCom(' + p.id + ');qpDraw()">' + (p.noCom ? '🚫 بدون عمولة' : '💰 عليها عمولة') + '</button><button type="button" class="' + (p.hide ? 'sh1' : 'hd1') + '" onclick="qpHide(' + p.id + ')">' + (p.hide ? '👁 رجّعها للكاشير' : '🙈 إخفاء') + '</button></div></div>';
+        + '<input class="pr" type="text" inputmode="decimal" ' + (p.locked ? 'disabled' : '') + ' value="' + (p.defaultPrice > 0 ? p.defaultPrice : '') + '" placeholder="السعر" oninput="qpPrice(' + k + ',this)" onchange="qpPrice(' + k + ',this,1)">'
+        + '<div class="tg"><button type="button" class="' + (p.perUnit ? 'on1' : '') + '" onclick="qpUnit(' + k + ')">' + (p.perUnit ? '📦 سعر إجمالي' : '⚖️ بالكيلو') + '</button><button type="button" class="' + (p.noCom ? 'on2' : '') + '" onclick="qpCom(' + k + ')">' + (p.noCom ? '🚫 بدون عمولة' : '💰 عليها عمولة') + '</button><button type="button" class="' + (p.hide ? 'sh1' : 'hd1') + '" onclick="qpHide(' + k + ')">' + (p.hide ? '👁 رجّعها للكاشير' : '🙈 إخفاء') + '</button></div></div>';
     };
     document.getElementById('qp-ls').innerHTML = (a.map(row).join('') + (b.length ? '<div class="sec">⬇️ بدون سعر (' + b.length + ')</div>' + b.map(row).join('') : '')) || '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:800">ما اكو مادة</div>';
   };
