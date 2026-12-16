@@ -7966,7 +7966,7 @@ ${context()}`;
         return getS.then(stream => new Promise(res => {
             const src = AC.createMediaStreamSource(stream), proc = AC.createScriptProcessor(4096, 1, 1), chunks = [];
             let spoke = false, last = Date.now(), t0 = Date.now(), floor = 0, nf = 0, done = false;
-            const stop = (cancel) => { if (done) return; done = true; try { proc.disconnect(); src.disconnect(); } catch (e) {} clearTimeout(window._aiStreamT); window._aiStreamT = setTimeout(() => { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} window._aiStream = null; }, 5 * 60e3); const rate = AC.sampleRate; try { AC.close(); } catch (e) {} REC = null; res(!cancel && spoke ? wav(chunks, rate) : null); };
+            const stop = (cancel) => { if (done) return; done = true; try { proc.disconnect(); src.disconnect(); } catch (e) {} clearTimeout(window._aiStreamT); window._aiStreamT = setTimeout(() => { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} window._aiStream = null; }, 30 * 60e3); const rate = AC.sampleRate; try { AC.close(); } catch (e) {} REC = null; res(!cancel && spoke ? wav(chunks, rate) : null); };
             REC = { stop };
             proc.onaudioprocess = e => {
                 const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
