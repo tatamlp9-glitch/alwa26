@@ -10828,6 +10828,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
     if(v==='SHIFT'){ shift=!shift; draw(); return; }
     var t=target(); if(!t){ try{showToast('اختار الخانة اللي تريد تكتب بيها أول',true);}catch(x){} return; }
     if(t.app){ window.pressNumpad(v); return; }
+    if(t.el && t.el.id==='customer-name' && carts && carts[activeCart] && carts[activeCart].nameLock){ try{showToast('🔒 الاسم مقفول — اضغط زر القفل حتى تغيره',true);}catch(x){} return; }
     gen(t.el,v);
   };
   function k(v,t,c,st){ return '<button type="button" class="'+(c||'')+'"'+(st?' style="'+st+'"':'')+' onclick="fkPress(\''+v.replace(/'/g,"\\'")+'\')">'+t+'</button>'; }
@@ -11461,5 +11462,14 @@ html.nt body #products-grid>button.in-cart img{top:8px !important;bottom:auto !i
 <script id="ai-hold-js">
 // إذا الحواف تضوي (يسمع): ضغطة على زر المساعد توقف السماع بدل ما تفتح النافذة
 document.addEventListener('click', function(e){ if (!(e.target.closest && e.target.closest('#ai-fab'))) return; var g = document.getElementById('ai-glow'); if (g && /\bon\b/.test(g.className)) { e.stopPropagation(); e.preventDefault(); if (Date.now() - (window._siriT || 0) > 900 && window.aiSiri) aiSiri(); } }, true);
+</script>
+<script id="namelock-guard">
+// حماية أخيرة: الاسم المقفول (الأحمر) ما ينمسح ولا يتغير بأي طريقة
+(function(){
+  function want(){ try { var f = document.getElementById('customer-name'); (carts || []).forEach(function(c){ if (!c.nameLock && c.lockName != null) delete c.lockName; }); var c = carts[activeCart]; if (!c || !c.nameLock) return null; if (c.lockName == null) c.lockName = c.customer || (f && f.value) || ''; return c.lockName || null; } catch (e) { return null; } }
+  function fix(f){ var w = want(); if (w != null && f.value !== w) { f.value = w; try { carts[activeCart].customer = w; } catch (e) {} return true; } return false; }
+  document.addEventListener('input', function(e){ if (e.target && e.target.id === 'customer-name') fix(e.target); }, true);
+  setInterval(function(){ var f = document.getElementById('customer-name'); if (f && fix(f)) { try { f.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} } }, 250);
+})();
 </script>
 </body></html>
