@@ -4968,10 +4968,12 @@ function refreshAfterSync(col, added) {
         const ch = window._cartsCh || new Set(); window._cartsCh = new Set();
         const cur = carts[activeCart];
         if (!cur || !ch.has(String(cur.id))) { renderCartTabs(); return; }
-        const ae = document.activeElement, typing = ae && (['customer-name', 'inv-note', 'inv-debt', 'inv-paid'].includes(ae.id) || (ae.closest && ae.closest('#cart-wrap,#cart-items')));
-        const busy = typing || Date.now() - (window._posUI || 0) < 2500;
+        // مشغول = أحد لمس/كتب بالكاشير هنا بآخر ثانيتين ونص. بعد 6 ثواني انتظار يتحدث على كل حال
+        const now = Date.now(); if (!window._cartsWait) window._cartsWait = now;
+        const busy = now - (window._posUI || 0) < 2500 && now - window._cartsWait < 6000;
+        if (!busy) window._cartsWait = 0;
         cart = cur.items;
-        if (busy) { renderCartTabs(); clearTimeout(window._cartsPendT); window._cartsPendT = setTimeout(() => { window._cartsCh = new Set([String((carts[activeCart] || {}).id)]); refreshAfterSync('carts'); }, 2700); return; }
+        if (busy) { renderCartTabs(); clearTimeout(window._cartsPendT); window._cartsPendT = setTimeout(() => { window._cartsCh = new Set([String((carts[activeCart] || {}).id)]); refreshAfterSync('carts'); }, 1500); return; }
         cart = cur.items; loadActiveCart(); renderCartTabs();
     } else if (col === 'debts') { updateDebtsBadge(); if (owner && vis('screen-debts')) renderDebts(); }
     else if (col === 'invoices') { updateArchiveCounter(); if (owner && vis('screen-archive')) renderArchive(); }
