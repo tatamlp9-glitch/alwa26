@@ -3239,6 +3239,7 @@ function switchCart(i) { persistCarts(); activeCart = i; loadActiveCart(); }
 function addCart() { persistCarts(); carts.push({ id: cid(), items: [], customer: '', orderId: null }); activeCart = carts.length - 1; loadActiveCart(); }
 function removeCartAt(i) {
     persistCarts();
+    try { if (carts[i] && carts[i].id) (window._cartWhy = window._cartWhy || {})[String(carts[i].id)] = 'rm'; } catch (e) {}
     const wasOrder = !!(carts[i] && carts[i].orderId);
     carts.splice(i, 1);
     if (!carts.some(c => !c.orderId)) carts.push({ id: cid(), items: [], customer: '', orderId: null });
@@ -3266,7 +3267,8 @@ function cartToOrder() {
     saveOrders(); removeCartAt(activeCart); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
 }
 function closeCart(i) {
-    if (carts[i].items.length) confirmBox('هذه السلة فيها مواد. سيتم نقلها إلى المحذوفات ويمكنك استرجاعها. متابعة؟', () => { trashCart(carts[i]); removeCartAt(i); });
+    const cidv = carts[i] && carts[i].id;
+    if (carts[i].items.length) confirmBox('هذه السلة فيها مواد. سيتم نقلها إلى المحذوفات ويمكنك استرجاعها. متابعة؟', () => { const j = carts.findIndex(c => c.id === cidv); if (j < 0) return; trashCart(carts[j]); removeCartAt(j); });
     else removeCartAt(i);
 }
 
@@ -4189,6 +4191,8 @@ function applyRetention(days) {
 function purgeOld() {
     const days = Number(settings.retentionDays) || 0; if (!days) return;
     const cut = Date.now() - days * 864e5, bi = invoices.length, bo = orders.length;
+    // يمسح من هذا الجهاز بس (حتى يوفر مكان) — ما يمسحها من باقي الأجهزة ولا من السحابة
+    try { const si = (syncMeta.sig || {}).invoices || {}, so = (syncMeta.sig || {}).orders || {}; invoices.forEach(i => { if (i.ts && i.ts < cut) delete si[skey('invoices', i)]; }); orders.forEach(o => { if (o.created && o.created < cut) delete so[skey('orders', o)]; }); } catch (e) {}
     invoices = invoices.filter(i => !i.ts || i.ts >= cut);
     orders = orders.filter(o => !o.created || o.created >= cut);
     const bt = trash.length; trash = trash.filter(t => t.deletedAt >= cut);
@@ -4944,7 +4948,7 @@ async function pushCol(col) {
         const k = skey(col, it), u = it.upd || 0;
         if (u > (m[k] === undefined ? -1 : m[k])) { const o = JSON.parse(JSON.stringify(it)); delete o.wHide; o.upd = u; await syncDb.collection(col).doc(k).set(o); m[k] = u; n++; }
     }
-    for (const k in tb) if (m[k] !== -2) { await syncDb.collection(col).doc(k).set({ id: k, deleted: true, upd: tb[k] }); m[k] = -2; n++; }
+    for (const k in tb) if (m[k] !== -2) { const why = col === 'carts' ? ((window._cartWhy || {})[k] || 'empty') : ''; await syncDb.collection(col).doc(k).set(why ? { id: k, deleted: true, upd: tb[k], why } : { id: k, deleted: true, upd: tb[k] }); m[k] = -2; n++; }
     if (n) saveSyncMeta();
     if (col === 'invoices' || col === 'orders' || col === 'fdeals') await pushMeta();
     return n;
@@ -4973,7 +4977,7 @@ function refreshAfterSync(col, added) {
         const busy = now - (window._posUI || 0) < 2500 && now - window._cartsWait < 6000;
         if (!busy) window._cartsWait = 0;
         cart = cur.items;
-        if (busy) { renderCartTabs(); clearTimeout(window._cartsPendT); window._cartsPendT = setTimeout(() => { window._cartsCh = new Set([String((carts[activeCart] || {}).id)]); refreshAfterSync('carts'); }, 1500); return; }
+        if (busy) { try { [['customer-name', cur.customer], ['inv-note', cur.note]].forEach(([id, v]) => { const e = $(id); v = v || ''; if (e && document.activeElement !== e && e.value !== v) e.value = v; }); } catch (e) {} renderCartTabs(); clearTimeout(window._cartsPendT); window._cartsPendT = setTimeout(() => { window._cartsCh = new Set([String((carts[activeCart] || {}).id)]); refreshAfterSync('carts'); }, 1500); return; }
         cart = cur.items; loadActiveCart(); renderCartTabs();
     } else if (col === 'debts') { updateDebtsBadge(); if (owner && vis('screen-debts')) renderDebts(); }
     else if (col === 'invoices') { updateArchiveCounter(); if (owner && vis('screen-archive')) renderArchive(); }
@@ -4990,7 +4994,7 @@ function applyRemoteDocs(col, docs, force) {
     docs.forEach(d => {
         const raw = d.data && d.data(); if (!raw) return;
         const x = JSON.parse(JSON.stringify(raw)), k = d.id, loc = arr.find(o => o && o.id !== undefined && skey(col, o) === k);
-        if (x.deleted) { m[k] = -2; if (loc && (loc.upd || 0) <= (x.upd || 0)) { arr.splice(arr.indexOf(loc), 1); delete sg[k]; changed = true; if (col === 'carts') (window._cartsCh = window._cartsCh || new Set()).add(String(k)); } return; }
+        if (x.deleted) { m[k] = -2; if (loc && (loc.upd || 0) <= (x.upd || 0)) { if (col === 'carts' && x.why === 'empty' && loc.items && loc.items.length) { try { trashCart(loc); showToast('سلة «' + ((loc.customer || '').trim() || 'بدون اسم') + '» انفرغت بجهاز ثاني — حفظت نسخة بالمحذوفات', true); } catch (e) {} } arr.splice(arr.indexOf(loc), 1); delete sg[k]; changed = true; if (col === 'carts') (window._cartsCh = window._cartsCh || new Set()).add(String(k)); } return; }
         if (tb[k] && tb[k] > (x.upd || 0)) return;
         if (tb[k]) delete tb[k];
         if (!loc) {
