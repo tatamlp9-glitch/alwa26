@@ -11497,6 +11497,9 @@ document.addEventListener('click', function(e){ if (!(e.target.closest && e.targ
 #cart-items-body tr.cc-nw .cc{border-color:#ef4444 !important;box-shadow:0 0 0 3px rgba(239,68,68,.35) !important;background-image:linear-gradient(160deg,rgba(239,68,68,.16),rgba(239,68,68,.05)) !important}
 #cart-items-body tr.cc-nw input.cc-need{border-color:#ef4444 !important;box-shadow:0 0 0 2px rgba(239,68,68,.45) !important;background:rgba(239,68,68,.14) !important}
 #cart-items-body tr.cc-nw .cc-name::after{content:'⚖️ لسه ما توزن';display:inline-block;margin-inline-start:8px;padding:2px 9px;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:900;vertical-align:middle}
+#cart-items-body tr.cc-np:not(.cc-nw) .cc{border-color:#f59e0b !important;box-shadow:0 0 0 3px rgba(245,158,11,.4) !important;background-image:linear-gradient(160deg,rgba(245,158,11,.18),rgba(245,158,11,.05)) !important}
+#cart-items-body tr.cc-np input[data-field=price]{border-color:#f59e0b !important;box-shadow:0 0 0 2px rgba(245,158,11,.5) !important}
+#cart-items-body .np-b{display:inline-block;margin-inline-start:8px;padding:2px 9px;border-radius:999px;background:#f59e0b;color:#1c1917;font-size:12px;font-weight:900;vertical-align:middle}
 #cart-items-body tr.ws-h td{padding:10px 6px 4px}
 #cart-items-body tr.ws-h div{display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:8px 14px;font-weight:900;font-size:15px}
 #cart-items-body tr.ws-h.nw div{background:#dc2626;color:#fff}
@@ -11515,6 +11518,9 @@ document.addEventListener('click', function(e){ if (!(e.target.closest && e.targ
     tb.querySelectorAll('tr.cc-tr').forEach(function(tr){
       var inp = tr.querySelector('input[data-idx]'); if (!inp) return; var i = +inp.dataset.idx, it = cart[i]; if (!it) return;
       var nw = need(it); tr.classList.toggle('cc-nw', nw); if (nw) n++;
+      var np = !(Number(it.pricePerKg) > 0); tr.classList.toggle('cc-np', np);
+      var nm = tr.querySelector('.cc-name'), bd = nm && nm.querySelector('.np-b');
+      if (np && nm && !bd) { bd = document.createElement('span'); bd.className = 'np-b'; bd.textContent = '💰 بدون سعر'; nm.insertBefore(bd, nm.lastElementChild); } else if (!np && bd) bd.remove();
       tr.querySelectorAll('input[data-field]').forEach(function(x){ x.classList.toggle('cc-need', nw && x.dataset.field === (it.perUnit ? 'bags' : 'weight')); });
     });
     return n;
