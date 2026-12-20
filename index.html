@@ -11493,4 +11493,51 @@ document.addEventListener('click', function(e){ if (!(e.target.closest && e.targ
   setInterval(function(){ var f = document.getElementById('customer-name'); if (f && fix(f)) { try { f.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} } }, 250);
 })();
 </script>
+<style id="wsplit-css">
+#cart-items-body tr.cc-nw .cc{border-color:#ef4444 !important;box-shadow:0 0 0 3px rgba(239,68,68,.35) !important;background-image:linear-gradient(160deg,rgba(239,68,68,.16),rgba(239,68,68,.05)) !important}
+#cart-items-body tr.cc-nw input.cc-need{border-color:#ef4444 !important;box-shadow:0 0 0 2px rgba(239,68,68,.45) !important;background:rgba(239,68,68,.14) !important}
+#cart-items-body tr.cc-nw .cc-name::after{content:'⚖️ لسه ما توزن';display:inline-block;margin-inline-start:8px;padding:2px 9px;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:900;vertical-align:middle}
+#cart-items-body tr.ws-h td{padding:10px 6px 4px}
+#cart-items-body tr.ws-h div{display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:8px 14px;font-weight:900;font-size:15px}
+#cart-items-body tr.ws-h.nw div{background:#dc2626;color:#fff}
+#cart-items-body tr.ws-h.ok div{background:#16a34a;color:#fff}
+#cart-wsplit{padding:8px 12px;border-radius:12px;font-weight:900;font-size:13px;border:2px solid #64748b;background:transparent;color:inherit}
+#cart-wsplit.on{background:#dc2626;border-color:#dc2626;color:#fff}
+</style>
+<script id="wsplit-js">
+// المواد اللي ما توزنت: أحمر + زر يقسم السلة لقسمين (ما توزن / موزون)
+(function(){
+  var LS = window.ALWA_RAW_LS || { get: function(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
+  function on(){ return LS.get('alwa__wsplit') === '1'; }
+  function need(it){ return it.perUnit ? !(Number(it.bags) > 0) : !(Number(it.weight) > 0); }
+  function mark(){
+    var tb = document.getElementById('cart-items-body'); if (!tb || typeof cart === 'undefined') return 0; var n = 0;
+    tb.querySelectorAll('tr.cc-tr').forEach(function(tr){
+      var inp = tr.querySelector('input[data-idx]'); if (!inp) return; var i = +inp.dataset.idx, it = cart[i]; if (!it) return;
+      var nw = need(it); tr.classList.toggle('cc-nw', nw); if (nw) n++;
+      tr.querySelectorAll('input[data-field]').forEach(function(x){ x.classList.toggle('cc-need', nw && x.dataset.field === (it.perUnit ? 'bags' : 'weight')); });
+    });
+    return n;
+  }
+  function split(){
+    var tb = document.getElementById('cart-items-body'); if (!tb) return;
+    tb.querySelectorAll('tr.ws-h').forEach(function(h){ h.remove(); });
+    var n = mark(); btn();
+    if (!on() || !cart.length) return;
+    var rows = Array.prototype.slice.call(tb.querySelectorAll('tr.cc-tr')), nw = rows.filter(function(r){ return r.classList.contains('cc-nw'); }), ok = rows.filter(function(r){ return !r.classList.contains('cc-nw'); });
+    var hd = function(cls, txt, k){ var tr = document.createElement('tr'); tr.className = 'ws-h ' + cls; tr.innerHTML = '<td><div><span>' + txt + '</span><span>' + k + '</span></div></td>'; return tr; };
+    if (nw.length) { tb.appendChild(hd('nw', '⚖️ لسه ما توزن', nw.length)); nw.forEach(function(r){ tb.appendChild(r); }); }
+    if (ok.length) { tb.appendChild(hd('ok', '✅ موزون', ok.length)); ok.forEach(function(r){ tb.appendChild(r); }); }
+  }
+  function btn(){
+    var bar = document.getElementById('cart-selbar'); if (!bar) return; var b = document.getElementById('cart-wsplit');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'cart-wsplit'; b.onclick = function(){ LS.set('alwa__wsplit', on() ? '0' : '1'); split(); }; bar.appendChild(b); }
+    var n = (typeof cart !== 'undefined' ? cart : []).filter(need).length;
+    b.classList.toggle('on', on()); b.textContent = (on() ? '✔ ' : '') + '⚖️ قسّم: ما توزن (' + n + ') / موزون';
+  }
+  var oR = window.renderCart; if (oR) window.renderCart = function(){ var r = oR.apply(this, arguments); try { split(); } catch (e) {} return r; };
+  var oL = window.liveUpdate; if (oL) window.liveUpdate = function(){ var r = oL.apply(this, arguments); try { mark(); btn(); } catch (e) {} return r; };
+  setTimeout(function(){ try { split(); } catch (e) {} }, 800);
+})();
+</script>
 </body></html>
