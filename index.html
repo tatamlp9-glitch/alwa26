@@ -8829,11 +8829,36 @@ ${context()}`;
 (function(){
   var tmr = 0;
   function num(v){ return Number(v) || 0; }
+  // مفتاح ثابت لكل سطر: الاسم + ترتيبه بين نفس الاسم (نفسه بكل الأجهزة)
+  function keys(list){ var cnt = {}; return list.map(function(x){ var n = String(x.name || ''); cnt[n] = (cnt[n] || 0) + 1; return n + '#' + cnt[n]; }); }
+  function osig(oi){ return [num(oi.bags), num(oi.weight), oi.done ? 1 : 0, num(oi.pb), num(oi.pw)].join('|'); }
+  function snapOf(o){ var m = {}, ks = keys(o.items); o.items.forEach(function(oi, i){ m[ks[i]] = osig(oi); }); return m; }
+  // سحب: اللي انضاف أو تغيّر بالطلبية (من تبويب الطلبيات) يدخل لسلة الكاشير قبل لا نكتب عليها
+  function pull(c, o, items){
+    var ok = keys(o.items), ck = keys(items), have = {}, ch = false;
+    ck.forEach(function(k, i){ have[k] = i; });
+    var sn = c._osnap;
+    if (!sn || typeof sn !== 'object') { sn = {}; ck.forEach(function(k){ sn[k] = '*'; }); }
+    o.items.forEach(function(oi, i){
+      var k = ok[i];
+      if (!(k in have)) {
+        if (!(k in sn)) { items.push(cartItemFromOrderItem(oi)); ch = true; }   // جديدة بالطلبية
+      } else if (sn[k] !== '*' && sn[k] !== osig(oi)) {                          // تغيّرت كميتها بالطلبية
+        var ni = cartItemFromOrderItem(oi), li = items[have[k]];
+        if (li && (num(li.bags) !== num(ni.bags) || num(li.weight) !== num(ni.weight))) { li.bags = ni.bags; li.weight = ni.weight; ch = true; }
+      }
+    });
+    // انحذفت من الطلبية (من تبويب الطلبيات) وهي موجودة بالسلة
+    var oset = {}; ok.forEach(function(k){ oset[k] = 1; });
+    for (var i = items.length - 1; i >= 0; i--) { var k2 = ck[i]; if (sn[k2] && sn[k2] !== '*' && !oset[k2]) { items.splice(i, 1); ch = true; } }
+    return ch;
+  }
   function sync(){
     try {
       var c = carts[activeCart]; if (!c || !c.orderId) return;
       var o = orders.find(function(x){ return x.id === c.orderId; }); if (!o || o.invoiced) return;
       var items = Array.isArray(cart) ? cart : (c.items || []);
+      if (pull(c, o, items)) { try { renderCart(); } catch (e) {} try { showToast('➕ انضافت مواد جديدة من الطلبية'); } catch (e) {} }
       var used = {}, out = items.map(function(ci){
         var k = -1; for (var j = 0; j < o.items.length; j++) { if (!used[j] && o.items[j].name === ci.name) { k = j; break; } }
         var b = num(ci.bags), w = ci.perUnit ? 0 : num(ci.weight), pr = num(ci.pricePerKg);
@@ -8848,12 +8873,16 @@ ${context()}`;
       var cust = (c.customer || '').trim();
       var before = JSON.stringify([o.items, o.customer]);
       o.items = out; if (cust && cust !== o.customer) o.customer = cust;
+      var ns = snapOf(o), snCh = JSON.stringify(ns) !== JSON.stringify(c._osnap || null); c._osnap = ns;
+      if (snCh) { try { persistCarts(); } catch (e) {} }
       if (JSON.stringify([o.items, o.customer]) === before) return;
       touch(o); saveOrders();
       try { refreshOrders(); } catch (e) {}
     } catch (e) { console.error(e); }
   }
   function later(){ clearTimeout(tmr); tmr = setTimeout(sync, 700); }
+  var rpo = window.renderPosOrders;
+  if (typeof rpo === 'function') window.renderPosOrders = function(){ var r = rpo.apply(this, arguments); later(); return r; };
   ['renderCart', 'liveUpdate'].forEach(function(fn){
     var f = window[fn]; if (typeof f !== 'function') return;
     window[fn] = function(){ var r = f.apply(this, arguments); later(); return r; };
