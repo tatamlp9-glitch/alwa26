@@ -9456,9 +9456,21 @@ body.hide-debtor #debtor-row{display:none !important}
     try { if (window.doneRowDraw) doneRowDraw(true); } catch (e) {}
     return r;
   };
+  window.rcDelete = function(){
+    var id = lastReceipt && lastReceipt.id, inv = invoices.find(function(i){ return i.id === id; });
+    if (!inv) { try { showToast('هذه الوصلة مو محفوظة', true); } catch (e) {} return; }
+    confirmBox('حذف الوصلة #' + id + ' (' + ((inv.customer || '').trim() || 'بدون اسم') + ')؟ تنتقل للمحذوفات وتكدر ترجعها.', function(){
+      trash.unshift({ type: 'invoice', data: inv, deletedAt: Date.now() });
+      invoices = invoices.filter(function(i){ return i.id !== id; });
+      saveData(); try { updateArchiveCounter(); updateTrashBadge(); renderArchive(); } catch (e) {} try { renderProfit(); } catch (e) {}
+      try { closeReceipt(); } catch (e) {} try { if (window.doneRowDraw) doneRowDraw(true); } catch (e) {}
+      try { showToast('انحذفت الوصلة #' + id + ' — موجودة بالمحذوفات'); } catch (e) {}
+    });
+  };
   function fix(){
     var b = document.getElementById('rc-edit');
     if (b && !b.dataset.cart) { b.dataset.cart = '1'; b.setAttribute('onclick', 'rcToCart()'); b.innerHTML = '<i class="fa-solid fa-cart-arrow-down ml-1"></i> رجّعها للسلة حتى أعدّل عليها'; }
+    if (b) { var x = document.getElementById('rc-del'); if (!x) { x = document.createElement('button'); x.id = 'rc-del'; x.type = 'button'; x.className = 'w-full mt-2 py-2 rounded-lg font-bold text-white bg-red-600 hover:bg-red-500'; x.innerHTML = '🗑 احذف هذه الوصلة'; x.onclick = rcDelete; b.parentNode.appendChild(x); } x.classList.toggle('hidden', b.classList.contains('hidden')); }
     var d = document.getElementById('inv-id-display'), e = editing();
     if (d) { var want = e != null ? '#' + e + ' ✏️ تعديل' : '#' + invoiceCounter; if (d.textContent !== want) d.textContent = want; }
   }
