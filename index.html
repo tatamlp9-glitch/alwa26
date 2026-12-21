@@ -9470,7 +9470,7 @@ body.hide-debtor #debtor-row{display:none !important}
   function fix(){
     var b = document.getElementById('rc-edit');
     if (b && !b.dataset.cart) { b.dataset.cart = '1'; b.setAttribute('onclick', 'rcToCart()'); b.innerHTML = '<i class="fa-solid fa-cart-arrow-down ml-1"></i> رجّعها للسلة حتى أعدّل عليها'; }
-    if (b) { var x = document.getElementById('rc-del'); if (!x) { x = document.createElement('button'); x.id = 'rc-del'; x.type = 'button'; x.className = 'w-full mt-2 py-2 rounded-lg font-bold text-white bg-red-600 hover:bg-red-500'; x.innerHTML = '🗑 احذف هذه الوصلة'; x.onclick = rcDelete; b.parentNode.appendChild(x); } x.classList.toggle('hidden', b.classList.contains('hidden')); }
+    if (b) { var x = document.getElementById('rc-del'), pdf = document.querySelector('#modal-receipt button[onclick^="receiptToPdf"]'); if (!x && pdf) { x = document.createElement('button'); x.id = 'rc-del'; x.type = 'button'; x.title = 'احذف هذه الوصلة'; x.setAttribute('aria-label', 'احذف هذه الوصلة'); x.style.cssText = 'flex:0 0 auto;width:48px;border-radius:12px;background:#fff;color:#dc2626;border:2px solid #fca5a5;font-size:18px;line-height:1'; x.textContent = '🗑'; x.onclick = rcDelete; pdf.parentNode.insertBefore(x, pdf.nextSibling); } if (x) x.classList.toggle('hidden', b.classList.contains('hidden')); }
     var d = document.getElementById('inv-id-display'), e = editing();
     if (d) { var want = e != null ? '#' + e + ' ✏️ تعديل' : '#' + invoiceCounter; if (d.textContent !== want) d.textContent = want; }
   }
