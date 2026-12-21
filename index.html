@@ -8149,8 +8149,14 @@ ${context()}`;
 (function(){
   function pc(src){ try{ const s=decodeURIComponent(src); const L=[...s.matchAll(/(?:fill|stroke)="(#[0-9a-fA-F]{3,6})"/g)].map(m=>m[1]);
     for(let h of L){ h=h.slice(1); if(h.length===3) h=h.split('').map(c=>c+c).join(''); const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); const mx=Math.max(r,g,b),mn=Math.min(r,g,b); if(mx>235&&mn>200) continue; if(mx<40) continue; return r+','+g+','+b; } }catch(e){} return ''; }
-  window.alwaPC = pc;
-  function tint(){ const g=document.getElementById('products-grid'); if(!g) return; g.querySelectorAll(':scope>button').forEach(b=>{ const i=b.querySelector('img'); const src=i?i.getAttribute('src')||'':''; if(b._pcs===src) return; b._pcs=src; const c=src.startsWith('data:image/svg')?pc(src):''; if(c){ b.style.setProperty('--pc',c); b.classList.add('pc-t'); } else { b.style.removeProperty('--pc'); b.classList.remove('pc-t'); } }); }
+  // لون من الإيموجي (نرسمه صغير ونشوف أكثر لون واضح بيه)، وإذا ماكو: لون ثابت من اسم المادة
+  const EC={};
+  function epc(ch){ if(!ch) return ''; if(EC[ch]!==undefined) return EC[ch]; let out=''; try{ const S=28,c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d',{willReadFrequently:true}); x.textAlign='center'; x.textBaseline='middle'; x.font=(S-4)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(ch,S/2,S/2+1); const d=x.getImageData(0,0,S,S).data; let r=0,g=0,b=0,n=0;
+      for(let i=0;i<d.length;i+=4){ if(d[i+3]<160) continue; const R=d[i],G=d[i+1],B=d[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B); if(mx-mn<45||mx<60) continue; r+=R; g+=G; b+=B; n++; }
+      if(n>12) out=Math.round(r/n)+','+Math.round(g/n)+','+Math.round(b/n); }catch(e){} EC[ch]=out; return out; }
+  function hpc(name){ let h=0; for(const ch of String(name||'')) h=(h*31+ch.charCodeAt(0))>>>0; const P=['56,189,248','168,85,247','236,72,153','34,197,94','245,158,11','20,184,166','99,102,241','244,63,94']; return P[h%P.length]; }
+  window.alwaPC = function(src, emoji, name){ return (src && src.startsWith('data:image/svg') ? pc(src) : '') || epc(emoji) || (name ? hpc(name) : ''); };
+  function tint(){ const g=document.getElementById('products-grid'); if(!g) return; g.querySelectorAll(':scope>button').forEach(b=>{ const i=b.querySelector('img'); const src=i?i.getAttribute('src')||'':''; const ic=b.querySelector('div:first-child>span:last-child'), em=!i&&ic?(ic.textContent||'').trim():'', nm=(b.querySelector('div:first-child>span:first-child')||{}).textContent||''; const key=src+'|'+em+'|'+nm; if(b._pcs===key) return; b._pcs=key; const c=window.alwaPC(src,em,nm); if(c){ b.style.setProperty('--pc',c); b.classList.add('pc-t'); } else { b.style.removeProperty('--pc'); b.classList.remove('pc-t'); } }); }
   const st=document.createElement('style'); st.textContent='html.nt #products-grid>button.pc-t:not(.in-cart){background-image:radial-gradient(circle at 20% 55%,rgba(var(--pc),.42),rgba(var(--pc),.12) 55%,transparent 80%),linear-gradient(160deg,#ffffff,#f0fdf4)!important;border-color:rgba(var(--pc),.55)!important}html.nt.dark #products-grid>button.pc-t:not(.in-cart){background-image:radial-gradient(circle at 20% 55%,rgba(var(--pc),.45),rgba(var(--pc),.14) 55%,transparent 82%),linear-gradient(160deg,#16275c,#0c1536)!important;border-color:rgba(var(--pc),.6)!important}';
   document.head.appendChild(st);
   const go=()=>{ tint(); const g=document.getElementById('products-grid'); if(g) new MutationObserver(()=>tint()).observe(g,{childList:true,subtree:true}); };
@@ -11689,9 +11695,9 @@ html.dark #cart-items-body .cc-hist{background:rgba(255,255,255,.05);border-colo
   function run(){
     var tb = document.getElementById('cart-items-body'); if (!tb || !window.alwaPC) return;
     tb.querySelectorAll('tr.cc-tr .cc').forEach(function(cc){
-      var im = cc.querySelector('.cc-wm img'), src = im ? im.getAttribute('src') || '' : '';
-      if (cc._pcs === src) return; cc._pcs = src;
-      var c = src.indexOf('data:image/svg') === 0 ? alwaPC(src) : '';
+      var im = cc.querySelector('.cc-wm img'), src = im ? im.getAttribute('src') || '' : '', wm = cc.querySelector('.cc-wm'), em = !im && wm ? (wm.textContent || '').trim() : '', nmT = ((cc.querySelector('.cc-name') || {}).firstChild || {}).textContent || '';
+      var key = src + '|' + em; if (cc._pcs === key) return; cc._pcs = key;
+      var c = alwaPC(src, em, nmT || em);
       var nm = cc.querySelector('.cc-name'), dot = nm && nm.querySelector('.pc-dot');
       if (c) { cc.style.setProperty('--pc', c); cc.classList.add('cc-pc'); if (nm && !dot) { dot = document.createElement('span'); dot.className = 'pc-dot'; nm.insertBefore(dot, nm.firstChild); } }
       else { cc.style.removeProperty('--pc'); cc.classList.remove('cc-pc'); if (dot) dot.remove(); }
