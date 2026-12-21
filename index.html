@@ -10173,7 +10173,8 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     var ver = ''; try { var m = u.match(/OS (\d+)[_.]\d/); if (m && /iPhone|iPad/.test(u)) ver = ' iOS ' + m[1]; m = u.match(/Android (\d+)/); if (m) ver = ' ' + m[1]; } catch (e) {}
     var md = ''; try { md = ALWA_RAW_LS.get('alwa__devmodel') || ''; } catch (e) {}
     var loc = ''; try { var g = JSON.parse(ALWA_RAW_LS.get('alwa__geo') || 'null'); if (g && g.c) loc = ' · 📍 ' + g.c; } catch (e) {}
-    return os + (md ? ' ' + md : '') + ver + ' · ' + (app ? 'تطبيق' : br) + loc;
+    var nm = ''; try { nm = (ALWA_RAW_LS.get('alwa__devname') || '').trim(); } catch (e) {}
+    return (nm ? '👤 ' + nm + ' · ' : '') + os + (md ? ' ' + md : '') + ver + ' · ' + (app ? 'تطبيق' : br) + loc;
   }
   window.mtDevDesc = devDesc;
   try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function(v){ var md = (v.model || '').trim(); if (!md && /Windows/.test(navigator.userAgent) && v.platformVersion) md = parseInt(v.platformVersion) >= 13 ? 'Windows 11' : 'Windows 10'; if (md) ALWA_RAW_LS.set('alwa__devmodel', md.slice(0, 40)); }).catch(function(){}); } catch (e) {}
@@ -10918,7 +10919,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
   function setOn(v){ try{localStorage.setItem(ON,v?'1':'0');}catch(e){} tick(); if(v) keep(); }
   function setPos(x,y){ var w=box.offsetWidth||300, hh=box.offsetHeight||360; x=Math.max(4,Math.min(innerWidth-w-4,x)); y=Math.max(4,Math.min(innerHeight-hh-4,y)); box.style.left=Math.round(x)+'px'; box.style.top=Math.round(y)+'px'; }
   function keep(){ if(!box||!box.classList.contains('show')) return; var p=null; try{p=JSON.parse(localStorage.getItem(K)||'null');}catch(e){} if(p&&isFinite(p.x)) setPos(p.x,p.y); else setPos(24,innerHeight-(box.offsetHeight||360)-76); }
-  function inModal(){ var t=target(); if(!t||!t.el) return false; var m=t.el.closest('.fixed[id^="modal-"],#qp,#ch-panel,[id^="modal"]'); return !!(m && m.getClientRects().length); }
+  function inModal(){ var t=target(); if(!t||!t.el) return false; var m=t.el.closest('.fixed[id^="modal-"],#qp,#ch-panel,[id^="modal"],#dvn-ask'); return !!(m && m.getClientRects().length); }
   function docked(){ if(inModal()) return false; var pn=document.getElementById('numpad-panel'), cw=document.getElementById('cart-wrap'); return !!(pn && pn.classList.contains('kb-fixed') && !(cw&&cw.classList.contains('cart-fs'))); }
   function tick(){
     if(innerWidth<700){ if(box){ box.classList.remove('show'); fab.style.display='none'; } return; }
@@ -11147,11 +11148,11 @@ body.dev-limited #tab-btn-admin{display:none !important}
   window.devLater = function(d){ dismiss(d); };
   function H(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function notify(sid, data){
-    var d = devOf(sid); if (!d || shown[d]) return; shown[d] = 1;
+    var d = devOf(sid); if (!d) return; if (shown[d]) { var ex = document.getElementById('dvn-' + d); if (ex) { var hd = ex.querySelector('.hd'), sm = ex.querySelectorAll('small')[1]; if (hd) hd.textContent = data.dname ? '🔔 ' + data.dname + ' يريد يدخل' : '🔔 جهاز جديد يريد يدخل'; if (sm) sm.textContent = data.ua || 'جهاز'; } return; } shown[d] = 1;
     var box = document.getElementById('dv-new'); if (!box) return;
     var t = ''; try { t = data.first && data.first.toDate ? data.first.toDate().toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }) : ''; } catch (e) {}
     var c = document.createElement('div'); c.className = 'c'; c.id = 'dvn-' + d;
-    c.innerHTML = '🔔 جهاز جديد يريد يدخل<small>' + H(data.email || '') + '</small><small>' + H(data.ua || 'جهاز') + (t ? ' · ' + H(t) : '') + '</small><div class="a"><button type="button" class="ok" onclick="devApprove(\'' + d + '\')">✅ اسمح</button><button type="button" class="no" onclick="devReject(\'' + H(sid) + '\',\'' + d + '\')">🚫 ارفض</button><button type="button" class="later" onclick="devLater(\'' + d + '\')">بعدين</button></div>';
+    c.innerHTML = '<span class="hd">' + (data.dname ? '🔔 ' + H(data.dname) + ' يريد يدخل' : '🔔 جهاز جديد يريد يدخل') + '</span><small>' + H(data.email || '') + '</small><small>' + H(data.ua || 'جهاز') + (t ? ' · ' + H(t) : '') + '</small><div class="a"><button type="button" class="ok" onclick="devApprove(\'' + d + '\')">✅ اسمح</button><button type="button" class="no" onclick="devReject(\'' + H(sid) + '\',\'' + d + '\')">🚫 ارفض</button><button type="button" class="later" onclick="devLater(\'' + d + '\')">بعدين</button></div>';
     box.appendChild(c);
     try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
     try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.value = .15; o.start(); setTimeout(function(){ o.stop(); a.close(); }, 350); } catch (e) {}
@@ -11906,6 +11907,43 @@ html[data-deco='dots'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%2
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
   setTimeout(mk, 1500);
+})();
+</script>
+<style id="devname-css">
+#dvn-ask{position:fixed;inset:0;z-index:2147483100;background:rgba(2,6,23,.92);display:none;align-items:center;justify-content:center;padding:20px;font-family:inherit}
+#dvn-ask.on{display:flex}
+body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
+#dvn-ask .b{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:20px;padding:22px 18px;width:min(380px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#dvn-ask h2{font-size:21px;font-weight:900;margin:6px 0 4px}#dvn-ask p{color:#94a3b8;font-weight:700;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+#dvn-ask input{width:100%;font-size:18px;font-weight:800;text-align:center;padding:12px;border-radius:14px;border:2px solid #475569;background:#020617;color:#fff;outline:none}
+#dvn-ask input:focus{border-color:#22c55e}
+#dvn-ask button{margin-top:12px;width:100%;background:#16a34a;color:#fff;border:0;border-radius:14px;padding:12px;font-size:16px;font-weight:900}
+#dvn-ask .er{color:#f87171;font-weight:800;font-size:13px;min-height:18px;margin-top:6px}
+</style>
+<div id="dvn-ask" class="no-print" data-modal="1"><div class="b"><div style="font-size:46px">👤</div><h2>منو إنت؟</h2><p>اكتب اسمك حتى صاحب العلوة يعرف منو داخل من هذا الجهاز ويوافق عليه.</p><input id="dvn-in" maxlength="40" placeholder="اسمك" autocomplete="name"><div class="er" id="dvn-er"></div><button type="button" id="dvn-ok">✅ حفظ</button></div></div>
+<script id="devname-js">
+/* devname: كل جهاز يدخل لازم يكتب اسمه، والاسم يطلع بطلب الموافقة وبقائمة الأجهزة */
+(function(){
+  function get(){ try { return (ALWA_RAW_LS.get('alwa__devname') || '').trim(); } catch (e) { return ''; } }
+  function push(){ try { if (window.ME && ME.uid) { var sid = ALWA_RAW_LS.get('alwa__sid_' + ME.uid); if (sid) (window.rootCol ? rootCol('sessions') : firebase.firestore().collection('sessions')).doc(sid).update({ ua: window.mtDevDesc ? mtDevDesc() : '', dname: get() }).catch(function(){}); } } catch (e) {} }
+  window.devNameAsk = function(){ var w = document.getElementById('dvn-ask'), i = document.getElementById('dvn-in'); if (!w) return; i.value = get(); w.classList.add('on'); setTimeout(function(){ try { i.focus(); } catch (e) {} }, 50); };
+  function save(){
+    var i = document.getElementById('dvn-in'), v = (i.value || '').replace(/\s+/g, ' ').trim(), er = document.getElementById('dvn-er');
+    if (v.length < 2) { er.textContent = 'لازم تكتب اسمك'; return; }
+    try { ALWA_RAW_LS.set('alwa__devname', v); } catch (e) {}
+    document.getElementById('dvn-ask').classList.remove('on'); er.textContent = '';
+    push(); try { showToast('👋 أهلاً ' + v); } catch (e) {}
+  }
+  function wire(){ var b = document.getElementById('dvn-ok'), i = document.getElementById('dvn-in'); if (!b || b._w) return; b._w = 1; b.onclick = save; i.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); save(); } }); }
+  function tick(){
+    try {
+      wire();
+      if (!window.ME || !ME.uid || get()) return;
+      if (window.devIsKing && devIsKing()) return;
+      var w = document.getElementById('dvn-ask'); if (w && !w.classList.contains('on')) devNameAsk();
+    } catch (e) {}
+  }
+  setInterval(tick, 1500); setTimeout(tick, 1200);
 })();
 </script>
 </body></html>
