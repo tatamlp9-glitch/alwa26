@@ -11951,4 +11951,34 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
   setInterval(tick, 1500); setTimeout(tick, 1200);
 })();
 </script>
+<style id="topords-css">
+#is-ords{display:flex;gap:6px;align-items:center;margin-inline-start:auto;padding-inline-start:10px;border-inline-start:2px dashed rgba(255,255,255,.35);flex:none}
+#is-ords:empty{display:none}
+#is-ords .to{white-space:nowrap;border-radius:999px;padding:5px 12px;font-weight:900;font-size:14px;border:2px solid #fbbf24;background:rgba(251,191,36,.18);color:inherit;flex:none;display:inline-flex;align-items:center;gap:6px}
+#is-ords .to.full{background:#16a34a;border-color:#bbf7d0;color:#fff}
+#is-ords .to.on{box-shadow:0 0 0 3px #38bdf8}
+#is-ords .to small{font-size:11px;font-weight:900;padding:0 7px;border-radius:999px;background:rgba(0,0,0,.18)}
+#is-ords .tl{font-size:12px;font-weight:900;opacity:.8;white-space:nowrap}
+</style>
+<script id="topords-js">
+/* topords: الطلبيات المرسلة تطلع فوق يسار بشريط المشترين، تضغطها وتنفتح بالكاشير */
+(function(){
+  function draw(){
+    var s = document.getElementById('info-strip'); if (!s || typeof orders === 'undefined') return;
+    var b = document.getElementById('is-ords');
+    if (!b) { b = document.createElement('div'); b.id = 'is-ords'; } if (s.lastElementChild !== b) s.appendChild(b);
+    var list = orders.filter(function(o){ return o.sent && !o.invoiced; }).sort(function(a, c){ return (orderProgress(c).full - orderProgress(a).full) || ((c.created || 0) - (a.created || 0)); });
+    var html = list.length ? '<span class="tl">📋 الطلبيات</span>' + list.map(function(o){
+      var p = orderProgress(o), act = carts[activeCart] && carts[activeCart].orderId === o.id;
+      return '<button type="button" class="to' + (p.full ? ' full' : '') + (act ? ' on' : '') + '" onclick="event.stopPropagation();orderToInvoice(\'' + o.id + '\')">' + (p.full ? '✓ ' : '') + (o.msg ? '📩 ' : '') + esc(String(o.customer || '').slice(0, 14)) + '<small>' + p.d + '/' + p.t + '</small></button>';
+    }).join('') : '';
+    if (b.innerHTML !== html) b.innerHTML = html;
+  }
+  var r = window.renderPosOrders;
+  if (typeof r === 'function') window.renderPosOrders = function(){ var x = r.apply(this, arguments); try { draw(); } catch (e) {} return x; };
+  var rt = window.renderCartTabs;
+  if (typeof rt === 'function') window.renderCartTabs = function(){ var x = rt.apply(this, arguments); try { draw(); } catch (e) {} return x; };
+  setInterval(function(){ try { draw(); } catch (e) {} }, 2000); setTimeout(draw, 600);
+})();
+</script>
 </body></html>
