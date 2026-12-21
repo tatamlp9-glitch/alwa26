@@ -11757,7 +11757,7 @@ html[data-deco='dots'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%2
     var html = '<h2 class="text-lg font-bold text-slate-800 mb-1">🌿 زخرفة الحواف</h2><p class="text-xs text-slate-500 mb-3">شكل الخطين الصغار على يمين ويسار الشاشة (لهذا الجهاز بس)</p><div class="dc">'
       + Object.keys(N).map(function(k){ return '<button type="button" class="' + (cv === k ? 'on' : '') + '" onclick="decoSet(\'' + k + '\')"><i data-p="' + k + '"></i>' + N[k] + '</button>'; }).join('')
       + '<button type="button" class="' + (cv === 'none' ? 'on' : '') + '" onclick="decoSet(\'none\')">🚫 بدون</button></div>';
-    if (!c) { var host = document.getElementById('au-card') || sc.querySelector('.rounded-xl'); if (!host || !host.parentElement) return; c = document.createElement('div'); c.id = 'deco-card'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4'; host.parentElement.insertBefore(c, host.nextSibling); }
+    if (!c) { var host = document.getElementById('au-card') || sc.querySelector('.rounded-xl'); if (!host || !host.parentElement) return; c = document.createElement('div'); c.id = 'deco-card'; c.dataset.cat = 'look'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4'; host.parentElement.insertBefore(c, host.nextSibling); }
     c.innerHTML = html;
     c.querySelectorAll('i[data-p]').forEach(function(i){ var tmp = document.createElement('div'); tmp.className = 'deco-s'; document.documentElement.appendChild(tmp); var save = document.documentElement.getAttribute('data-deco'); document.documentElement.setAttribute('data-deco', i.dataset.p); i.style.backgroundImage = getComputedStyle(tmp).backgroundImage; document.documentElement.setAttribute('data-deco', save); tmp.remove(); });
   }
