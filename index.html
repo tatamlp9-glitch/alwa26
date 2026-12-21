@@ -11580,6 +11580,12 @@ html.dark #cart-items-body .cc-hist{background:rgba(255,255,255,.05);border-colo
 #cart-items-body .cc-mrow .mf button{flex:1;height:38px;border-radius:10px;font-weight:800;font-size:13px;background:transparent;color:inherit;border:1.5px solid rgba(148,163,184,.5)}
 #cart-items-body .cc-mrow .mf button.on{background:#334155;color:#fff;border-color:#334155}
 #cart-items-body .cc-mrow .mup{background:#16a34a;color:#fff}
+#cart-items-body .cc-mrow{flex-wrap:nowrap !important}
+#cart-items-body .cc-mrow .ml{display:none !important}
+#cart-items-body .cc-mrow input{min-width:0 !important;width:100%}
+#cart-items-body .cc-mrow button{padding:0 12px !important;flex:0 0 auto}
+#cart-items-body .cc-mrow .mno{width:46px;padding:0 !important}
+#cart-items-body .cc-mrow input::placeholder{font-size:14px;font-weight:700;opacity:.6}
 #cart-items-body .cc-hist .ht{margin-inline-start:auto;opacity:.45;font-size:11px;font-weight:700}
 #cart-items-body .cc-mrow{display:flex;gap:8px;align-items:center;margin-top:10px;padding:10px;border-radius:14px;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.3);flex-wrap:wrap}
 #cart-items-body .cc-mrow .ml{font-weight:800;font-size:13px;width:100%;opacity:.85}
@@ -11643,13 +11649,11 @@ html.dark #cart-items-body .cc-hist{background:rgba(255,255,255,.05);border-colo
     var inp = tr.querySelector('input[data-idx]'), i = +inp.dataset.idx, it = cart[i]; if (!it) return;
     var f = it.perUnit ? 'bags' : 'weight';
     var row = document.createElement('div'); row.className = 'cc-mrow';
-    row.innerHTML = '<div class="mf">' + (it.perUnit ? '' : '<button type="button" data-f="weight">الكيلو</button>') + '<button type="button" data-f="bags">العدد</button></div>'
-      + '<span class="ml"></span><input type="text" inputmode="decimal" placeholder="0">'
-      + '<button type="button" class="mup">▲ زيد</button><button type="button" class="mgo">▼ نقّص</button><button type="button" class="mno">إلغاء</button>';
+    row.innerHTML = '<span class="ml"></span><input type="text" inputmode="decimal" placeholder="0">'
+      + '<button type="button" class="mup">▲ زيد</button><button type="button" class="mgo">▼ نقّص</button><button type="button" class="mno" aria-label="إلغاء">✕</button>';
     cc.appendChild(row);
     var mi = row.querySelector('input'), ml = row.querySelector('.ml');
-    var setF = function(nf){ f = nf; row.querySelectorAll('.mf button').forEach(function(x){ x.classList.toggle('on', x.dataset.f === f); }); ml.textContent = 'شكد تزيد أو تنقص من ' + FN[f] + '؟ (هسه ' + f3(val(it, f)) + ')'; try { setActiveInput(mi, FN[f]); } catch (e) {} };
-    row.querySelectorAll('.mf button').forEach(function(x){ x.onclick = function(){ setF(x.dataset.f); }; });
+    var setF = function(nf){ f = nf; mi.placeholder = FN[f] + ' ' + f3(val(it, f)); ml.textContent = 'شكد تزيد أو تنقص من ' + FN[f] + '؟ (هسه ' + f3(val(it, f)) + ')'; try { setActiveInput(mi, FN[f]); } catch (e) {} };
     setF(f);
     mi.addEventListener('focus', function(){ try { setActiveInput(mi, FN[f]); } catch (e) {} });
     setTimeout(function(){ try { mi.focus(); setActiveInput(mi, FN[f]); } catch (e) {} }, 30);
