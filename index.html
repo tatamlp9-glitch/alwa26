@@ -11747,7 +11747,7 @@ html[data-deco='dots'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%2
 (function(){
   var N = {vine:'🌿 عرق نبات',leaves:'🍃 أوراق',fruits:'🍎 فواكه',bamboo:'🎋 خيزران',gold:'✨ خطوط ذهبية',stars:'⭐ نجوم',dots:'••• نقاط'}, K = 'alwa__deco';
   var LS = window.ALWA_RAW_LS || { get: function(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
-  function cur(){ var v = LS.get(K); return v && (N[v] || v === 'none') ? v : 'vine'; }
+  function cur(){ var v = LS.get(K); return v && (N[v] || v === 'none') ? v : 'none'; }
   function apply(){ document.documentElement.setAttribute('data-deco', cur()); if (!document.querySelector('.deco-s')) { ['l', 'r'].forEach(function(c){ var d = document.createElement('div'); d.className = 'deco-s ' + c; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }); } }
   window.decoSet = function(v){ LS.set(K, v); apply(); card(true); };
   function card(force){
@@ -11763,6 +11763,77 @@ html[data-deco='dots'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%2
   }
   apply(); document.addEventListener('DOMContentLoaded', apply);
   setInterval(function(){ try { card(false); } catch (e) {} }, 1500);
+})();
+</script>
+<script id="nature-js">
+// خلفيات طبيعة مرسومة (بحيرة، جبال، مرج بالليل، وادي، غابة، تحت الماء، نخيل وغروب، حقول)
+(function(){
+  if (typeof SCENES === 'undefined' || typeof THEMES === 'undefined') return;
+  var R = function(seed){ var s = seed; return function(){ s = (s * 9301 + 49297) % 233280; return s / 233280; }; };
+  function stars(n, maxY, seed){ var r = R(seed), o = ''; for (var i = 0; i < n; i++){ var x = r() * 800, y = r() * maxY, z = r(); o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (z * 1.3 + .3).toFixed(2) + '" fill="#fff" opacity="' + (z * .7 + .25).toFixed(2) + '"/>'; } return o; }
+  function ridge(y0, amp, seed, step, color, op){ var r = R(seed), d = 'M0 500 L0 ' + y0; for (var x = 0; x <= 800; x += step){ d += ' L' + x + ' ' + (y0 - r() * amp).toFixed(1); } return '<path d="' + d + ' L800 500Z" fill="' + color + '"' + (op ? ' opacity="' + op + '"' : '') + '/>'; }
+  function peaks(base, list, color, snow){ var o = ''; list.forEach(function(p){ var x = p[0], h = p[1], w = p[2]; o += '<path d="M' + (x - w) + ' ' + base + ' L' + x + ' ' + (base - h) + ' L' + (x + w) + ' ' + base + 'Z" fill="' + color + '"/>'; if (snow) o += '<path d="M' + (x - w * .28) + ' ' + (base - h * .72) + ' L' + x + ' ' + (base - h) + ' L' + (x + w * .28) + ' ' + (base - h * .72) + ' L' + (x + w * .12) + ' ' + (base - h * .78) + ' L' + x + ' ' + (base - h * .7) + ' L' + (x - w * .1) + ' ' + (base - h * .78) + 'Z" fill="' + snow + '"/>'; }); return o; }
+  function pine(x, y, h, c){ var w = h * .32; return '<path d="M' + x + ' ' + (y - h) + ' L' + (x + w * .6) + ' ' + (y - h * .55) + ' L' + (x + w * .3) + ' ' + (y - h * .55) + ' L' + (x + w) + ' ' + (y - h * .1) + ' L' + (x - w) + ' ' + (y - h * .1) + ' L' + (x - w * .3) + ' ' + (y - h * .55) + ' L' + (x - w * .6) + ' ' + (y - h * .55) + 'Z" fill="' + c + '"/><rect x="' + (x - 1.5) + '" y="' + (y - h * .12) + '" width="3" height="' + h * .14 + '" fill="' + c + '"/>'; }
+  function pines(n, y, hmin, hmax, c, seed){ var r = R(seed), o = ''; for (var i = 0; i < n; i++){ o += pine(r() * 820 - 10, y + r() * 8, hmin + r() * (hmax - hmin), c); } return o; }
+  function palm(x, y, s, c){ var o = '<path d="M' + x + ' ' + y + ' Q' + (x + 6 * s) + ' ' + (y - 60 * s) + ' ' + (x + 2 * s) + ' ' + (y - 120 * s) + '" stroke="' + c + '" stroke-width="' + (5 * s) + '" fill="none" stroke-linecap="round"/>'; var tx = x + 2 * s, ty = y - 120 * s; [[-60, 10], [-35, -18], [-8, -28], [22, -20], [52, 6], [-48, 30], [44, 32]].forEach(function(l){ o += '<path d="M' + tx + ' ' + ty + ' Q' + (tx + l[0] * s * .5) + ' ' + (ty + l[1] * s - 22 * s) + ' ' + (tx + l[0] * s) + ' ' + (ty + l[1] * s + 8 * s) + '" stroke="' + c + '" stroke-width="' + (3.2 * s) + '" fill="none" stroke-linecap="round"/>'; }); return o; }
+  function grad(id, stops, vert){ return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (vert === false ? 1 : 0) + '" y2="' + (vert === false ? 0 : 1) + '">' + stops.map(function(s){ return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; }
+  var N = {
+    moonmeadow: function(){ return '<defs>' + grad('mm1', [[0, '#070b1f'], [.55, '#1b2550'], [.82, '#7a4a3a'], [1, '#e08a3c']]) + grad('mm2', [[0, '#3f6b2a'], [1, '#14260f']]) + '<radialGradient id="mm3"><stop offset="0" stop-color="#ffe7b0"/><stop offset=".7" stop-color="#e9b86a"/><stop offset="1" stop-color="#b9823f"/></radialGradient><radialGradient id="mm4"><stop offset="0" stop-color="#ffe7b0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe7b0" stop-opacity="0"/></radialGradient></defs>'
+      + '<rect width="800" height="500" fill="url(#mm1)"/>' + stars(90, 260, 7) + '<circle cx="420" cy="95" r="120" fill="url(#mm4)"/><circle cx="420" cy="95" r="44" fill="url(#mm3)"/><circle cx="405" cy="85" r="8" fill="#c99a55" opacity=".5"/><circle cx="432" cy="108" r="11" fill="#c99a55" opacity=".45"/><circle cx="438" cy="78" r="5" fill="#c99a55" opacity=".5"/>'
+      + ridge(330, 30, 3, 40, '#16213e') + ridge(355, 22, 9, 50, '#1f3a2a')
+      + '<path d="M0 500 L0 370 Q200 340 420 362 T800 350 L800 500Z" fill="url(#mm2)"/>'
+      + '<g fill="#0f1d0c"><rect x="262" y="285" width="9" height="80"/><circle cx="266" cy="270" r="40"/><circle cx="240" cy="290" r="30"/><circle cx="294" cy="288" r="32"/><circle cx="268" cy="240" r="30"/></g>'
+      + '<g><path d="M560 352 L560 312 L600 285 L640 312 L640 352Z" fill="#3a2418"/><path d="M552 314 L600 278 L648 314" stroke="#24150e" stroke-width="7" fill="none"/><rect x="572" y="322" width="13" height="12" fill="#ffcf6e"/><rect x="612" y="322" width="13" height="12" fill="#ffcf6e"/><rect x="594" y="330" width="12" height="22" fill="#1d120b"/><rect x="620" y="285" width="8" height="18" fill="#24150e"/></g>'
+      + '<path d="M650 352 L700 352 M660 344 V356 M675 344 V356 M690 344 V356" stroke="#24150e" stroke-width="2.4"/>'; },
+    alpinelake: function(){ return '<defs>' + grad('al1', [[0, '#5aa9e6'], [.6, '#bfe3f7'], [1, '#e8f6ff']]) + grad('al2', [[0, '#2b7a8c'], [1, '#0e3b4a']]) + '</defs>'
+      + '<rect width="800" height="500" fill="url(#al1)"/><g fill="#fff" opacity=".85"><ellipse cx="160" cy="70" rx="70" ry="14"/><ellipse cx="210" cy="62" rx="44" ry="14"/><ellipse cx="610" cy="95" rx="80" ry="13"/></g>'
+      + peaks(300, [[130, 190, 150], [320, 240, 170], [520, 205, 160], [700, 230, 170]], '#7c93a8', '#ffffff')
+      + peaks(300, [[40, 120, 110], [430, 140, 120], [780, 130, 120]], '#5b7389', '#eef6fb')
+      + pines(70, 305, 30, 58, '#1d3b2a', 11)
+      + '<rect y="300" width="800" height="200" fill="url(#al2)"/>'
+      + '<g opacity=".28" transform="translate(0,600) scale(1,-1)">' + peaks(300, [[130, 190, 150], [320, 240, 170], [520, 205, 160], [700, 230, 170]], '#9fb7c9', '#ffffff') + '</g>'
+      + '<g stroke="#e0f2fe" stroke-width="1.4" opacity=".45"><path d="M80 350 H180 M300 372 H460 M560 340 H700 M200 410 H330 M520 430 H640"/></g>'; },
+    valley: function(){ return '<defs>' + grad('va1', [[0, '#8d9aa3'], [.5, '#c9d2d6'], [1, '#e9eef0']]) + grad('va2', [[0, '#5d8f33'], [1, '#2f5e1d']]) + grad('va3', [[0, '#3a4a40'], [1, '#26352b']]) + '</defs>'
+      + '<rect width="800" height="500" fill="url(#va1)"/>' + peaks(250, [[400, 120, 160], [520, 90, 120]], '#a9b4b9', '#f4f7f8')
+      + '<path d="M0 0 L0 500 L250 500 Q230 360 290 250 Q250 140 200 0Z" fill="url(#va3)"/><path d="M800 0 L800 500 L560 500 Q600 360 520 250 Q570 130 620 0Z" fill="url(#va3)"/>'
+      + '<g stroke="#f1f5f9" stroke-width="3" opacity=".85"><path d="M230 120 Q226 200 238 300"/><path d="M565 100 Q572 190 560 290"/><path d="M600 160 Q604 220 596 280" stroke-width="2"/></g>'
+      + '<g fill="#fff" opacity=".55"><ellipse cx="300" cy="200" rx="90" ry="20"/><ellipse cx="520" cy="170" rx="110" ry="22"/><ellipse cx="400" cy="230" rx="140" ry="16"/></g>'
+      + '<path d="M140 500 Q300 330 400 290 Q500 330 660 500Z" fill="url(#va2)"/>'
+      + '<path d="M360 500 Q390 380 398 300 L402 300 Q410 380 440 500Z" fill="#3b3f42"/><path d="M400 300 L400 500" stroke="#f8fafc" stroke-width="2" stroke-dasharray="10 12" opacity=".7"/>'
+      + pines(26, 330, 18, 34, '#24461c', 5) + '<g fill="#f5f0e6"><rect x="330" y="318" width="10" height="7"/><rect x="455" y="326" width="12" height="8"/><rect x="300" y="340" width="11" height="8"/></g><g fill="#7c2d12"><path d="M328 318 L335 312 L342 318Z"/><path d="M453 326 L461 319 L469 326Z"/></g>'
+      + '<g fill="#facc15" opacity=".8">' + (function(){ var r = R(21), o = ''; for (var i = 0; i < 90; i++){ o += '<circle cx="' + (150 + r() * 500).toFixed(0) + '" cy="' + (400 + r() * 100).toFixed(0) + '" r="' + (1 + r() * 1.6).toFixed(1) + '"/>'; } return o; })() + '</g>'; },
+    forest: function(){ return '<defs>' + grad('fo1', [[0, '#cfd9d3'], [.6, '#9fb3a8'], [1, '#5f7a6c']]) + '</defs><rect width="800" height="500" fill="url(#fo1)"/><circle cx="560" cy="110" r="40" fill="#fffbe6" opacity=".7"/>'
+      + pines(40, 300, 60, 110, '#8aa196', 2) + '<rect y="240" width="800" height="80" fill="#e6ece8" opacity=".45"/>'
+      + pines(34, 380, 90, 150, '#56705f', 4) + '<rect y="320" width="800" height="70" fill="#dfe7e2" opacity=".35"/>'
+      + pines(26, 470, 140, 220, '#22382b', 6) + '<rect y="460" width="800" height="40" fill="#1a2a20"/>'; },
+    underwater: function(){ return '<defs>' + grad('uw1', [[0, '#7dd3fc'], [.25, '#0ea5e9'], [.6, '#0369a1'], [1, '#082f49']]) + grad('uw2', [[0, '#fff', .5], [1, '#fff', 0]]) + '</defs><rect width="800" height="500" fill="url(#uw1)"/>'
+      + '<g fill="url(#uw2)"><path d="M300 0 L360 0 L300 420 L210 420Z"/><path d="M420 0 L460 0 L470 400 L390 400Z"/><path d="M520 0 L570 0 L690 380 L610 380Z"/><path d="M180 0 L220 0 L110 360 L60 360Z"/></g>'
+      + '<path d="M0 30 Q100 20 200 32 T400 30 T600 28 T800 32" stroke="#e0f2fe" stroke-width="3" fill="none" opacity=".6"/>'
+      + '<path d="M0 500 L0 380 Q60 330 120 370 Q170 310 230 360 L260 500Z" fill="#134e4a"/><path d="M800 500 L800 360 Q740 300 690 350 Q640 300 590 370 L560 500Z" fill="#115e59"/>'
+      + '<path d="M240 500 Q300 430 380 450 Q450 410 540 470 L560 500Z" fill="#0f3d3a"/>'
+      + '<g fill="#e0f2fe" opacity=".5"><circle cx="410" cy="300" r="4"/><circle cx="420" cy="260" r="3"/><circle cx="405" cy="220" r="2.5"/><circle cx="640" cy="240" r="3"/><circle cx="150" cy="280" r="3.5"/></g>'; },
+    palms: function(){ return '<defs>' + grad('pa1', [[0, '#3b1d5a'], [.45, '#c2410c'], [.75, '#fb923c'], [1, '#fde68a']]) + grad('pa2', [[0, '#f59e0b'], [1, '#7c2d12']]) + '<radialGradient id="pa3"><stop offset="0" stop-color="#fff7d6"/><stop offset=".6" stop-color="#fdba74"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></radialGradient></defs>'
+      + '<rect width="800" height="500" fill="url(#pa1)"/><circle cx="400" cy="300" r="120" fill="url(#pa3)" opacity=".8"/><circle cx="400" cy="305" r="42" fill="#fff1c4"/>'
+      + '<rect y="330" width="800" height="170" fill="url(#pa2)"/><g stroke="#fde68a" opacity=".6" stroke-width="2"><path d="M360 350 H440 M330 372 H470 M370 396 H430 M340 420 H460"/></g>'
+      + '<path d="M0 340 Q200 320 400 334 T800 328 L800 345 L0 345Z" fill="#3a1d10"/>'
+      + palm(90, 345, 1.25, '#1c0d07') + palm(170, 345, .9, '#1c0d07') + palm(640, 345, 1.1, '#1c0d07') + palm(720, 345, 1.35, '#1c0d07') + palm(560, 345, .75, '#1c0d07')
+      + '<path d="M250 380 Q280 370 310 380 L300 386 L260 386Z" fill="#1c0d07"/><path d="M282 380 L282 356" stroke="#1c0d07" stroke-width="2"/>'; },
+    wheat: function(){ return '<defs>' + grad('wh1', [[0, '#7cc4f2'], [.65, '#fde7b2'], [1, '#fbbf24']]) + grad('wh2', [[0, '#e9b949'], [1, '#a16207']]) + '</defs><rect width="800" height="500" fill="url(#wh1)"/><circle cx="620" cy="250" r="36" fill="#fff7e0" opacity=".9"/>'
+      + ridge(300, 25, 14, 60, '#7d9a5a', .9) + '<path d="M0 500 L0 320 Q400 290 800 318 L800 500Z" fill="url(#wh2)"/>'
+      + '<g stroke="#8a5a0a" stroke-width="1.6" opacity=".55">' + (function(){ var r = R(31), o = ''; for (var i = 0; i < 160; i++){ var x = r() * 800, y = 340 + r() * 160, h = 14 + r() * 26; o += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' q2 -' + (h / 2).toFixed(0) + ' 0 -' + h.toFixed(0) + '"/>'; } return o; })() + '</g>'
+      + '<g fill="#fff" opacity=".9"><ellipse cx="160" cy="90" rx="60" ry="15"/><ellipse cx="200" cy="80" rx="36" ry="14"/><ellipse cx="460" cy="60" rx="70" ry="12"/></g>'; }
+  };
+  for (var k in N) SCENES[k] = N[k];
+  var D = 'rgba(15,23,42,.78)', L = 'rgba(255,255,255,.84)', Z = ['rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'];
+  [['moonmeadow', 'مرج وقمر 🌕', true, 'linear-gradient(180deg,#070b1f,#1b2550 60%,#e08a3c)', D],
+   ['alpinelake', 'بحيرة جبلية 🏔️', false, 'linear-gradient(180deg,#5aa9e6,#e8f6ff)', L],
+   ['valley', 'وادي أخضر 🌄', false, 'linear-gradient(180deg,#8d9aa3,#e9eef0)', L],
+   ['forest', 'غابة وضباب 🌲', false, 'linear-gradient(180deg,#cfd9d3,#5f7a6c)', L],
+   ['underwater', 'تحت الماء 🌊', true, 'linear-gradient(180deg,#0ea5e9,#082f49)', D],
+   ['palms', 'نخيل وغروب 🌴', true, 'linear-gradient(180deg,#3b1d5a,#fb923c 70%,#fde68a)', D],
+   ['wheat', 'حقول القمح 🌾', false, 'linear-gradient(180deg,#7cc4f2,#fbbf24)', L]
+  ].forEach(function(t){ if (!THEMES.some(function(x){ return x[0] === t[0]; })) THEMES.unshift([t[0], t[1], t[2], t[3], t[4], Z, 'scene:' + t[0]]); });
+  try { var st = document.getElementById('theme-css'); if (st) st.dataset.t = ''; applyAppearance(); } catch (e) {}
 })();
 </script>
 </body></html>
