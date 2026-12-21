@@ -11725,4 +11725,44 @@ html.dark #cart-items-body .cc-hist{background:rgba(255,255,255,.05);border-colo
 #cart-items-body tr.cc-np input[data-field=price]{border-style:dashed !important;border-width:2.5px !important;box-shadow:none !important}
 #cart-items-body tr.cc-tr:focus-within .cc{box-shadow:none !important;outline:3px dashed #38bdf8;outline-offset:4px}
 </style>
+<style id="deco-css">
+.deco-s{position:fixed;top:0;bottom:0;width:11px;z-index:5;pointer-events:none;background-repeat:repeat-y;background-position:center top;opacity:.85;display:none}
+.deco-s.l{left:0}.deco-s.r{right:0;transform:scaleX(-1)}
+html[data-deco] .deco-s{display:block}html[data-deco='none'] .deco-s{display:none}
+@media print{.deco-s{display:none !important}}
+html[data-deco='vine'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2240%22%20viewBox%3D%220%200%2012%2040%22%3E%3Cpath%20d%3D%22M6%200%20C10%2010%202%2020%206%2030%20C8%2035%206%2038%206%2040%22%20fill%3D%22none%22%20stroke%3D%22%234ade80%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M7%208%20C11%205%2012%209%208%2011%20Z%22%20fill%3D%22%2322c55e%22/%3E%3Cpath%20d%3D%22M5%2024%20C1%2021%200%2025%204%2027%20Z%22%20fill%3D%22%2316a34a%22/%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%2234%22%20r%3D%221.2%22%20fill%3D%22%23facc15%22/%3E%3C/svg%3E")}
+html[data-deco='leaves'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2230%22%20viewBox%3D%220%200%2012%2030%22%3E%3Cpath%20d%3D%22M6%202%20C12%206%2011%2013%206%2015%20C1%2013%200%206%206%202%20Z%22%20fill%3D%22%2322c55e%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M6%203%20L6%2014%22%20stroke%3D%22%2314532d%22%20stroke-width%3D%22.7%22/%3E%3Cpath%20d%3D%22M6%2017%20C11%2020%2010%2026%206%2028%20C2%2026%201%2020%206%2017%20Z%22%20fill%3D%22%2384cc16%22%20opacity%3D%22.85%22/%3E%3C/svg%3E")}
+html[data-deco='fruits'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2252%22%20viewBox%3D%220%200%2012%2052%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%226%22%20r%3D%223.4%22%20fill%3D%22%23ef4444%22/%3E%3Cpath%20d%3D%22M6%202.6%20L7.4%200.8%22%20stroke%3D%22%2316a34a%22%20stroke-width%3D%221.2%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2219%22%20r%3D%223.2%22%20fill%3D%22%23f97316%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2232%22%20r%3D%223.2%22%20fill%3D%22%23facc15%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2245%22%20r%3D%223.2%22%20fill%3D%22%2322c55e%22/%3E%3C/svg%3E")}
+html[data-deco='bamboo'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2248%22%20viewBox%3D%220%200%2012%2048%22%3E%3Crect%20x%3D%223.5%22%20y%3D%220%22%20width%3D%225%22%20height%3D%2248%22%20rx%3D%222.4%22%20fill%3D%22%2365a30d%22/%3E%3Crect%20x%3D%223%22%20y%3D%2215%22%20width%3D%226%22%20height%3D%222.2%22%20rx%3D%221%22%20fill%3D%22%233f6212%22/%3E%3Crect%20x%3D%223%22%20y%3D%2239%22%20width%3D%226%22%20height%3D%222.2%22%20rx%3D%221%22%20fill%3D%22%233f6212%22/%3E%3Cpath%20d%3D%22M8.5%2016%20C12%2013%2012%2010%209%209%22%20fill%3D%22none%22%20stroke%3D%22%2384cc16%22%20stroke-width%3D%221.2%22/%3E%3C/svg%3E")}
+html[data-deco='gold'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2240%22%20viewBox%3D%220%200%2012%2040%22%3E%3Cpath%20d%3D%22M3%200%20V40%20M9%200%20V40%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%22.9%22%20opacity%3D%22.8%22/%3E%3Cpath%20d%3D%22M6%2015%20L9%2020%20L6%2025%20L3%2020%20Z%22%20fill%3D%22%23fbbf24%22/%3E%3C/svg%3E")}
+html[data-deco='stars'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2246%22%20viewBox%3D%220%200%2012%2046%22%3E%3Cpath%20d%3D%22M6%204%20L7.2%207.8%20L11%209%20L7.2%2010.2%20L6%2014%20L4.8%2010.2%20L1%209%20L4.8%207.8%20Z%22%20fill%3D%22%23fde68a%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2228%22%20r%3D%221.3%22%20fill%3D%22%23a5b4fc%22/%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2238%22%20r%3D%22.9%22%20fill%3D%22%23f9a8d4%22/%3E%3C/svg%3E")}
+html[data-deco='dots'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2216%22%20viewBox%3D%220%200%2012%2016%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%228%22%20r%3D%222%22%20fill%3D%22%2338bdf8%22%20opacity%3D%22.85%22/%3E%3C/svg%3E")}
+#deco-card .dc{display:flex;flex-wrap:wrap;gap:8px}
+#deco-card .dc button{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;border:2px solid #cbd5e1;font-weight:800;font-size:14px;background:transparent}
+#deco-card .dc button.on{border-color:#16a34a;background:rgba(22,163,74,.12)}
+#deco-card .dc i{display:inline-block;width:12px;height:30px;border-radius:3px;background-repeat:repeat-y;background-position:center top;background-color:#0f172a}
+</style>
+<script id="deco-js">
+// زخرفة الحواف الفاضية على يمين ويسار الشاشة — تنختار من الإعدادات (لهذا الجهاز)
+(function(){
+  var N = {vine:'🌿 عرق نبات',leaves:'🍃 أوراق',fruits:'🍎 فواكه',bamboo:'🎋 خيزران',gold:'✨ خطوط ذهبية',stars:'⭐ نجوم',dots:'••• نقاط'}, K = 'alwa__deco';
+  var LS = window.ALWA_RAW_LS || { get: function(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
+  function cur(){ var v = LS.get(K); return v && (N[v] || v === 'none') ? v : 'vine'; }
+  function apply(){ document.documentElement.setAttribute('data-deco', cur()); if (!document.querySelector('.deco-s')) { ['l', 'r'].forEach(function(c){ var d = document.createElement('div'); d.className = 'deco-s ' + c; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }); } }
+  window.decoSet = function(v){ LS.set(K, v); apply(); card(true); };
+  function card(force){
+    var sc = document.getElementById('screen-settings'); if (!sc) return; var c = document.getElementById('deco-card');
+    if (c && !force) return;
+    var cv = cur(), bg = function(k){ var st = document.createElement('div'); st.className = 'deco-s'; return ''; };
+    var html = '<h2 class="text-lg font-bold text-slate-800 mb-1">🌿 زخرفة الحواف</h2><p class="text-xs text-slate-500 mb-3">شكل الخطين الصغار على يمين ويسار الشاشة (لهذا الجهاز بس)</p><div class="dc">'
+      + Object.keys(N).map(function(k){ return '<button type="button" class="' + (cv === k ? 'on' : '') + '" onclick="decoSet(\'' + k + '\')"><i data-p="' + k + '"></i>' + N[k] + '</button>'; }).join('')
+      + '<button type="button" class="' + (cv === 'none' ? 'on' : '') + '" onclick="decoSet(\'none\')">🚫 بدون</button></div>';
+    if (!c) { var host = document.getElementById('au-card') || sc.querySelector('.rounded-xl'); if (!host || !host.parentElement) return; c = document.createElement('div'); c.id = 'deco-card'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4'; host.parentElement.insertBefore(c, host.nextSibling); }
+    c.innerHTML = html;
+    c.querySelectorAll('i[data-p]').forEach(function(i){ var tmp = document.createElement('div'); tmp.className = 'deco-s'; document.documentElement.appendChild(tmp); var save = document.documentElement.getAttribute('data-deco'); document.documentElement.setAttribute('data-deco', i.dataset.p); i.style.backgroundImage = getComputedStyle(tmp).backgroundImage; document.documentElement.setAttribute('data-deco', save); tmp.remove(); });
+  }
+  apply(); document.addEventListener('DOMContentLoaded', apply);
+  setInterval(function(){ try { card(false); } catch (e) {} }, 1500);
+})();
+</script>
 </body></html>
