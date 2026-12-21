@@ -8149,8 +8149,9 @@ ${context()}`;
 (function(){
   function pc(src){ try{ const s=decodeURIComponent(src); const L=[...s.matchAll(/(?:fill|stroke)="(#[0-9a-fA-F]{3,6})"/g)].map(m=>m[1]);
     for(let h of L){ h=h.slice(1); if(h.length===3) h=h.split('').map(c=>c+c).join(''); const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); const mx=Math.max(r,g,b),mn=Math.min(r,g,b); if(mx>235&&mn>200) continue; if(mx<40) continue; return r+','+g+','+b; } }catch(e){} return ''; }
+  window.alwaPC = pc;
   function tint(){ const g=document.getElementById('products-grid'); if(!g) return; g.querySelectorAll(':scope>button').forEach(b=>{ const i=b.querySelector('img'); const src=i?i.getAttribute('src')||'':''; if(b._pcs===src) return; b._pcs=src; const c=src.startsWith('data:image/svg')?pc(src):''; if(c){ b.style.setProperty('--pc',c); b.classList.add('pc-t'); } else { b.style.removeProperty('--pc'); b.classList.remove('pc-t'); } }); }
-  const st=document.createElement('style'); st.textContent='@media (min-width:761px){html.nt #products-grid>button.pc-t:not(.in-cart){background-image:radial-gradient(circle at 20% 55%,rgba(var(--pc),.42),rgba(var(--pc),.12) 55%,transparent 80%),linear-gradient(160deg,#ffffff,#f0fdf4)!important;border-color:rgba(var(--pc),.55)!important}html.nt.dark #products-grid>button.pc-t:not(.in-cart){background-image:radial-gradient(circle at 20% 55%,rgba(var(--pc),.45),rgba(var(--pc),.14) 55%,transparent 82%),linear-gradient(160deg,#16275c,#0c1536)!important;border-color:rgba(var(--pc),.6)!important}}';
+  const st=document.createElement('style'); st.textContent='html.nt #products-grid>button.pc-t:not(.in-cart){background-image:radial-gradient(circle at 20% 55%,rgba(var(--pc),.42),rgba(var(--pc),.12) 55%,transparent 80%),linear-gradient(160deg,#ffffff,#f0fdf4)!important;border-color:rgba(var(--pc),.55)!important}html.nt.dark #products-grid>button.pc-t:not(.in-cart){background-image:radial-gradient(circle at 20% 55%,rgba(var(--pc),.45),rgba(var(--pc),.14) 55%,transparent 82%),linear-gradient(160deg,#16275c,#0c1536)!important;border-color:rgba(var(--pc),.6)!important}';
   document.head.appendChild(st);
   const go=()=>{ tint(); const g=document.getElementById('products-grid'); if(g) new MutationObserver(()=>tint()).observe(g,{childList:true,subtree:true}); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
@@ -11451,15 +11452,15 @@ html.dark body.lg main .bg-white:not(.fixed),html.dark body.lg #screen-pos .bg-w
 #products-grid{padding-top:8px !important}
 #products-grid>button{transition:transform .12s !important}
 #products-grid>button *{text-shadow:none}
-html body #products-grid>button.in-cart{background:repeating-linear-gradient(135deg,#f0fdf4 0 10px,#bbf7d0 10px 20px) !important;background-image:repeating-linear-gradient(135deg,#f0fdf4 0 10px,#bbf7d0 10px 20px) !important;border:3px solid #16a34a !important;box-shadow:0 0 0 3px rgba(22,163,74,.35),0 8px 20px -8px rgba(22,163,74,.6) !important}
-html body #products-grid>button.in-cart .font-bold,html body #products-grid>button.in-cart span.font-bold,html body #products-grid>button.in-cart .text-slate-700,html body #products-grid>button.in-cart .text-slate-800,html.nt.dark body #products-grid>button.in-cart>div:first-child>span:first-child{color:#052e16 !important;text-shadow:none !important;font-weight:900 !important}
-html body #products-grid>button.in-cart span.font-mono,html body #products-grid>button.in-cart b.font-mono{background:#15803d !important;color:#fff !important;border:0 !important}
-html body #products-grid>button.in-cart{overflow:visible !important}
+html body #products-grid>button.in-cart.in-cart{background:repeating-linear-gradient(135deg,#f0fdf4 0 10px,#bbf7d0 10px 20px) !important;background-image:repeating-linear-gradient(135deg,#f0fdf4 0 10px,#bbf7d0 10px 20px) !important;border:3px solid #16a34a !important;box-shadow:0 0 0 3px rgba(22,163,74,.35),0 8px 20px -8px rgba(22,163,74,.6) !important}
+html body #products-grid>button.in-cart.in-cart .font-bold,html body #products-grid>button.in-cart.in-cart span.font-bold,html body #products-grid>button.in-cart.in-cart .text-slate-700,html body #products-grid>button.in-cart.in-cart .text-slate-800,html.nt.dark body #products-grid>button.in-cart.in-cart>div:first-child>span:first-child{color:#052e16 !important;text-shadow:none !important;font-weight:900 !important}
+html body #products-grid>button.in-cart.in-cart span.font-mono,html body #products-grid>button.in-cart.in-cart b.font-mono{background:#15803d !important;color:#fff !important;border:0 !important}
+html body #products-grid>button.in-cart.in-cart{overflow:visible !important}
 #products-grid{padding-left:8px !important}
-html body #products-grid>button.in-cart::after{content:'✓' !important;left:-8px !important;top:-8px !important;width:24px;height:24px;padding:0 !important;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#16a34a !important;color:#fff !important;font-size:14px !important;line-height:1 !important;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3}
-html body #products-grid>button.in-cart .pm{position:relative;z-index:2;background:#fff !important;border:2px solid #16a34a !important;color:#052e16 !important}
-html body #products-grid>button.in-cart .pm .pm-c{color:#052e16 !important;font-weight:900}
-html.nt body #products-grid>button.in-cart img{top:8px !important;bottom:auto !important;left:8px !important;margin:0 !important;width:min(28%,46px) !important;height:auto !important;max-width:none !important}
+html body #products-grid>button.in-cart.in-cart::after{content:'✓' !important;left:-8px !important;top:-8px !important;width:24px;height:24px;padding:0 !important;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#16a34a !important;color:#fff !important;font-size:14px !important;line-height:1 !important;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3}
+html body #products-grid>button.in-cart.in-cart .pm{position:relative;z-index:2;background:#fff !important;border:2px solid #16a34a !important;color:#052e16 !important}
+html body #products-grid>button.in-cart.in-cart .pm .pm-c{color:#052e16 !important;font-weight:900}
+html.nt body #products-grid>button.in-cart.in-cart img{top:8px !important;bottom:auto !important;left:8px !important;margin:0 !important;width:min(28%,46px) !important;height:auto !important;max-width:none !important}
 </style>
 <script id="scroll-fix">
 // يمنع السلة والشاشات تتحرك يمين ويسار (أي حاوية مقفول بيها التمرير الأفقي ترجع لمكانها)
@@ -11671,6 +11672,29 @@ html.dark #cart-items-body .cc-hist{background:rgba(255,255,255,.05);border-colo
   var oR = window.renderCart; window.renderCart = function(){ var r = oR.apply(this, arguments); try { draw(); } catch (e) {} return r; };
   var oP = window.pressNumpad; window.pressNumpad = function(v){ try { if (v === 'NEXT' && activeInputEl && activeInputEl._go) { activeInputEl._go(); return; } } catch (e) {} return oP.apply(this, arguments); };
   setTimeout(draw, 800);
+})();
+</script>
+<style id="cctint-css">
+#cart-items-body .cc.cc-pc{background-image:radial-gradient(ellipse at 50% 18%,rgba(var(--pc),.30),rgba(var(--pc),.10) 45%,transparent 75%) !important;border-color:rgba(var(--pc),.55) !important}
+#cart-items-body .cc.cc-pc .cc-wm{opacity:.55 !important}
+#cart-items-body .cc .pc-dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-inline-end:8px;vertical-align:middle;background:rgb(var(--pc));box-shadow:0 0 0 2px rgba(255,255,255,.85),0 1px 4px rgba(0,0,0,.35)}
+</style>
+<script id="cctint-js">
+// بطاقات السلة: لون خفيف حسب لون المادة (أحمر، أصفر، أبيض...) حتى ما تتخربط
+(function(){
+  function run(){
+    var tb = document.getElementById('cart-items-body'); if (!tb || !window.alwaPC) return;
+    tb.querySelectorAll('tr.cc-tr .cc').forEach(function(cc){
+      var im = cc.querySelector('.cc-wm img'), src = im ? im.getAttribute('src') || '' : '';
+      if (cc._pcs === src) return; cc._pcs = src;
+      var c = src.indexOf('data:image/svg') === 0 ? alwaPC(src) : '';
+      var nm = cc.querySelector('.cc-name'), dot = nm && nm.querySelector('.pc-dot');
+      if (c) { cc.style.setProperty('--pc', c); cc.classList.add('cc-pc'); if (nm && !dot) { dot = document.createElement('span'); dot.className = 'pc-dot'; nm.insertBefore(dot, nm.firstChild); } }
+      else { cc.style.removeProperty('--pc'); cc.classList.remove('cc-pc'); if (dot) dot.remove(); }
+    });
+  }
+  var oR = window.renderCart; if (oR) window.renderCart = function(){ var r = oR.apply(this, arguments); try { run(); } catch (e) {} return r; };
+  setTimeout(run, 900);
 })();
 </script>
 </body></html>
