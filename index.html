@@ -11546,4 +11546,83 @@ document.addEventListener('click', function(e){ if (!(e.target.closest && e.targ
   setTimeout(function(){ try { split(); } catch (e) {} }, 800);
 })();
 </script>
+<style id="hist-css">
+#cart-items-body .cc-hist{margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,.12);border:1px dashed rgba(245,158,11,.6);font-size:13px;font-weight:800;line-height:1.7}
+#cart-items-body .cc-hist b{color:#b45309}html.dark #cart-items-body .cc-hist b{color:#fbbf24}
+#cart-items-body .cc-hist .tm{opacity:.65;font-size:11px;font-weight:700}
+#cart-items-body .cc-mbtn{padding:6px 10px;border-radius:999px;font-weight:900;font-size:13px;background:#fff7ed;color:#9a3412;border:2px solid #fb923c}
+#cart-items-body .cc-mrow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#cart-items-body .cc-mrow input{flex:1;min-width:110px;padding:10px;border-radius:12px;border:2px solid #fb923c;font-weight:900;font-size:18px;text-align:center;background:inherit;color:inherit}
+#cart-items-body .cc-mrow button{padding:10px 14px;border-radius:12px;font-weight:900}
+</style>
+<script id="hist-js">
+// سجل التغييرات بكل مادة (الكيلو، العدد، السعر) + زر «➖ نقّص»
+(function(){
+  var FN = { weight: 'الكيلو', bags: 'العدد', price: 'السعر' };
+  function val(it, f){ return Number(f === 'price' ? it.pricePerKg : it[f]) || 0; }
+  var P = new WeakMap();
+  function rec(it, f, a, b, op){ if (a === b) return; (it._hist = it._hist || []).push({ f: f, a: a, b: b, t: Date.now(), op: op || '' }); if (it._hist.length > 30) it._hist.shift(); try { persistCarts(); } catch (e) {} draw(); }
+  var oL = window.liveUpdate;
+  window.liveUpdate = function(index, field, el){
+    var it = cart[index]; var before = it ? val(it, field) : 0;
+    var r = oL.apply(this, arguments);
+    if (it && FN[field]) {
+      var m = P.get(it) || {}; P.set(it, m);
+      if (!m[field]) m[field] = { a: before };
+      clearTimeout(m[field].t);
+      m[field].t = setTimeout(function(){ var st = m[field]; delete m[field]; var now = val(it, field); if (st.a > 0 && now !== st.a) rec(it, field, st.a, now); }, 1500);
+    }
+    return r;
+  };
+  function f3(n){ try { return fmt(n); } catch (e) { return String(n); } }
+  function tm(t){ var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function histHtml(it){
+    var h = it._hist || []; if (!h.length) return '';
+    var by = {}; h.forEach(function(e){ (by[e.f] = by[e.f] || []).push(e); });
+    return Object.keys(by).map(function(f){ var L = by[f]; var chain = [f3(L[0].a)].concat(L.map(function(e){ return (e.op ? '<span style="color:#ea580c">(' + e.op + ')</span> ' : '') + f3(e.b); })).join(' ← ');
+      return '📝 <b>' + FN[f] + ':</b> ' + chain + ' <span class="tm">' + tm(L[L.length - 1].t) + '</span>'; }).join('<br>');
+  }
+  function draw(){
+    var tb = document.getElementById('cart-items-body'); if (!tb || typeof cart === 'undefined') return;
+    tb.querySelectorAll('tr.cc-tr').forEach(function(tr){
+      var inp = tr.querySelector('input[data-idx]'); if (!inp) return; var i = +inp.dataset.idx, it = cart[i]; if (!it) return;
+      var cc = tr.querySelector('.cc'); if (!cc) return;
+      var top = cc.querySelector('.cc-top');
+      if (top && !top.querySelector('.cc-mbtn')) { var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'cc-mbtn'; mb.textContent = '➖ نقّص'; mb.onclick = function(){ openMinus(tr); }; var x = top.querySelector('.cc-x'); top.insertBefore(mb, x || null); }
+      var hd = cc.querySelector('.cc-hist'), html = histHtml(it);
+      if (!html) { if (hd) hd.remove(); return; }
+      if (!hd) { hd = document.createElement('div'); hd.className = 'cc-hist'; cc.appendChild(hd); }
+      if (hd.innerHTML !== html) hd.innerHTML = html;
+    });
+  }
+  function openMinus(tr){
+    var cc = tr.querySelector('.cc'), ex = cc.querySelector('.cc-mrow'); if (ex) { ex.remove(); return; }
+    var inp = tr.querySelector('input[data-idx]'), i = +inp.dataset.idx, it = cart[i]; if (!it) return;
+    var f = it.perUnit ? 'bags' : 'weight', cur = val(it, f);
+    var row = document.createElement('div'); row.className = 'cc-mrow';
+    row.innerHTML = '<span style="font-weight:900">شكد تنقص من ' + FN[f] + ' (' + f3(cur) + ')؟</span><input type="text" inputmode="decimal" placeholder="مثلاً 11"><button type="button" style="background:#ea580c;color:#fff">➖ نقّص</button><button type="button" style="background:#64748b;color:#fff">✕</button>';
+    cc.appendChild(row);
+    var mi = row.querySelector('input'), bs = row.querySelectorAll('button');
+    mi.addEventListener('focus', function(){ try { setActiveInput(mi, 'تنقيص ' + FN[f]); } catch (e) {} });
+    setTimeout(function(){ try { mi.focus(); setActiveInput(mi, 'تنقيص ' + FN[f]); } catch (e) {} }, 30);
+    mi._go = function(){ go(); };
+    var go = function(){
+      var x = parseNum ? parseNum(mi.value) : parseFloat(mi.value); if (!(x > 0)) { try { showToast('اكتب شكد تنقص', true); } catch (e) {} return; }
+      if (x > cur) { try { showToast('ما يصير تنقص أكثر من ' + f3(cur), true); } catch (e) {} return; }
+      var nv = Math.round((cur - x) * 1000) / 1000;
+      var m = P.get(it); if (m && m[f]) { clearTimeout(m[f].t); delete m[f]; }
+      var fi = tr.querySelector('input[data-field="' + f + '"]');
+      if (fi) { fi.value = nv; oL(i, f, fi); } else { it[f] = nv; }
+      rec(it, f, cur, nv, '−' + f3(x));
+      row.remove(); try { activeInputEl = null; } catch (e) {}
+      try { showToast(FN[f] + ': ' + f3(cur) + ' ← ' + f3(nv)); } catch (e) {}
+    };
+    bs[0].onclick = go; bs[1].onclick = function(){ row.remove(); };
+    mi.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  }
+  var oR = window.renderCart; window.renderCart = function(){ var r = oR.apply(this, arguments); try { draw(); } catch (e) {} return r; };
+  var oP = window.pressNumpad; window.pressNumpad = function(v){ try { if (v === 'NEXT' && activeInputEl && activeInputEl._go) { activeInputEl._go(); return; } } catch (e) {} return oP.apply(this, arguments); };
+  setTimeout(draw, 800);
+})();
+</script>
 </body></html>
