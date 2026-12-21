@@ -6600,6 +6600,11 @@ window.printOrderReceipt = function(id){
             syncBusy = false; try { await initSync(); } catch (e) {}
             return;
         }
+        // نظام العلاوي بحساب Google انشال: كل نسخة من البرنامج منفصلة. أي حساب غير حسابات العلوة يطلع
+        try { window.ALWA_RAW_LS.set('alwa__tenant', ''); } catch (e) {}
+        try { await auth.signOut(); } catch (e) {}
+        try { showOnly('screen-login'); var le = document.getElementById('login-error'); if (le) { le.textContent = 'هذا الحساب ما يدخل هنا. ادخل بالاسم وكلمة المرور.'; le.classList.remove('hidden'); } } catch (e) {}
+        return;
         var ctx = null;
         try { ctx = await tenantOf(user); } catch (e) { try { window.mtGate && mtGate('error', { msg: (e && e.code) || String(e) }); } catch (x) {} return; }
         if (!ctx) { try { window.mtGate && mtGate('register', { user: user }); } catch (e) {} return; }
@@ -10193,7 +10198,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
       else if (!/popup-closed|cancelled-popup/.test(c)) toast(c === 'auth/unauthorized-domain' || c === 'auth/operation-not-allowed' ? 'الدخول بـ Google بعده ما مفعّل بالسيرفر' : 'ما صار الدخول: ' + c, true);
     }
   };
-  function loginBtn(){
+  function loginBtn(){ var o = document.getElementById('mt-gbtn'); if (o) o.remove(); return;
     var s = document.getElementById('screen-login'); if (!s || document.getElementById('mt-gbtn')) return;
     var btn = s.querySelector('button[onclick="doLogin()"]'); if (!btn) return;
     var w = document.createElement('div'); w.id = 'mt-gbtn'; w.className = 'mt-3';
@@ -10292,7 +10297,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
     }
     b.style.display = canAdmin() && (!window.devCanAdmin || devCanAdmin()) ? '' : 'none';
     var bd = document.getElementById('admin-badge'); if (bd && pendN > 0 && bd.textContent !== String(pendN)) { bd.textContent = pendN; bd.classList.remove('hidden'); }
-    var l = document.getElementById('admin-lbl'); if (l) l.textContent = window.ME && ME.sup ? 'العلاوي والأجهزة' : 'علوتي والعمال';
+    var l = document.getElementById('admin-lbl'); if (l) l.textContent = window.ME && ME.sup ? 'الأجهزة' : 'علوتي والعمال';
   }
   setInterval(function(){ try { ensureTab(); } catch (e) {} }, 1500);
   var raw = window.switchTabRaw;
@@ -10359,7 +10364,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
             + (d.status === 'pending' ? '<button type="button" class="mt-sbtn ok" onclick="mtSetSt(\'' + t.id + '\',\'active\',this)">موافقة</button><button type="button" class="mt-sbtn bad" onclick="mtSetSt(\'' + t.id + '\',\'blocked\',this)">رفض</button>'
               : d.status === 'active' ? '<button type="button" class="mt-sbtn bad" onclick="mtSetSt(\'' + t.id + '\',\'blocked\',this)">إيقاف</button>'
               : '<button type="button" class="mt-sbtn ok" onclick="mtSetSt(\'' + t.id + '\',\'active\',this)">إرجاع</button>') + '</div></div>'; }).join('') : '<div class="mt-empty">لسه محد سجّل</div>';
-        h += '</div>';
+        h += '</div>'; h = '';
         h += loginsCard(ss.docs);
         var byAcc = groupBy(ss.docs, function(x){ return x.data().email || x.data().uid; });
         h += '<div class="mt-card2"><h3>📱 الأجهزة اللي فاتحة البرنامج</h3><p class="mt-sub2">كل حساب والأجهزة اللي دخل منها. «إخراج» يطلّعه من هذاك الجهاز.</p>';
@@ -11148,7 +11153,7 @@ body.dev-limited #tab-btn-admin{display:none !important}
   window.devLater = function(d){ dismiss(d); };
   function H(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function notify(sid, data){
-    var d = devOf(sid); if (!d) return; if (shown[d]) { var ex = document.getElementById('dvn-' + d); if (ex) { var hd = ex.querySelector('.hd'), sm = ex.querySelectorAll('small')[1]; if (hd) hd.textContent = data.dname ? '🔔 ' + data.dname + ' يريد يدخل' : '🔔 جهاز جديد يريد يدخل'; if (sm) sm.textContent = data.ua || 'جهاز'; } return; } shown[d] = 1;
+    var d = devOf(sid); if (!d) return; if (!data.dname) { var mm = String(data.ua || '').match(/^👤 (.+?) · /); if (mm) data = Object.assign({}, data, { dname: mm[1] }); } if (shown[d]) { var ex = document.getElementById('dvn-' + d); if (ex) { var hd = ex.querySelector('.hd'), sm = ex.querySelectorAll('small')[1]; if (hd) hd.textContent = data.dname ? '🔔 ' + data.dname + ' يريد يدخل' : '🔔 جهاز جديد يريد يدخل'; if (sm) sm.textContent = data.ua || 'جهاز'; } return; } shown[d] = 1;
     var box = document.getElementById('dv-new'); if (!box) return;
     var t = ''; try { t = data.first && data.first.toDate ? data.first.toDate().toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }) : ''; } catch (e) {}
     var c = document.createElement('div'); c.className = 'c'; c.id = 'dvn-' + d;
@@ -11925,7 +11930,7 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
 /* devname: كل جهاز يدخل لازم يكتب اسمه، والاسم يطلع بطلب الموافقة وبقائمة الأجهزة */
 (function(){
   function get(){ try { return (ALWA_RAW_LS.get('alwa__devname') || '').trim(); } catch (e) { return ''; } }
-  function push(){ try { if (window.ME && ME.uid) { var sid = ALWA_RAW_LS.get('alwa__sid_' + ME.uid); if (sid) (window.rootCol ? rootCol('sessions') : firebase.firestore().collection('sessions')).doc(sid).update({ ua: window.mtDevDesc ? mtDevDesc() : '', dname: get() }).catch(function(){}); } } catch (e) {} }
+  function push(){ try { if (window.ME && ME.uid) { var sid = ALWA_RAW_LS.get('alwa__sid_' + ME.uid); if (sid) (window.rootCol ? rootCol('sessions') : firebase.firestore().collection('sessions')).doc(sid).update({ ua: window.mtDevDesc ? mtDevDesc() : '' }).catch(function(){}); } } catch (e) {} }
   window.devNameAsk = function(){ var w = document.getElementById('dvn-ask'), i = document.getElementById('dvn-in'); if (!w) return; i.value = get(); w.classList.add('on'); setTimeout(function(){ try { i.focus(); } catch (e) {} }, 50); };
   function save(){
     var i = document.getElementById('dvn-in'), v = (i.value || '').replace(/\s+/g, ' ').trim(), er = document.getElementById('dvn-er');
