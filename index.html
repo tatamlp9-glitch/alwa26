@@ -11855,4 +11855,47 @@ html[data-deco='dots'] .deco-s{background-image:url("data:image/svg+xml,%3Csvg%2
   try { var st = document.getElementById('theme-css'); if (st) st.dataset.t = ''; applyAppearance(); } catch (e) {}
 })();
 </script>
+<style id="npopt-css">
+#np-opts{display:inline-flex;gap:6px;align-items:center}
+#np-opts button{font-size:12px;font-weight:900;padding:4px 9px;border-radius:9px;border:1px solid rgba(148,163,184,.55);background:rgba(148,163,184,.15);color:inherit;line-height:1.2;min-width:40px}
+#np-opts button.on{background:#0f766e;border-color:#0f766e;color:#fff}
+#numpad-panel.np-off #np-opts{display:none}
+#np-grid.np-rev>:nth-child(9){order:1}#np-grid.np-rev>:nth-child(10){order:2}#np-grid.np-rev>:nth-child(11){order:3}#np-grid.np-rev>:nth-child(4){order:4}
+#np-grid.np-rev>:nth-child(5){order:5}#np-grid.np-rev>:nth-child(6){order:6}#np-grid.np-rev>:nth-child(7){order:7}#np-grid.np-rev>:nth-child(8){order:8}
+#np-grid.np-rev>:nth-child(1){order:9}#np-grid.np-rev>:nth-child(2){order:10}#np-grid.np-rev>:nth-child(3){order:11}#np-grid.np-rev>:nth-child(12){order:12}
+#np-grid.np-rev>:nth-child(n+13){order:13}
+</style>
+<script id="npopt-js">
+/* npopt: زرين صغار يم «إخفاء»: أرقام إنجليزي (123) و ترتيب الأرقام من جوه (7 8 9 فوق) */
+(function(){
+  function g(k){ try { return localStorage.getItem('alwa__np' + k) === '1'; } catch (e) { return false; } }
+  function sv(k, v){ try { localStorage.setItem('alwa__np' + k, v ? '1' : '0'); } catch (e) {} }
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function apply(){
+    var gr = document.getElementById('np-grid'); if (!gr) return;
+    var en = g('en'), rv = g('rev');
+    if (en) gr.setAttribute('data-noar', ''); else gr.removeAttribute('data-noar');
+    gr.querySelectorAll('.np').forEach(function(b){
+      var m = (b.getAttribute('onclick') || '').match(/pressNumpad\('([0-9.]+)'\)/); if (!m) return;
+      var t = en ? m[1] : (function(){ try { return arOn() ? arD(m[1]) : m[1]; } catch (e) { return m[1]; } })();
+      if (b.textContent !== t) b.textContent = t;
+    });
+    gr.classList.toggle('np-rev', rv);
+    var a = document.getElementById('np-en'), b2 = document.getElementById('np-rv');
+    if (a) { a.classList.toggle('on', en); a.textContent = en ? '123' : '١٢٣'; a.setAttribute('data-noar', ''); a.title = en ? 'رجّع الأرقام عربي' : 'خلّي الأرقام إنجليزي'; }
+    if (b2) { b2.classList.toggle('on', rv); b2.title = rv ? 'الأرقام من فوق (1 2 3 فوق)' : 'الأرقام من جوه (1 2 3 جوه)'; }
+  }
+  function mk(){
+    var h = document.getElementById('np-hide'); if (!h || document.getElementById('np-opts')) return;
+    var w = document.createElement('span'); w.id = 'np-opts';
+    w.innerHTML = '<button type="button" id="np-en" data-noar></button><button type="button" id="np-rv">⇅</button>';
+    h.parentNode.insertBefore(w, h);
+    w.querySelector('#np-en').onclick = function(){ sv('en', !g('en')); apply(); };
+    w.querySelector('#np-rv').onclick = function(){ sv('rev', !g('rev')); apply(); };
+    apply();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
+  setTimeout(mk, 1500);
+})();
+</script>
 </body></html>
