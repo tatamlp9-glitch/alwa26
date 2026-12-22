@@ -2895,7 +2895,7 @@ function renderProfit() {
         const bk = bucket(v.ts || 0), S = () => series[bk] || (series[bk] = { inv: 0, kg: 0, sales: 0, prof: 0, com: 0 });
         if (!hasSel) { const sr = S(); sr.inv++; sr.com += Number(v.commission) || 0; commission += Number(v.commission) || 0; invSel.add(v.id); }
         (v.items || []).forEach(i => {
-            const tot = Number(i.total) || 0, w = Number(i.weight) || 0;
+            const tot = Number(i.total) || 0, w = Number(i.weight) || 0, cq = i.perUnit ? (Number(i.bags) || 0) : w;   // cq: الكمية اللي ينضرب بيها سعر الشراء
             if (i.farmerId) {
                 if (!hasSel) farmerSales += tot;
                 const fo = fper[i.farmerId] || (fper[i.farmerId] = { id: i.farmerId, name: i.farmerName || '', kg: 0, sales: 0, invs: new Set(), items: {} });
@@ -2906,13 +2906,13 @@ function renderProfit() {
             }
             const pr = products.find(x => String(x.id) === String(i.id)), key = pr ? 'p' + pr.id : 'n' + i.name;
             const o = per[key] || (per[key] = { key, id: pr ? pr.id : null, name: pr ? pr.name : i.name, p: pr, kg: 0, bags: 0, sales: 0, invs: new Set(), cost: pr && pr.cost > 0 ? pr.cost : 0, costed: 0, prof: 0 });
-            o.kg += w; o.bags += Number(i.bags) || 0; o.sales += tot; o.invs.add(v.id); (o.lines || (o.lines = [])).push({ v, i, w, tot });
-            if (o.cost > 0) { o.prof += tot - o.cost * w; o.costed += tot; }
+            o.kg += w; o.bags += Number(i.bags) || 0; o.sales += tot; o.invs.add(v.id); (o.lines || (o.lines = [])).push({ v, i, w, tot, cq });
+            if (o.cost > 0) { o.prof += tot - o.cost * cq; o.costed += tot; }
             if (hasSel && !profSel.has(key)) return;
             const sr = S();
             if (hasSel) { if (!invSel.has(v.id)) { invSel.add(v.id); sr.inv++; } const cm = i.noCom ? 0 : tot * (Number(v.rate) || 0) / 100; sr.com += cm; commission += cm; }
             kgT += w; salesT += tot; sr.kg += w; sr.sales += tot;
-            if (o.cost > 0) { const pf = tot - o.cost * w; profT += pf; costedSales += tot; sr.prof += pf; }
+            if (o.cost > 0) { const pf = tot - o.cost * cq; profT += pf; costedSales += tot; sr.prof += pf; }
         });
     });
     let rows = Object.values(per);
@@ -2937,7 +2937,7 @@ function renderProfit() {
         const avg = r.kg > 0 ? Math.round(r.sales / r.kg) : 0, pct = r.costed > 0 ? Math.round(r.prof / r.costed * 100) : null;
         const rk = r.key, open = profOpen === rk, chk = profSel.has(rk);
         const det = open ? `<tr><td colspan="8" class="p-0"><div class="m-2 p-2 rounded-xl bg-brand-50 border border-brand-200"><div class="flex flex-wrap items-center justify-between gap-2 mb-1.5"><div class="text-xs font-black text-brand-700">🧾 الوصلات اللي انباعت بيها «${esc(r.name)}» (${r.lines.length})</div><button onclick="event.stopPropagation();reportProfitProduct('${rk.replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-slate-800 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-print ml-1"></i> وصلة هالمادة فقط</button></div>${(() => { const g = {}; r.lines.forEach(L => { const k = Number(L.i.pricePerKg) || 0; const x = g[k] || (g[k] = { kg: 0, tot: 0, n: new Set() }); x.kg += L.w; x.tot += L.tot; x.n.add(L.v.id); }); return '<div class="flex flex-wrap gap-1.5 mb-2">' + Object.keys(g).map(Number).sort((x, y) => y - x).map(k => `<div class="px-2.5 py-1.5 rounded-lg bg-white border border-brand-300 text-xs"><b class="font-mono text-brand-700">${fmt(k)}</b> د.ع/كغم ← <b class="font-mono">${fk(g[k].kg)}</b> كغم · ${g[k].n.size} وصلة · <span class="font-mono">${fmt(g[k].tot)}</span></div>`).join('') + '</div>'; })()}
-<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b border-brand-200"><th class="p-1.5 text-right">الوصلة</th><th class="p-1.5 text-right">التاريخ</th><th class="p-1.5 text-right">الزبون</th><th class="p-1.5">كيلو</th><th class="p-1.5">سعر البيع</th><th class="p-1.5">المبلغ</th><th class="p-1.5">الربح</th><th class="p-1.5"></th></tr></thead><tbody>${r.lines.sort((x, y) => (y.v.ts || 0) - (x.v.ts || 0)).map(L => { const pf = r.cost > 0 ? L.tot - r.cost * L.w : null; return `<tr class="border-b border-brand-100"><td class="p-1.5"><button onclick="event.stopPropagation();reprintInvoice(${L.v.id})" class="px-2 py-0.5 rounded-lg bg-white border border-brand-300 text-brand-700 font-black">#${L.v.id}</button></td><td class="p-1.5 whitespace-nowrap">${esc(L.v.date || '')}</td><td class="p-1.5">${esc(L.v.customer || '')}</td><td class="p-1.5 text-center font-mono font-bold">${fk(L.w)}</td><td class="p-1.5 text-center font-mono">${fmt(Number(L.i.pricePerKg) || 0)}</td><td class="p-1.5 text-center font-mono">${fmt(L.tot)}</td><td class="p-1.5 text-center font-mono font-black ${pf == null ? 'text-slate-300' : pfCls(pf)}">${pf == null ? '—' : fmt(Math.round(pf))}</td><td class="p-1.5 whitespace-nowrap"><button onclick="event.stopPropagation();openInvEdit(${L.v.id})" class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 ml-1" title="تعديل أرقام الوصلة"><i class="fa-solid fa-pen"></i></button><button onclick="event.stopPropagation();deleteInvItem(${L.v.id},${L.v.items.indexOf(L.i)})" class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 ml-1" title="حذف هذه المادة فقط من الوصلة"><i class="fa-solid fa-eraser"></i></button><button onclick="event.stopPropagation();deleteInvoice(${L.v.id})" class="w-7 h-7 rounded-lg bg-red-100 text-red-600" title="حذف الوصلة كاملة"><i class="fa-solid fa-trash"></i></button></td></tr>`; }).join('')}</tbody></table></div><p class="text-[10px] text-slate-500 mt-1.5">زر الحذف يحذف الوصلة كاملة (بكل موادها) وينقلها للمحذوفات، وتكدر ترجعها.</p></div></td></tr>` : '';
+<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b border-brand-200"><th class="p-1.5 text-right">الوصلة</th><th class="p-1.5 text-right">التاريخ</th><th class="p-1.5 text-right">الزبون</th><th class="p-1.5">كيلو</th><th class="p-1.5">سعر البيع</th><th class="p-1.5">المبلغ</th><th class="p-1.5">الربح</th><th class="p-1.5"></th></tr></thead><tbody>${r.lines.sort((x, y) => (y.v.ts || 0) - (x.v.ts || 0)).map(L => { const pf = r.cost > 0 ? L.tot - r.cost * L.cq : null; return `<tr class="border-b border-brand-100"><td class="p-1.5"><button onclick="event.stopPropagation();reprintInvoice(${L.v.id})" class="px-2 py-0.5 rounded-lg bg-white border border-brand-300 text-brand-700 font-black">#${L.v.id}</button></td><td class="p-1.5 whitespace-nowrap">${esc(L.v.date || '')}</td><td class="p-1.5">${esc(L.v.customer || '')}</td><td class="p-1.5 text-center font-mono font-bold">${fk(L.w)}</td><td class="p-1.5 text-center font-mono">${fmt(Number(L.i.pricePerKg) || 0)}</td><td class="p-1.5 text-center font-mono">${fmt(L.tot)}</td><td class="p-1.5 text-center font-mono font-black ${pf == null ? 'text-slate-300' : pfCls(pf)}">${pf == null ? '—' : fmt(Math.round(pf))}</td><td class="p-1.5 whitespace-nowrap"><button onclick="event.stopPropagation();openInvEdit(${L.v.id})" class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 ml-1" title="تعديل أرقام الوصلة"><i class="fa-solid fa-pen"></i></button><button onclick="event.stopPropagation();deleteInvItem(${L.v.id},${L.v.items.indexOf(L.i)})" class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 ml-1" title="حذف هذه المادة فقط من الوصلة"><i class="fa-solid fa-eraser"></i></button><button onclick="event.stopPropagation();deleteInvoice(${L.v.id})" class="w-7 h-7 rounded-lg bg-red-100 text-red-600" title="حذف الوصلة كاملة"><i class="fa-solid fa-trash"></i></button></td></tr>`; }).join('')}</tbody></table></div><p class="text-[10px] text-slate-500 mt-1.5">زر الحذف يحذف الوصلة كاملة (بكل موادها) وينقلها للمحذوفات، وتكدر ترجعها.</p></div></td></tr>` : '';
         return `<tr onclick="profToggle('${rk.replace(/'/g, "\\'")}')" class="border-b border-slate-100 cursor-pointer ${open ? 'bg-brand-50' : 'hover:bg-slate-50'} ${hasSel && !chk ? 'opacity-45' : ''}"><td class="p-2 font-bold whitespace-nowrap"><input type="checkbox" ${chk ? 'checked' : ''} onclick="event.stopPropagation();profSelToggle('${rk.replace(/'/g, "\\'")}',this.checked)" class="w-5 h-5 accent-brand-600 align-middle ml-2"><span class="text-brand-600 ml-1 text-xs">${open ? '▼' : '◀'}</span><span class="inline-block align-middle ml-1">${r.p ? picOf(r.p, 22) : ''}</span>${esc(r.name)}</td><td class="p-2 text-center">${r.invs.size}</td><td class="p-2 text-center font-mono font-bold">${fk(r.kg)}</td><td class="p-2 text-center font-mono">${fmt(avg)}</td><td class="p-2 text-center font-mono">${fmt(r.sales)}</td>
             <td class="p-2 text-center">${r.p ? `<input type="text" inputmode="decimal" onclick="event.stopPropagation()" value="${r.cost > 0 ? r.cost : ''}" placeholder="سعر الشراء" onchange="setCost('${r.id}',this.value)" class="w-24 p-1.5 text-center border ${r.cost > 0 ? 'border-slate-300' : 'border-amber-400 bg-amber-50'} rounded-lg font-bold text-xs text-slate-800">` : '<span class="text-slate-400 text-xs">محذوفة</span>'}</td>
             <td class="p-2 text-center font-mono font-black ${pfCls(r.prof)}">${r.cost > 0 ? fmt(Math.round(r.prof)) : '—'}</td><td class="p-2 text-center text-xs font-bold ${pct == null ? 'text-slate-300' : pfCls(r.prof)}">${pct == null ? '—' : pct + '%'}</td></tr>${det}`;
@@ -3008,7 +3008,7 @@ function reportProfit() {
 function reportProfitProduct(k) {
     renderProfit(); const r = (profLast ? profLast.rows : []).find(x => (x.p ? 'p' + x.p.id : 'n' + x.name) === k); if (!r) { showToast('ما كو مبيعات للمادة بهالفترة', true); return; }
     const L = r.lines.slice().sort((x, y) => (x.v.ts || 0) - (y.v.ts || 0));
-    const rows = L.map(l => [String(l.v.id), String(l.v.date || '').split(' ')[0], String(l.v.customer || ''), fk(l.w), fmt(Number(l.i.pricePerKg) || 0), fmt(l.tot), r.cost > 0 ? fmt(Math.round(l.tot - r.cost * l.w)) : '—']);
+    const rows = L.map(l => [String(l.v.id), String(l.v.date || '').split(' ')[0], String(l.v.customer || ''), fk(l.w), fmt(Number(l.i.pricePerKg) || 0), fmt(l.tot), r.cost > 0 ? fmt(Math.round(l.tot - r.cost * l.cq)) : '—']);
     openReport({
         title: 'وصلة مادة: ' + r.name, sub: profLabel(),
         cols: [{ h: 'الوصل', w: 9 }, { h: 'التاريخ', w: 19 }, { h: 'الزبون', w: 20 }, { h: 'كيلو', w: 11 }, { h: 'سعر الكيلو', w: 13 }, { h: 'المبلغ', w: 14 }, { h: 'الربح', w: 14 }],
@@ -4526,7 +4526,7 @@ function refreshOrders() {
 function findItem(oid, idx) { const o = orders.find(x => x.id === oid); return o ? [o, o.items[idx]] : [null, null]; }
 
 // ---------- الطلبيات: سعر + تغيير اسم + حذف مادة ----------
-function itemLine(i) { const w = Number(curQ(i, 'w')) || 0, b = Number(curQ(i, 'b')) || 0, pr = products.find(x => x.name === i.name), pu = !!(pr && pr.perUnit), price = Number(i.price) > 0 ? Number(i.price) : (pr ? Number(pr.defaultPrice) || 0 : 0); return Math.round((pu ? b : (w || b * 10)) * price); }
+function itemLine(i) { const w = Number(curQ(i, 'w')) || 0, b = Number(curQ(i, 'b')) || 0, pr = products.find(x => x.name === i.name), pu = !!(pr && pr.perUnit), price = Number(i.price) > 0 ? Number(i.price) : (pr ? Number(pr.defaultPrice) || 0 : 0); return Math.round((pu ? b : w) * price); }
 function orderLineTotal(o) { return (o.items || []).reduce((a, i) => a + itemLine(i), 0); }
 function setItemPrice(oid, idx, val) {
     const [o, it] = findItem(oid, idx); if (!it) return; it.price = parseFloat(String(val).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))) || 0;
@@ -4585,7 +4585,7 @@ function cartItemFromOrderItem(i) {
     let prod = products.find(p => p.name === i.name), name = i.name;
     if (!prod && !i.bags && !i.weight) { const g = guessFromLine(i.name); if (g) { prod = g.prod; bags = g.bags; weight = g.weight; name = prod.name; } }
     const pu = !!(prod && prod.perUnit);
-    if (!weight && bags && !pu) weight = bags * 10;   // نفس افتراضي الكاشير: 10 كغم للعدد، عدّله إذا يختلف
+    // عدد بدون كيلو = بعدها ما توزنت (ما نخمّن الكيلو)
     const price = Number(i.price) > 0 ? Number(i.price) : (prod ? prod.defaultPrice : 0);
     return { id: prod ? prod.id : 'x' + Math.random().toString(36).slice(2, 7), name, bags, weight: pu ? 0 : weight, pricePerKg: price, total: Math.round((pu ? bags : weight) * price), ...(pu ? { perUnit: true } : {}), ...(prod && prod.noCom ? { noCom: true } : {}) };
 }
@@ -5415,10 +5415,18 @@ const parseNum = v => { const t = String(v == null ? '' : v).replace(/[٠-٩]/g,
         v = v.replace(/[^0-9.]/g, ''); const k = v.indexOf('.');
         return k < 0 ? v : v.slice(0, k + 1) + v.slice(k + 1).replace(/\./g, '');
     }
+    // حقول العدد والكيلو: الفارزة تصير نقطة (3,5 = 3.5). حقول الفلوس تبقى الفارزة للآلاف (1,250)
+    const QF = /^(sa-sk|sa-kg|sa-sb|sa-b|st-boxes|st-kg)$/;
+    function isQty(t) {
+        const f = t.dataset.field; if (f) return f === 'weight' || f === 'bags';
+        if (QF.test(t.id)) return true;
+        const o = (t.getAttribute('oninput') || '') + (t.getAttribute('onchange') || '');
+        return /'(weight|bags)'|\]\.(weight|bags)=|setQty\(|calcSet\(\d+,'w'/.test(o) || t.classList.contains('q-qty');
+    }
     document.addEventListener('input', e => {
         const t = e.target; if (!t || t.tagName !== 'INPUT') return;
         const m = t.getAttribute('inputmode'); if (m !== 'decimal' && m !== 'numeric' && m !== 'tel') return;
-        const before = t.value, after = clean(before, m); if (after === before) return;
+        const before = t.value, after = clean(m === 'decimal' && isQty(t) ? before.replace(/[,،٬]/g, '.') : before, m); if (after === before) return;
         const pos = t.selectionStart; t.value = after;
         try { const np = Math.max(0, (pos == null ? after.length : pos) - (before.length - after.length)); t.setSelectionRange(np, np); } catch (x) {}
         t.classList.remove('bad-key'); void t.offsetWidth; t.classList.add('bad-key'); setTimeout(() => t.classList.remove('bad-key'), 400);
@@ -8833,6 +8841,8 @@ ${context()}`;
   function keys(list){ var cnt = {}; return list.map(function(x){ var n = String(x.name || ''); cnt[n] = (cnt[n] || 0) + 1; return n + '#' + cnt[n]; }); }
   function osig(oi){ return [num(oi.bags), num(oi.weight), oi.done ? 1 : 0, num(oi.pb), num(oi.pw)].join('|'); }
   function snapOf(o){ var m = {}, ks = keys(o.items); o.items.forEach(function(oi, i){ m[ks[i]] = osig(oi); }); return m; }
+  var last = {};   // آخر أرقام السلة اللي تزامنت ويا الطلبية
+  function effOf(sig){ var a = String(sig).split('|').map(num), b = a[2] ? a[3] : a[0], w = a[2] ? a[4] : a[1]; if (!b && !w) { b = a[0]; w = a[1]; } return { bags: b, weight: w }; }
   // سحب: اللي انضاف أو تغيّر بالطلبية (من تبويب الطلبيات) يدخل لسلة الكاشير قبل لا نكتب عليها
   function pull(c, o, items){
     var ok = keys(o.items), ck = keys(items), have = {}, ch = false;
@@ -8844,8 +8854,13 @@ ${context()}`;
       if (!(k in have)) {
         if (!(k in sn)) { items.push(cartItemFromOrderItem(oi)); ch = true; }   // جديدة بالطلبية
       } else if (sn[k] !== '*' && sn[k] !== osig(oi)) {                          // تغيّرت كميتها بالطلبية
-        var ni = cartItemFromOrderItem(oi), li = items[have[k]];
-        if (li && (num(li.bags) !== num(ni.bags) || num(li.weight) !== num(ni.weight))) { li.bags = ni.bags; li.weight = ni.weight; ch = true; }
+        // ناخذ بس الرقم اللي فعلاً تغيّر بالطلبية، ورقم الكاشير اللي توّه انكتب ما ينمسح
+        var ni = cartItemFromOrderItem(oi), li = items[have[k]], bs = effOf(sn[k]), ls = last[c.id + '|' + k];
+        if (li) ['bags', 'weight'].forEach(function(f){
+          var nv = num(ni[f]); if (nv === bs[f] || nv === num(li[f])) return;
+          if (ls && num(li[f]) !== ls[f]) return;
+          li[f] = nv; li.total = Math.round((li.perUnit ? num(li.bags) : num(li.weight)) * num(li.pricePerKg)); ch = true;
+        });
       }
     });
     // انحذفت من الطلبية (من تبويب الطلبيات) وهي موجودة بالسلة
@@ -8859,15 +8874,14 @@ ${context()}`;
       var o = orders.find(function(x){ return x.id === c.orderId; }); if (!o || o.invoiced) return;
       var items = Array.isArray(cart) ? cart : (c.items || []);
       if (pull(c, o, items)) { try { renderCart(); } catch (e) {} try { showToast('➕ انضافت مواد جديدة من الطلبية'); } catch (e) {} }
+      var lk = keys(items); items.forEach(function(ci, i){ last[c.id + '|' + lk[i]] = { bags: num(ci.bags), weight: num(ci.weight) }; });
       var used = {}, out = items.map(function(ci){
         var k = -1; for (var j = 0; j < o.items.length; j++) { if (!used[j] && o.items[j].name === ci.name) { k = j; break; } }
         var b = num(ci.bags), w = ci.perUnit ? 0 : num(ci.weight), pr = num(ci.pricePerKg);
         if (k < 0) return { name: ci.name, bags: b, weight: w, price: pr, done: false, pb: b, pw: w };
         used[k] = 1; var oi = o.items[k];
-        var origW = oi.done ? num(oi.pw) : num(oi.weight), origB = oi.done ? num(oi.pb) : num(oi.bags);
-        if (!origW && b === origB && w === b * 10) w = 0;   // الكيلو الافتراضي (10 للعدد) لا نكتبه على الطلبية
         var n = Object.assign({}, oi, { price: pr });
-        if (oi.done) { n.pb = b; n.pw = w; } else { n.bags = b; n.weight = w; n.pb = b; n.pw = w; }
+        n.bags = b; n.weight = w; n.pb = b; n.pw = w;   // حتى رفع الصح ما يرجّع الرقم القديم
         return n;
       });
       var cust = (c.customer || '').trim();
@@ -11719,7 +11733,7 @@ html.dark #cart-items-body .cc-hist{background:rgba(255,255,255,.05);border-colo
     var inp = tr.querySelector('input[data-idx]'), i = +inp.dataset.idx, it = cart[i]; if (!it) return;
     var f = it.perUnit ? 'bags' : 'weight';
     var row = document.createElement('div'); row.className = 'cc-mrow';
-    row.innerHTML = '<span class="ml"></span><input type="text" inputmode="decimal" placeholder="0">'
+    row.innerHTML = '<span class="ml"></span><input class="q-qty" type="text" inputmode="decimal" placeholder="0">'
       + '<button type="button" class="mup">▲ زيد</button><button type="button" class="mgo">▼ نقّص</button><button type="button" class="mno" aria-label="إلغاء">✕</button>';
     cc.appendChild(row);
     var mi = row.querySelector('input'), ml = row.querySelector('.ml');
