@@ -12241,6 +12241,30 @@ html[data-skin]:not([data-skin="4"]) body #app-owner #screen-manage #manage-prod
 html[data-skin] body #orders-jump button.dn{background:#4f46e5!important;color:#fff!important}
 html[data-skin]:not([data-skin="4"]) body #cart-selbar label{color:#fcd34d!important}
 html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,html[data-lite] #scn i,html[data-lite] #awn i,html[data-lite][data-skin] body #cart-items-body .cc-wm,html[data-lite][data-skin][data-skin][data-skin] body #products-grid>button.in-cart::before{animation:none!important}
+/* ---- خطوط واضحة: لون قوي عكس لون الشاشة، على كل خانة وكل مربع وكل زر ---- */
+html[data-skin="1"]{--ln:#8ff0bb}html[data-skin="2"]{--ln:#a3cbff}html[data-skin="3"]{--ln:#ffb1bd}html[data-skin="4"]{--ln:#14532d}
+html[data-ln="w"]:not([data-skin="4"]){--ln:#ffffff}html[data-ln="g"]{--ln:#ffd24a}html[data-ln="g"][data-skin="4"]{--ln:#a15c00}html[data-ln="k"][data-skin="4"]{--ln:#000}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #screen-pos#screen-pos>div{border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner main :is(.bg-white,.bg-slate-50,.bg-slate-100):is(.border,.border-2):not(button):not(input):not(select){border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body :is(#app-owner main,.fixed[id^="modal-"]:not(#modal-receipt):not(#modal-gate)) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),select,textarea,.pk-btn){border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body .fixed[id^="modal-"]:not(#modal-receipt):not(#modal-gate)>div:first-child{border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body :is(#app-owner main,.fixed[id^="modal-"]:not(#modal-receipt)) :is(.border-b,.border-t):is(.border-slate-100,.border-slate-200,.border-slate-300){border-color:color-mix(in srgb,var(--ln) 65%,var(--su))!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner main :is(button,select).border:not(.in-cart):is(.border-slate-200,.border-slate-300,.border-2),html[data-skin][data-skin][data-skin][data-skin] body #app-owner main :is(.pk-ic,.sn-c,.osum,.osum-tools button,.cc-mbtn){border-color:var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner main button:is(.bg-slate-100,.bg-slate-200,.ofilter-btn,.arange-btn,.drange-btn,.dfilter-btn,.cat-btn):not(.pm):not(.absolute){box-shadow:inset 0 0 0 2px var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner main .osum-row{border-color:color-mix(in srgb,var(--ln) 60%,var(--su))!important}html[data-skin][data-skin][data-skin][data-skin] body #app-owner main .osum-p{border-color:color-mix(in srgb,var(--ln) 75%,var(--su))!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #cart-items-body .cc.cc{border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #cart-items-body tr.cc-nw .cc.cc{border-color:#ff5a5a!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #cart-items-body#cart-items-body tr.cc-nw input.cc-need{border:2.5px dashed #ff5a5a!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #orders-list .ticket{border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #orders-list .divide-y>div:not(.bg-emerald-500\/10){box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ln) 60%,var(--s2))}
+html[data-skin][data-skin][data-skin][data-skin]:not([data-skin="4"]) body #app-owner#app-owner main :is(.border-amber-200,.border-amber-300){border-color:#fbbf24!important}html[data-skin][data-skin][data-skin][data-skin]:not([data-skin="4"]) body #app-owner#app-owner main :is(.border-rose-200,.border-red-200,.bg-rose-50,.bg-red-50){border-color:#ff7f92!important}
+html[data-skin][data-skin][data-skin][data-skin][data-skin="4"] body #app-owner#app-owner main :is(.border-amber-200,.border-amber-300,.sync-btn){border-color:#b45309!important}html[data-skin][data-skin][data-skin][data-skin][data-skin="4"] body #app-owner#app-owner main :is(.border-rose-200,.border-red-200,.border-red-300,.bg-rose-50,.bg-red-50){border-color:#be123c!important}html[data-skin][data-skin][data-skin][data-skin][data-skin="4"] body #app-owner#app-owner main :is(.border-emerald-200,.border-emerald-300,.border-brand-200){border-color:#15803d!important}html[data-skin][data-skin][data-skin][data-skin][data-skin="4"] body #app-owner#app-owner main .bg-lime-100{border-color:#4d7c0f!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner#app-owner #cart-items-body .cc-com{border:2px solid var(--ln)!important}html[data-skin][data-skin][data-skin][data-skin] body #app-owner#app-owner #cart-items-body .cc-x{border:2px solid #ef4444!important}
+html[data-skin][data-skin][data-skin][data-skin] body :is(#icon-palette,#fic-grid){border:2px solid var(--ln)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #products-grid>button:not(.in-cart){box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ln) 62%,transparent),0 8px 16px rgba(0,0,0,.18)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #np-grid :is(.np,button){box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ln) 70%,transparent),0 3px 0 rgba(0,0,0,.2)!important}
+html[data-skin][data-skin][data-skin][data-skin] body #app-owner #screen-pos button.border:not(.in-cart),html[data-skin][data-skin][data-skin][data-skin] body :is(#np-en,#np-rv,#active-field-indicator),html[data-skin][data-skin][data-skin][data-skin] body #app-owner #screen-pos button:is([class*="border-slate"]):not(.in-cart){border-color:var(--ln)!important}
+#skin-card .lnb{display:flex;align-items:center;gap:8px}#skin-card .lnb i{width:30px;height:30px;margin:0;border-radius:8px;background:none;border:4px solid}
 @media print{#scn,.dz{display:none!important}}
 
 /* ---- وصلات جديدة m1..m7: تصميم واحد للطباعة والصورة والـPDF ---- */
@@ -12510,12 +12534,15 @@ html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,
     if (!d) { H.removeAttribute('data-dz'); return; }
     H.setAttribute('data-dz', v); document.querySelectorAll('.dz').forEach(function(e){ e.style.setProperty('--dr', d[2]); e.style.setProperty('--dt', ({ veg: 16, lights: 7, vine: 6 }[v] || 3.2) + 's'); e.firstChild.style.backgroundImage = 'url(deco/' + v + '.webp)'; });
   }
-  S.onMark = function(){ scene(); edge(); };
+  function lines(){ var v = LS.get('alwa__sk_ln') || ''; if (/^[wgk]$/.test(v)) H.setAttribute('data-ln', v); else H.removeAttribute('data-ln'); }
+  window.skinLn = function(v){ LS.set('alwa__sk_ln', v); if (!S.cur()) skinSet('auto'); else { lines(); S.card(true); } };
+  S.onMark = function(){ scene(); edge(); lines(); };
   window.skinBg = function(v){ LS.set('alwa__sk_bg', v); if (!S.cur()) skinSet('auto'); else { scene(); S.card(true); } };
   window.skinDz = function(v){ LS.set('alwa__sk_dz', v); if (!S.cur()) skinSet('auto'); else { edge(); S.card(true); } };
   S.extra = function(){
     var b = LS.get('alwa__sk_bg') || '', z = LS.get('alwa__sk_dz') || 'rope'; if (!BGS.some(function(x){ return x[0] === b; })) b = '';
-    return '<h3>خلفيات حقيقية</h3><div class="sk ph"><button type="button" class="' + (b ? '' : 'on') + '" onclick="skinBg(\'\')"><i style="background:linear-gradient(135deg,var(--bg,#0f172a),var(--h2,#16a34a))"></i>بدون صورة</button>'
+    var ln = LS.get('alwa__sk_ln') || '', day = S.cur() === 4, LN = [['', 'تلقائي', 'var(--c500)'], day ? ['k', 'أسود', '#000'] : ['w', 'أبيض', '#fff'], ['g', 'ذهبي', day ? '#a15c00' : '#ffd24a']];
+    return '<h3>لون الخطوط والحدود</h3><div class="sk">' + LN.map(function(x){ return '<button type="button" class="lnb ' + (ln === x[0] ? 'on' : '') + '" onclick="skinLn(\'' + x[0] + '\')"><i style="border-color:' + x[2] + '"></i>' + x[1] + '</button>'; }).join('') + '</div><h3>خلفيات حقيقية</h3><div class="sk ph"><button type="button" class="' + (b ? '' : 'on') + '" onclick="skinBg(\'\')"><i style="background:linear-gradient(135deg,var(--bg,#0f172a),var(--h2,#16a34a))"></i>بدون صورة</button>'
       + BGS.map(function(x){ return '<button type="button" class="' + (b === x[0] ? 'on' : '') + '" onclick="skinBg(\'' + x[0] + '\')"><i style="background-image:url(bg/' + x[0] + '_t.webp)"></i>' + x[1] + '</button>'; }).join('') + '</div>'
       + '<h3>الحواف (تتحرك على يمين ويسار الشاشة)</h3><div class="sk">' + DZ.map(function(x){ return '<button type="button" class="dzb ' + (z === x[0] ? 'on' : '') + '" onclick="skinDz(\'' + x[0] + '\')"><i style="background-image:url(deco/' + x[0] + '.webp)"></i>' + x[1] + '</button>'; }).join('') + '<button type="button" class="dzb ' + (z === 'none' ? 'on' : '') + '" onclick="skinDz(\'none\')">بدون</button></div>';
   };
