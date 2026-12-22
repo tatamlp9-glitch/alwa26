@@ -12039,6 +12039,22 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
     go(idx); setTimeout(function(){ go(idx); }, 250);
     try { showToast('👈 ' + product.name + ' موجودة بالسلة'); } catch (e) {}
   };
+  // ضغطات سريعة على المربع: + و − ما يشتغلون إلا إذا مرّت ثانية ونص من آخر ضغطة على المربع
+  // (أول ضغطة تطلّع شريط + − تحت الإصبع، فالضغطة الثانية جانت تنزل على + وتزيد سطر)
+  document.addEventListener('pointerdown', function(e){
+    var b = e.target.closest && e.target.closest('#products-grid > button'); if (!b) return;
+    if (e.target.closest('.pm')) return;
+    b._tapT = Date.now();
+  }, true);
+  document.addEventListener('click', function(e){
+    var pm = e.target.closest && e.target.closest('#products-grid > button .pm-p, #products-grid > button .pm-m'); if (!pm) return;
+    var b = pm.closest('button'); if (!b) return;
+    var last = Math.max(b._tapT || 0, b._inT || 0);
+    if (Date.now() - last < 1500) { e.stopPropagation(); e.preventDefault(); if (b._p) window.addToCart(b._p); }
+  }, true);
+  setInterval(function(){ document.querySelectorAll('#products-grid > button.in-cart').forEach(function(b){ if (!b._inSeen) { b._inSeen = 1; b._inT = Date.now(); } }); document.querySelectorAll('#products-grid > button:not(.in-cart)').forEach(function(b){ b._inSeen = 0; }); }, 150);
+  var mct = window.markCartTiles;
+  if (typeof mct === 'function') window.markCartTiles = function(){ var pre = {}; document.querySelectorAll('#products-grid > button[data-pid]').forEach(function(b){ pre[b.dataset.pid] = b.classList.contains('in-cart'); }); var r = mct.apply(this, arguments); document.querySelectorAll('#products-grid > button.in-cart').forEach(function(b){ if (!pre[b.dataset.pid]) { b._inT = Date.now(); b._inSeen = 1; } }); return r; };
   // الضغط على الرقم بنص شريط − / + يروح لسطرها هم
   document.addEventListener('click', function(e){
     var c = e.target.closest && e.target.closest('#products-grid > button .pm-c'); if (!c) return;
