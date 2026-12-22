@@ -12229,6 +12229,9 @@ html[data-skin]:not([data-skin="4"]) body .fixed[id^="modal-"]:not(#modal-receip
 html[data-skin]:not([data-skin="4"]) body .fixed[id^="modal-"]:not(#modal-receipt):not(#modal-gate) :is(.bg-white,.bg-slate-50,.bg-slate-100){background-color:var(--s2)!important}
 html[data-skin]:not([data-skin="4"]) body #m-farmer-box label{color:#fcd34d!important}
 html[data-skin]:not([data-skin="4"]) body #screen-settings #set-nav{background:var(--su)!important;border-color:var(--ln)!important}html[data-skin]:not([data-skin="4"]) body #screen-settings .sn-c:not(.on):not(.active){background:var(--s2)!important;border-color:var(--ln)!important}
+/* صفحة المواد: الأرقام تبين */
+html[data-skin]:not([data-skin="4"]) body #app-owner #screen-manage #manage-products-list input:not([type=checkbox]){color:#fff!important;-webkit-text-fill-color:#fff}
+html[data-skin]:not([data-skin="4"]) body #app-owner #screen-manage #manage-products-list>*{background:color-mix(in srgb,var(--s2) 70%,var(--su))!important;border-color:var(--ln)!important}
 /* ---- شاشة اختيار الصورة ---- */
 .pk3{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:14px;border:2px solid transparent;background:rgba(148,163,184,.13);transition:transform .15s}.pk3:active{transform:scale(.9)}.pk3 img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 5px 4px rgba(0,0,0,.28))}.pk3 span{font-size:11px;font-weight:800;line-height:1.2;text-align:center;color:inherit}.pk3.on{border-color:#16b364;background:rgba(22,179,100,.24)}
 .pk3q{width:100%;margin:0 0 8px;padding:9px 14px;border-radius:12px;border:1.5px solid rgba(148,163,184,.5);font-weight:700;font-size:16px}
@@ -12321,25 +12324,27 @@ html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,
       fetch('veg3d2.json').then(function(r){ return r.json(); }).then(function(j){ Object.keys(j).forEach(function(k){ m[k] = blob(j[k]); }); redraw(); if (S.onImg) S.onImg(); }).catch(function(){});
     }).catch(function(){ load.b = 0; setTimeout(load, 30000); });
   }
-  var MORE = [[/^اسود|^أسود/, 'eggplant'], [/حامض/, 'lemon'], [/شامي(?!\S* (?:بيض|أبيض))/, 'corn'], [/كولندي/, 'pumpkin'], [/بطبط/, 'greenpepper']];
+  var MORE = [[/^اسود|^أسود/, 'eggplant'], [/حامض/, 'lemon'], [/شامي(?!\S* (?:بيض|أبيض))/, 'corn'], [/كولندي/, 'pumpkin'], [/بطبط/, 'greenpepper'], [/كرمتين|كرماتين/, 'kumquat']];
+  var EMPTY = 'data:image/svg+xml;utf8,'; function empty(i){ return i === EMPTY || i === 'data:image/svg+xml;utf8'; }
   function mk(i){ if (!svg) { svg = {}; MARKET.forEach(function(x){ svg[mktUri(x[0])] = x[0]; }); } return svg[i]; }
   function keyOf(p){
     if (!p) return '';
-    if (p.img) { if (String(p.img).indexOf('data:image/svg') !== 0) return '';   // صورة المستخدم تبقى
+    if (p.img && !empty(p.img)) { if (String(p.img).indexOf('data:image/svg') !== 0) return '';   // صورة المستخدم تبقى
       if (mk(p.img)) return mk(p.img); }
-    var n = String(p.name || ''), f = function(x){ return x[0].test(n); }, m = S.pick(MORE.filter(f), n) || MKT_NAMES.find(f);
+    var n = String(p.name || ''), f = function(x){ var m = n.match(x[0]); if (!m) return false; var b = n.slice(0, m.index); return !b || /[\s\/\-(،,]$/.test(b) || /(^|\s)ال$/.test(b); }, m = S.pick(MORE.filter(f), n) || MKT_NAMES.find(f);
     return m ? m[1] : '';
   }
   var oPic = window.picOf;
   window.picOf = function(x, sz, fb){
     if (IM && cur() && !off('img')) { var k = keyOf(x); if (k && IM[k]) { if (!PCOL[IM[k]]) PCOL[IM[k]] = k; return '<img src="' + IM[k] + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;display:inline-block">'; } }
-    return oPic.apply(this, arguments);
+    if (x && empty(x.img)) x = Object.assign({}, x, { img: '' });
+    return oPic.call(this, x, sz, fb);
   };
   var oPc = window.alwaPC;
   if (oPc) window.alwaPC = function(s, e, n){ return PCOL[s] ? oPc(mktUri(PCOL[s]), e, n) : oPc(s, e, n); };
   function redraw(){ ['renderProductsGrid', 'renderCart'].forEach(function(f){ try { window[f](); } catch (e) {} }); try { refreshOrders(); } catch (e) {} }
 
-  var S = window.SKIN = { LS: LS, cur: cur, keyOf: keyOf, keyOfImg: mk, MORE: MORE, card: function(f){ card(f); }, raw: function(k){ return IM ? IM[k] : ''; }, img: function(k){ return IM && cur() && !off('img') ? IM[k] : ''; },
+  var S = window.SKIN = { LS: LS, cur: cur, keyOf: keyOf, keyOfImg: mk, empty: empty, MORE: MORE, card: function(f){ card(f); }, raw: function(k){ return IM ? IM[k] : ''; }, img: function(k){ return IM && cur() && !off('img') ? IM[k] : ''; },
     pick: function(l, n){ var b = null, bl = 0; l.forEach(function(x){ var m = (n.match(x[0]) || [''])[0].length; if (m > bl) { bl = m; b = x; } }); return b; } };
   // ---- تشغيل الشكل ----
   function mark(){ var s = cur(); if (s) H.dataset.skin = s; else delete H.dataset.skin; H.toggleAttribute('data-nomo', off('mo')); H.toggleAttribute('data-noawn', off('awn')); if (S.onMark) S.onMark(); }
@@ -12421,7 +12426,7 @@ html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,
   var CAT = {}; 'orange,pomegranate,mandarin,lime,lemon,redapple,greenapple,banana,grapes,watermelon,strawberry,pear,peach,apricot,plum,cherry,pineapple,mango,kiwi,coconut,dates,fig,melon,berries'.split(',').forEach(function(k){ CAT[k] = 'f'; }); 'greens,parsley,mint,celery,leek'.split(',').forEach(function(k){ CAT[k] = 'h'; });
   X.forEach(function(x){
     CAT[x[0]] = x[2]; S.MORE.push([new RegExp(x[4]), x[0]]);
-    MARKET.push([x[0], x[1], '<circle cx="32" cy="36" r="23" fill="' + x[3] + '"/><path d="M32 14c1-6 6-10 14-9-1 7-6 11-14 9z" fill="#16a34a"/><ellipse cx="23" cy="28" rx="6" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 23 28)"/>']);
+    MARKET.push([x[0], x[1], '<desc>' + x[0] + '</desc><circle cx="32" cy="36" r="23" fill="' + x[3] + '"/><path d="M32 14c1-6 6-10 14-9-1 7-6 11-14 9z" fill="#16a34a"/><ellipse cx="23" cy="28" rx="6" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 23 28)"/>']);
   });
   [['greens', 'جرجير'], ['parsley', 'بقدونس'], ['watermelon', 'رقي'], ['peach', 'خوخ']].forEach(function(r){ var m = MARKET.find(function(x){ return x[0] === r[0]; }); if (m) m[1] = r[1]; });
   // الأدق أول: الاسم الأطول بالمطابقة يفوز
@@ -12434,7 +12439,7 @@ html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,
   function grid(g, on, fn){
     var c = g.split(':')[1], nq = norm(q.trim());
     var L = MARKET.filter(function(m){ return (!c || cat(m[0]) === c) && (!nq || norm(m[1]).indexOf(nq) >= 0); });
-    return L.map(function(m){ return '<button type="button" class="pk3' + (on === m[0] ? ' on' : '') + '" onclick="' + fn + '"><img alt="" src="'.replace('ID', m[0]) + src(m[0]) + '"><span>' + m[1] + '</span></button>'; }).join('') || '<p class="col-span-full text-center text-sm font-bold p-4">ما لقيت هالاسم</p>';
+    return L.map(function(m){ return '<button type="button" class="pk3' + (on === m[0] ? ' on' : '') + '" onclick="' + fn.replace('ID', m[0]) + '"><img alt="" src="' + src(m[0]) + '"><span>' + m[1] + '</span></button>'; }).join('') || '<p class="col-span-full text-center text-sm font-bold p-4">ما لقيت هالاسم</p>';
   }
   function qbox(host, re){
     var id = host.id + '-q', i = $id(id); if (!i) { i = document.createElement('input'); i.id = id; i.type = 'search'; i.className = 'pk3q'; i.placeholder = 'دوّر على مادة...'; host.parentNode.insertBefore(i, host); i.addEventListener('input', function(){ q = i.value; re(); }); }
@@ -12442,13 +12447,15 @@ html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,
   }
   function tabs(sel, cur, fn, col){ $id(sel).innerHTML = ICON_GROUPS.map(function(g, i){ return '<button type="button" onclick="' + fn + '(' + i + ')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ' + (i === cur ? col + ' text-white shadow' : 'bg-slate-100 text-slate-700') + '">' + g[0] + '</button>'; }).join(''); }
   function idOf(img){ return S.keyOfImg(img) || ''; }
+  // صور انحفظت فارغة (خلل قديم بالاختيار): نعتبرها بدون صورة
+  function fixImg(){ if (S.empty(mImg)) mImg = ''; }
   var oR = window.renderIconPalette, oB = window.iconBig, oM = window.renderMImg, oF = window.renderFIcon;
   window.iconBig = function(){
-    var e = $id('icon-big'); if (!e) return; var k = mImg ? idOf(mImg) : S.keyOf({ name: ($id('m-name') || {}).value || '' });
+    fixImg(); var e = $id('icon-big'); if (!e) return; var k = mImg ? idOf(mImg) : S.keyOf({ name: ($id('m-name') || {}).value || '' });
     if (k && S.img(k)) { e.innerHTML = '<img alt="" src="' + S.img(k) + '" style="width:56px;height:56px;object-fit:contain">'; return; }
     return oB();
   };
-  window.renderMImg = function(){ oM(); var k = mImg && idOf(mImg), im = document.querySelector('#m-img-prev img'); if (k && S.img(k) && im) { im.src = S.img(k); im.style.objectFit = 'contain'; } };
+  window.renderMImg = function(){ fixImg(); oM(); var k = mImg && idOf(mImg), im = document.querySelector('#m-img-prev img'); if (k && S.img(k) && im) { im.src = S.img(k); im.style.objectFit = 'contain'; } };
   window.renderIconPalette = function(){
     var g = ICON_GROUPS[iconCat][1], p = $id('icon-palette'), i = qbox(p, renderIconPalette), mk = typeof g === 'string';
     i.style.display = mk ? '' : 'none'; if (!mk) return oR();
