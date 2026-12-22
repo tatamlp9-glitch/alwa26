@@ -12182,6 +12182,65 @@ html[data-nomo][data-skin] body .issue-btn::after{display:none!important}
 #skin-card .sk i{display:block;height:40px;border-radius:9px;margin-bottom:5px}
 @media (prefers-reduced-motion:reduce){html[data-skin] body #app-owner *,html[data-skin] body #app-owner *::before,html[data-skin] body #app-owner *::after{animation-iteration-count:1!important}}
 @media print{html{color-scheme:light!important}html,html body,html body #modal-receipt#modal-receipt#modal-receipt,html body #modal-receipt#modal-receipt#modal-receipt>div{background:#fff!important;border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html[data-skin][data-skin][data-skin][data-skin] body{background:#fff!important}#awn,.fly{display:none!important}html[data-skin][data-skin][data-skin][data-skin] body #modal-receipt#modal-receipt>div,html[data-skin][data-skin][data-skin][data-skin] body #modal-receipt#modal-receipt #printable-receipt{animation:none!important;clip-path:none!important;transform:none!important}}
+
+/* ---- الطلبيات: دائرة التجهيز ---- */
+.ox-im,.ox-ring{display:none}
+html[data-skin] #orders-list .pbox:not(.pbox-done){background:transparent!important;border:0!important;padding:0!important}
+html[data-skin] #orders-list .pbox:not(.pbox-done)>.pbox-h{display:none!important}
+html[data-skin] #orders-list .tickets{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))!important;gap:18px!important}
+html[data-skin] #orders-list .ox-im{display:block;flex:none;width:52px;height:52px}#orders-list .ox-im img{width:52px!important;height:52px!important;filter:drop-shadow(0 6px 5px rgba(0,0,0,.3))}
+html[data-skin] body #orders-list .ticket{border:0!important;border-radius:26px!important;background:var(--su)!important;box-shadow:0 14px 30px rgba(0,0,0,.2)!important;overflow:hidden}
+html[data-skin] body #orders-list .ticket.ticket-sel{outline:4px solid #dc2626!important}
+html[data-skin] #orders-list .ticket-head{display:grid!important;grid-template-columns:1fr auto;text-align:right!important;padding:14px 18px!important;border:0!important;background:linear-gradient(110deg,#f59e0b,#ea580c)!important;align-items:center;min-height:112px}
+html[data-skin] #orders-list .ticket-done .ticket-head{background:linear-gradient(110deg,#0a6b43,#16b364)!important}
+html[data-skin] #orders-list .ticket-inv .ticket-head{background:linear-gradient(110deg,#334155,#64748b)!important}
+html[data-skin] #orders-list .ticket-head>*{grid-column:1;color:#fff!important}html[data-skin] #orders-list .ticket-head>div:first-child{display:none}
+html[data-skin] #orders-list .ticket-head .text-lg{font-size:26px!important;line-height:1.3;margin:0!important}
+html[data-skin] #orders-list .ticket:not(.ticket-inv) .ticket-head>.mt-1:not(.text-lg){display:none}
+html[data-skin] #orders-list .ox-ring{display:block;grid-column:2!important;grid-row:1/6;position:relative;width:84px;height:84px}
+.ox-ring svg{width:84px;height:84px;transform:rotate(-90deg)}.ox-ring circle{fill:none;stroke:rgba(255,255,255,.28);stroke-width:9}.ox-ring .p{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.2,.9,.25,1)}.ox-ring .p.z{opacity:0}
+.ox-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900}.ox-ring.go b{animation:oxp .6s cubic-bezier(.2,1.6,.4,1) .45s backwards}@keyframes oxp{from{transform:scale(0) rotate(-90deg)}}
+html[data-skin] #orders-list .divide-y>div{border:0!important;margin:8px 10px;border-radius:18px;background:var(--s2)!important;padding:10px 12px!important}
+html[data-skin] #orders-list .divide-y>div.bg-emerald-500\/10{background:color-mix(in srgb,#16b364 20%,var(--su))!important;box-shadow:inset 0 0 0 2px #16b364}
+html[data-skin] #orders-list .divide-y>div.just{animation:oxj .55s ease-out}@keyframes oxj{0%{transform:scale(.97)}45%{transform:scale(1.025)}}
+html[data-skin] #orders-list .oi-trow{background:transparent!important;padding:4px 4px 0!important}
+html[data-skin] #orders-list .line-through{text-decoration:none!important;opacity:1!important}
+html[data-skin]:not([data-skin="4"]) body #orders-list .oi-f input{background:var(--bg)!important;border-color:var(--ln)!important;color:#fff!important}
+/* ---- خلفية حقيقية ---- */
+#scn{display:none}
+html[data-scn] body #app-owner{position:relative;isolation:isolate}
+html[data-scn] #scn{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+#scn i{position:absolute;inset:-3%;background-size:cover;background-position:center;opacity:0;transition:opacity .9s;animation:scn 46s ease-in-out infinite alternate}#scn i.on{opacity:1}@keyframes scn{from{transform:scale(1.02) translate(-1.2%,0)}to{transform:scale(1.13) translate(1.2%,-1.2%)}}
+#scn::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.22)}html[data-skin="4"] #scn::after{background:rgba(255,255,255,.08)}
+html[data-scn][data-skin][data-skin][data-skin][data-skin] body #app-owner{background:none!important}
+html[data-scn] body #app-owner main,html[data-scn] body #app-owner main>[id^=screen-]{background:none!important}
+html[data-scn][data-skin][data-skin][data-skin][data-skin] body #screen-pos#screen-pos>div{background:color-mix(in srgb,var(--su) 84%,transparent)!important}
+html[data-scn][data-skin][data-skin] body #app-owner main>:not(#screen-pos) .bg-white,html[data-scn][data-skin][data-skin] body #app-owner main #orders-list .ticket{background-color:color-mix(in srgb,var(--su) 88%,transparent)!important}
+/* ---- الحبل على الحواف ---- */
+.deco-s,#deco-card{display:none!important}
+.dz{display:none}
+html[data-skin][data-dz]{--dw:14px}@media(min-width:900px){html[data-skin][data-dz]{--dw:24px}}
+html[data-skin][data-dz] .dz{display:block;position:absolute;top:0;bottom:0;width:var(--dw);z-index:12;pointer-events:none;overflow:hidden}
+.dz.l{left:0}.dz.r{right:0;transform:scaleX(-1)}
+.dz i{position:absolute;left:0;right:0;top:calc(var(--dw)*var(--dr)*-1);bottom:calc(var(--dw)*var(--dr)*-1);background-size:100% calc(var(--dw)*var(--dr));background-repeat:repeat-y;animation:dz var(--dt) linear infinite}@keyframes dz{to{transform:translateY(calc(var(--dw)*var(--dr)))}}
+.dz.r i{animation-direction:reverse}
+html[data-skin][data-dz] body #app-owner main>[id^=screen-]{padding-inline:calc(var(--dw) + 5px)!important}
+/* ---- النوافذ وشريط الإعدادات بلون الشكل ---- */
+html[data-skin]:not([data-skin="4"]) body .fixed[id^="modal-"]:not(#modal-receipt):not(#modal-gate)>div:first-child{background:var(--su)!important;border-color:var(--ln)!important}
+html[data-skin]:not([data-skin="4"]) body .fixed[id^="modal-"]:not(#modal-receipt):not(#modal-gate) :is(input:not([type=checkbox]):not([type=color]):not([type=range]),select,textarea){background-color:var(--s2)!important;border-color:var(--ln)!important}
+html[data-skin]:not([data-skin="4"]) body .fixed[id^="modal-"]:not(#modal-receipt):not(#modal-gate) :is(.bg-white,.bg-slate-50,.bg-slate-100){background-color:var(--s2)!important}
+html[data-skin]:not([data-skin="4"]) body #m-farmer-box label{color:#fcd34d!important}
+html[data-skin]:not([data-skin="4"]) body #screen-settings #set-nav{background:var(--su)!important;border-color:var(--ln)!important}html[data-skin]:not([data-skin="4"]) body #screen-settings .sn-c:not(.on):not(.active){background:var(--s2)!important;border-color:var(--ln)!important}
+/* ---- شاشة اختيار الصورة ---- */
+.pk3{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:14px;border:2px solid transparent;background:rgba(148,163,184,.13);transition:transform .15s}.pk3:active{transform:scale(.9)}.pk3 img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 5px 4px rgba(0,0,0,.28))}.pk3 span{font-size:11px;font-weight:800;line-height:1.2;text-align:center;color:inherit}.pk3.on{border-color:#16b364;background:rgba(22,179,100,.24)}
+.pk3q{width:100%;margin:0 0 8px;padding:9px 14px;border-radius:12px;border:1.5px solid rgba(148,163,184,.5);font-weight:700;font-size:16px}
+#skin-card h3{font-weight:900;font-size:15px;margin:16px 0 8px}#skin-card .sk i{background-size:cover;background-position:center}#skin-card .ph i{height:62px}
+#skin-card .dzb{display:flex;align-items:center;gap:8px;justify-content:flex-start}#skin-card .dzb i{flex:none;width:20px;height:46px;margin:0;border-radius:4px;background-size:20px auto;background-position:0 0}
+#icon-palette,#fic-grid{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))!important}#icon-palette,#fic-grid{gap:7px!important}
+html[data-skin] body #orders-jump button.dn{background:#4f46e5!important;color:#fff!important}
+html[data-skin]:not([data-skin="4"]) body #cart-selbar label{color:#fcd34d!important}
+html[data-lite] :is(#scn i,.cc-wm,#awn i,#products-grid>button.in-cart)::before,html[data-lite] #scn i,html[data-lite] #awn i,html[data-lite][data-skin] body #cart-items-body .cc-wm,html[data-lite][data-skin][data-skin][data-skin] body #products-grid>button.in-cart::before{animation:none!important}
+@media print{#scn,.dz{display:none!important}}
 </style>
 <script id="skin-js">
 /* skin: الشكل الجديد (ألوان، خضرة ثلاثية الأبعاد، حركة، مظلة). كل جهاز على كيفه، والشكل القديم يرجع بضغطة من الإعدادات */
@@ -12196,32 +12255,37 @@ html[data-nomo][data-skin] body .issue-btn::after{display:none!important}
 
   // ---- صور ثلاثية الأبعاد (تنحمل مرة وحدة) ----
   var IM = null, svg = null, PCOL = {};
+  function blob(s){ var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([a], { type: 'image/webp' })); }
   function load(){
     if (IM || load.b || !cur() || off('img')) return; load.b = 1;
     fetch('veg3d.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
-      var m = {}; Object.keys(j).forEach(function(k){ var b = atob(j[k]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); m[k] = URL.createObjectURL(new Blob([a], { type: 'image/webp' })); });
-      IM = m; redraw();
+      var m = {}; Object.keys(j).forEach(function(k){ m[k] = blob(j[k]); });
+      IM = m; redraw(); if (S.onImg) S.onImg();
+      fetch('veg3d2.json').then(function(r){ return r.json(); }).then(function(j){ Object.keys(j).forEach(function(k){ m[k] = blob(j[k]); }); redraw(); if (S.onImg) S.onImg(); }).catch(function(){});
     }).catch(function(){ load.b = 0; setTimeout(load, 30000); });
   }
-  var MORE = [[/كريب|جريب/, 'grapefruit'], [/^اسود|^أسود/, 'eggplant'], [/حامض/, 'lemon'], [/شامي/, 'corn'], [/كولندي/, 'pumpkin'], [/بطبط/, 'greenpepper']];
+  var MORE = [[/^اسود|^أسود/, 'eggplant'], [/حامض/, 'lemon'], [/شامي(?!\S* (?:بيض|أبيض))/, 'corn'], [/كولندي/, 'pumpkin'], [/بطبط/, 'greenpepper']];
+  function mk(i){ if (!svg) { svg = {}; MARKET.forEach(function(x){ svg[mktUri(x[0])] = x[0]; }); } return svg[i]; }
   function keyOf(p){
     if (!p) return '';
     if (p.img) { if (String(p.img).indexOf('data:image/svg') !== 0) return '';   // صورة المستخدم تبقى
-      if (!svg) { svg = {}; MARKET.forEach(function(x){ svg[mktUri(x[0])] = x[0]; }); } if (svg[p.img]) return svg[p.img]; }
-    var n = String(p.name || ''), f = function(x){ return x[0].test(n); }, m = MORE.find(f) || MKT_NAMES.find(f);
+      if (mk(p.img)) return mk(p.img); }
+    var n = String(p.name || ''), f = function(x){ return x[0].test(n); }, m = S.pick(MORE.filter(f), n) || MKT_NAMES.find(f);
     return m ? m[1] : '';
   }
   var oPic = window.picOf;
   window.picOf = function(x, sz, fb){
-    if (IM && cur() && !off('img')) { var k = keyOf(x); if (k && IM[k]) { if (!PCOL[IM[k]]) PCOL[IM[k]] = k === 'grapefruit' ? 'orange' : k; return '<img src="' + IM[k] + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;display:inline-block">'; } }
+    if (IM && cur() && !off('img')) { var k = keyOf(x); if (k && IM[k]) { if (!PCOL[IM[k]]) PCOL[IM[k]] = k; return '<img src="' + IM[k] + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;display:inline-block">'; } }
     return oPic.apply(this, arguments);
   };
   var oPc = window.alwaPC;
   if (oPc) window.alwaPC = function(s, e, n){ return PCOL[s] ? oPc(mktUri(PCOL[s]), e, n) : oPc(s, e, n); };
   function redraw(){ ['renderProductsGrid', 'renderCart'].forEach(function(f){ try { window[f](); } catch (e) {} }); try { refreshOrders(); } catch (e) {} }
 
+  var S = window.SKIN = { LS: LS, cur: cur, keyOf: keyOf, keyOfImg: mk, MORE: MORE, card: function(f){ card(f); }, img: function(k){ return IM && cur() && !off('img') ? IM[k] : ''; },
+    pick: function(l, n){ var b = null, bl = 0; l.forEach(function(x){ var m = (n.match(x[0]) || [''])[0].length; if (m > bl) { bl = m; b = x; } }); return b; } };
   // ---- تشغيل الشكل ----
-  function mark(){ var s = cur(); if (s) H.dataset.skin = s; else delete H.dataset.skin; H.toggleAttribute('data-nomo', off('mo')); H.toggleAttribute('data-noawn', off('awn')); }
+  function mark(){ var s = cur(); if (s) H.dataset.skin = s; else delete H.dataset.skin; H.toggleAttribute('data-nomo', off('mo')); H.toggleAttribute('data-noawn', off('awn')); if (S.onMark) S.onMark(); }
   var oApp = window.applyAppearance;
   window.applyAppearance = function(){
     mark(); if (!cur()) return oApp.apply(this, arguments);
@@ -12242,7 +12306,7 @@ html[data-nomo][data-skin] body .issue-btn::after{display:none!important}
     if (!c) { var host = sc.querySelector('.rounded-xl'); if (!host || !host.parentElement) return; c = document.createElement('div'); c.id = 'skin-card'; c.dataset.cat = 'look'; c.className = 'bg-white rounded-xl shadow-md border border-slate-200 p-4'; host.parentElement.insertBefore(c, host); }
     c.innerHTML = '<h2 class="text-lg font-bold text-slate-800 mb-1">شكل البرنامج</h2><p class="text-xs text-slate-500 mb-3">لهذا الجهاز بس. تلقائي: أخضر بالليلي ونهاري بالفاتح.</p><div class="sk">'
       + P.map(function(p){ return '<button type="button" class="' + (String(p[0]) === v ? 'on' : '') + '" onclick="skinSet(\'' + p[0] + '\')"><i style="background:' + p[2] + '"></i>' + p[1] + '</button>'; }).join('') + '</div>'
-      + '<div class="flex flex-wrap gap-4 mt-3">' + tg('mo', 'الحركة') + tg('awn', 'مظلة السوق') + tg('img', 'خضرة ثلاثية الأبعاد') + '</div><p class="text-xs text-slate-500 mt-2">إذا الجهاز ثقل، طفّي «الحركة».</p>';
+      + '<div class="flex flex-wrap gap-4 mt-3">' + tg('mo', 'الحركة') + tg('awn', 'مظلة السوق') + tg('img', 'صور واقعية للمواد') + '</div>' + (S.extra ? S.extra() : '') + '<p class="text-xs text-slate-500 mt-2">إذا الجهاز ثقل، طفّي «الحركة».</p>';
   }
 
   // ---- المجموع يتدحرج ----
@@ -12290,6 +12354,113 @@ html[data-nomo][data-skin] body .issue-btn::after{display:none!important}
   try { applyAppearance(); } catch (e) { console.error(e); } upd(); load();
   document.addEventListener('DOMContentLoaded', function(){ mark(); upd(); });
   setInterval(function(){ try { card(false); if (String(H.dataset.skin || 0) !== String(cur())) applyAppearance(); } catch (e) {} }, 1500);
+})();
+</script>
+<script id="skin2-js">
+/* skin2: صور كل الفواكه والخضار، دائرة تجهيز الطلبيات، خلفيات حقيقية، حبل الحواف */
+(function(){
+  var X = [["roundegg", "باذنجان مدور", "v", "#5b21b6", "باذنجان مدور|اسود مدور"], ["longegg", "باذنجان طويل", "v", "#6d28d9", "باذنجان طويل"], ["stripegg", "باذنجان مخطط", "v", "#a855f7", "باذنجان مخطط"], ["whiteegg", "باذنجان أبيض", "v", "#c9b98a", "باذنجان أبيض"], ["armcuc", "خيار تعروزي", "v", "#84b84a", "تعروزي|قثاء"], ["cherrytom", "طماطم كرزية", "v", "#dc2626", "طماط\\S* (?:كرز|شيري)"], ["yellowtom", "طماطم صفراء", "v", "#eab308", "طماط\\S* (?:صفر|أصفر)"], ["romatom", "طماطم طويلة", "v", "#dc2626", "طماط\\S* (?:طويل|روما)"], ["orangepepper", "فلفل برتقالي", "v", "#ea580c", "فلفل برتقال"], ["longpepper", "فلفل أخضر طويل", "v", "#4d9a2a", "فلفل (?:أخضر )?طويل"], ["greenchili", "فلفل حار أخضر", "v", "#15803d", "(?:فلفل )?حار أخضر|فلفل أخضر حار"], ["yellowchili", "فلفل حار أصفر", "v", "#eab308", "حار أصفر"], ["jalapeno", "هالبينو", "v", "#15803d", "هالبينو"], ["redpotato", "بطاطا حمراء", "v", "#b4454f", "بطاط\\S* (?:حمر|أحمر)"], ["greenonion", "بصل أخضر", "v", "#3f9a34", "بصل أخضر"], ["fava", "باقلاء", "v", "#5fa83a", "باقل|باگل"], ["cowpea", "لوبيا", "v", "#4f9a34", "لوبي"], ["bottlegourd", "قرع طويل", "v", "#8fc05a", "قرع طويل|قرع أخضر"], ["butternut", "قرع عسلي", "v", "#d99a52", "قرع عسل"], ["yellowzuc", "كوسة صفراء", "v", "#eab308", "(?:كوس\\S*|شجر) (?:صفر|أصفر)"], ["roundzuc", "كوسة مدورة", "v", "#4f8f34", "(?:كوس\\S*|شجر) مدور"], ["napa", "لهانة صينية", "v", "#a9c97a", "(?:لهانة|ملفوف) صيني"], ["brussels", "لهانة صغيرة", "v", "#6fa83a", "بروكسل|لهانة صغير"], ["romanesco", "رومانيسكو", "v", "#9ac43a", "رومانيسك"], ["iceberg", "خس مدور", "v", "#8fc95a", "خس مدور|آيسبرغ|ايسبرغ"], ["artichoke", "خرشوف", "v", "#7fa85a", "خرشوف|أرضي شوكي|ارضي شوكي"], ["asparagus", "هليون", "v", "#4f8a34", "هليون"], ["fennel", "شمر", "v", "#a9cf7a", "شمر|شومر"], ["kohlrabi", "كرنب مدور", "v", "#8fc05a", "كولرابي"], ["celeriac", "كرفس جذري", "v", "#b99a62", "كرفس جذ"], ["whiteradish", "فجل أبيض", "v", "#b9c9a5", "فجل أبيض"], ["blackradish", "فجل أسود", "v", "#57494b", "فجل أسود"], ["purplecarrot", "جزر بنفسجي", "v", "#86295f", "جزر (?:بنفسج|أسود|اسود)"], ["yellowcarrot", "جزر أصفر", "v", "#eab308", "جزر أصفر"], ["truffle", "كمة", "v", "#b0905f", "كمأ|كما|كمه$|كمة|چمه|چمة"], ["brownmush", "فطر بني", "v", "#a9713f", "(?:فطر|مشروم) بني"], ["turmeric", "كركم", "v", "#d9851a", "كركم"], ["garlicclove", "ثوم مفصص", "v", "#c9b7c4", "ثوم (?:مفصص|مقشر|فصوص)"], ["whitecorn", "ذرة بيضاء", "v", "#d9c68a", "(?:ذرة|شامي\\S*) (?:بيض|أبيض)"], ["spinach", "سبانخ", "h", "#2f8a34", "سبانخ|سبيناغ"], ["chard", "سلق", "h", "#b3203f", "سلق"], ["coriander", "كزبرة", "h", "#4f9a34", "كزبر"], ["dill", "شبنت", "h", "#5fa83a", "شبنت|شبت"], ["basil", "ريحان", "h", "#3a9a3a", "ريحان"], ["cress", "رشاد", "h", "#5fb03a", "رشاد"], ["rosemary", "إكليل الجبل", "h", "#5f8a68", "إكليل|اكليل|روزماري"], ["thyme", "زعتر", "h", "#6f9a5a", "زعتر"], ["greengrapes", "عنب أخضر", "f", "#8fbf34", "عنب (?:أخضر|أبيض|اخضر|ابيض)"], ["redgrapes", "عنب أحمر", "f", "#b82f50", "عنب (?:أحمر|احمر)"], ["blackgrapes", "عنب أسود", "f", "#4a3a78", "عنب (?:أسود|اسود)"], ["yellowapple", "تفاح أصفر", "f", "#e8b92a", "تفاح (?:أصفر|اصفر)"], ["greenbanana", "موز أخضر", "f", "#7fae34", "موز (?:أخضر|اخضر)"], ["watermeloncut", "رقي مگصوص", "f", "#e11d48", "(?:رقي|رگي|بطيخ) (?:مقطع|مگصوص|أحمر|احمر)"], ["canary", "بطيخ أصفر", "f", "#eab308", "بطيخ (?:أصفر|اصفر)"], ["honeydew", "شمام أخضر", "f", "#a5cc6a", "شمام (?:أخضر|اخضر|أبيض)"], ["greenmelon", "بطيخ أخضر", "f", "#5f9a4a", "بطيخ (?:أخضر|اخضر)"], ["grapefruit", "كريب فروت", "f", "#f59e3a", "كريب|جريب"], ["pomelo", "بوملي", "f", "#b9cc3a", "بوملي|سندي"], ["narinj", "نارنج", "f", "#ea580c", "نارنج"], ["bloodorange", "برتقال دموي", "f", "#b8242f", "برتقال دم"], ["orangecut", "برتقال مقطوع", "f", "#f58a10", "برتقال (?:مقطوع|عصير)"], ["lemoncut", "ليمون مقطوع", "f", "#e0bd10", "ليمون مقطوع"], ["kumquat", "كمكوات", "f", "#f59e0b", "كمكوات"], ["greenplum", "گوجة", "f", "#8fbf2a", "گوج|كوجة|جانرك"], ["redplum", "عنجاص أحمر", "f", "#c2182f", "عنجاص|آلوبالو"], ["yellowplum", "عنجاص أصفر", "f", "#eab308", "عنجاص (?:أصفر|اصفر)"], ["nectarine", "نكتارين", "f", "#e5602a", "نكتار|شليل"], ["quince", "سفرجل", "f", "#dcb41a", "سفرجل"], ["persimmon", "كاكي", "f", "#ea6a10", "كاكي|كاكا"], ["redpear", "عرموط أحمر", "f", "#b52f35", "(?:عرموط|كمثرى) (?:أحمر|احمر)"], ["greenpear", "عرموط أخضر", "f", "#84b03a", "عرموط"], ["whitemulberry", "توت أبيض", "f", "#b9bb7a", "(?:توت|تكي) (?:أبيض|ابيض)"], ["blackmulberry", "توت أسود", "f", "#5a2a4a", "(?:توت|تكي) (?:أسود|اسود)"], ["redmulberry", "توت أحمر", "f", "#c22a48", "(?:توت|تكي) (?:أحمر|احمر)|تكي"], ["blueberry", "توت أزرق", "f", "#4a5f9a", "توت (?:أزرق|ازرق)"], ["raspberry", "توت العليق", "f", "#d8385a", "عليق|راسبيري"], ["papaya", "بابايا", "f", "#f07a2a", "بابايا"], ["passion", "باشن فروت", "f", "#7a3a6a", "باشن|ماراكويا"], ["dragon", "فاكهة التنين", "f", "#e0286f", "تنين|دراغون|دراكون"], ["lychee", "ليتشي", "f", "#c9384a", "ليتشي"], ["guava", "جوافة", "f", "#a5c24a", "جواف"], ["pricklypear", "تين شوكي", "f", "#e0862a", "تين شوك|صبار"], ["jujube", "نبگ", "f", "#a5642f", "نبك|نبگ|نبق|عناب"], ["yellowdates", "خلال", "f", "#e0ac10", "خلال|برحي"], ["rutab", "رطب", "f", "#6a3a1a", "رطب"], ["greenmango", "مانجو أخضر", "f", "#6fa83a", "(?:مانجو|عنبة|عمبة) (?:أخضر|اخضر)|عنبة|عمبة"], ["yellowcherry", "كرز أصفر", "f", "#f0b02a", "كرز (?:أصفر|اصفر)"], ["blackcherry", "كرز أسود", "f", "#6a1530", "كرز (?:أسود|اسود)"], ["pomcut", "رمان مفتوح", "f", "#c2182f", "رمان (?:مفتوح|حب)|حب رمان"], ["starfruit", "فاكهة النجمة", "f", "#e0b81a", "نجمة|كارامبولا"], ["custard", "قشطة", "f", "#8fb85a", "قشطة"], ["greenfig", "تين أخضر", "f", "#84ae44", "تين (?:أخضر|اخضر)"], ["blackolive", "زيتون أسود", "v", "#4a3450", "زيتون (?:أسود|اسود)"], ["loquat", "ينگي دنيا", "f", "#f0a83a", "ينكي|ينگي|أسكدنيا|اسكدنيا|بشملة"], ["hawthorn", "زعرور", "f", "#d8602a", "زعرور"], ["walnut", "جوز", "n", "#b08247", "^جوز(?! هند)|گوز"], ["almond", "لوز", "n", "#a9672f", "لوز"], ["pistachio", "فستق", "n", "#9ab84a", "فستق(?! عبيد)"], ["hazelnut", "بندق", "n", "#a5622f", "بندق"], ["chestnut", "كستناء", "n", "#7a3418", "كستن|شاهبلوط"], ["peanut", "فستق عبيد", "n", "#d3a565", "فستق عبيد|فول سوداني"]], BGS = [["valley", "الوادي"], ["dolomite", "شروق الجبل"], ["pier", "غروب البحيرة"], ["waves", "أمواج البحر"], ["meadow", "مرج ونهر"], ["lake", "بحيرة صافية"], ["forest", "غابة وضباب"], ["fern", "أوراق خضرة"], ["night", "جبل ونجوم"], ["snow", "جبال ثلجية"], ["canyon", "وادي الغروب"], ["monument", "صخور وغيوم"], ["dunes", "كثبان رمل"], ["antelope", "كهف الرمل"], ["coast", "ساحل البحر"], ["tulip", "ورد التوليب"], ["sea", "تحت البحر"], ["earth", "الأرض بالليل"]], DZ = [["rope", "حبل", 1.5804], ["vine", "عرق نبات", 2.0893], ["veg", "خضرة معلّقة", 4.5982], ["lights", "ضوايات", 1.9375], ["ribbon", "شريط ملوّن", 1.8393], ["gold", "ذهبي", 1.3304]];
+  var S = window.SKIN, LS = S.LS, H = document.documentElement, $id = function(i){ return document.getElementById(i); }, AR = '٠١٢٣٤٥٦٧٨٩';
+  var CAT = {}; 'orange,pomegranate,mandarin,lime,lemon,redapple,greenapple,banana,grapes,watermelon,strawberry,pear,peach,apricot,plum,cherry,pineapple,mango,kiwi,coconut,dates,fig,melon,berries'.split(',').forEach(function(k){ CAT[k] = 'f'; }); 'greens,parsley,mint,celery,leek'.split(',').forEach(function(k){ CAT[k] = 'h'; });
+  X.forEach(function(x){
+    CAT[x[0]] = x[2]; S.MORE.push([new RegExp(x[4]), x[0]]);
+    MARKET.push([x[0], x[1], '<circle cx="32" cy="36" r="23" fill="' + x[3] + '"/><path d="M32 14c1-6 6-10 14-9-1 7-6 11-14 9z" fill="#16a34a"/><ellipse cx="23" cy="28" rx="6" ry="4" fill="#fff" opacity=".35" transform="rotate(-30 23 28)"/>']);
+  });
+  [['greens', 'جرجير'], ['parsley', 'بقدونس'], ['watermelon', 'رقي'], ['peach', 'خوخ']].forEach(function(r){ var m = MARKET.find(function(x){ return x[0] === r[0]; }); if (m) m[1] = r[1]; });
+  // الأدق أول: الاسم الأطول بالمطابقة يفوز
+  var G3 = [['كل المواد', 'market'], ['الخضار', 'market:v'], ['الفواكه', 'market:f'], ['الأعشاب', 'market:h'], ['المكسرات', 'market:n']];
+  ICON_GROUPS.splice.apply(ICON_GROUPS, [0, 5].concat(G3));
+  function src(id){ return S.img(id) || mktUri(id); }
+  function cat(id){ return CAT[id] || 'v'; }
+  var q = '';
+  function norm(s){ return String(s).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
+  function grid(g, on, fn){
+    var c = g.split(':')[1], nq = norm(q.trim());
+    var L = MARKET.filter(function(m){ return (!c || cat(m[0]) === c) && (!nq || norm(m[1]).indexOf(nq) >= 0); });
+    return L.map(function(m){ return '<button type="button" class="pk3' + (on === m[0] ? ' on' : '') + '" onclick="' + fn + '"><img alt="" src="'.replace('ID', m[0]) + src(m[0]) + '"><span>' + m[1] + '</span></button>'; }).join('') || '<p class="col-span-full text-center text-sm font-bold p-4">ما لقيت هالاسم</p>';
+  }
+  function qbox(host, re){
+    var id = host.id + '-q', i = $id(id); if (!i) { i = document.createElement('input'); i.id = id; i.type = 'search'; i.className = 'pk3q'; i.placeholder = 'دوّر على مادة...'; host.parentNode.insertBefore(i, host); i.addEventListener('input', function(){ q = i.value; re(); }); }
+    return i;
+  }
+  function tabs(sel, cur, fn, col){ $id(sel).innerHTML = ICON_GROUPS.map(function(g, i){ return '<button type="button" onclick="' + fn + '(' + i + ')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ' + (i === cur ? col + ' text-white shadow' : 'bg-slate-100 text-slate-700') + '">' + g[0] + '</button>'; }).join(''); }
+  function idOf(img){ return S.keyOfImg(img) || ''; }
+  var oR = window.renderIconPalette, oB = window.iconBig, oM = window.renderMImg, oF = window.renderFIcon;
+  window.iconBig = function(){
+    var e = $id('icon-big'); if (!e) return; var k = mImg ? idOf(mImg) : S.keyOf({ name: ($id('m-name') || {}).value || '' });
+    if (k && S.img(k)) { e.innerHTML = '<img alt="" src="' + S.img(k) + '" style="width:56px;height:56px;object-fit:contain">'; return; }
+    return oB();
+  };
+  window.renderMImg = function(){ oM(); var k = mImg && idOf(mImg), im = document.querySelector('#m-img-prev img'); if (k && S.img(k) && im) { im.src = S.img(k); im.style.objectFit = 'contain'; } };
+  window.renderIconPalette = function(){
+    var g = ICON_GROUPS[iconCat][1], p = $id('icon-palette'), i = qbox(p, renderIconPalette), mk = typeof g === 'string';
+    i.style.display = mk ? '' : 'none'; if (!mk) return oR();
+    tabs('icon-tabs', iconCat, 'setIconCat', 'bg-brand-600'); p.innerHTML = grid(g, mImg ? idOf(mImg) : '', "pickMarket('ID')"); iconBig();
+  };
+  window.renderFIcon = function(){
+    var g = ICON_GROUPS[ficCat][1], p = $id('fic-grid'), i = qbox(p, renderFIcon), mk = typeof g === 'string';
+    i.style.display = mk ? '' : 'none'; if (!mk) return oF();
+    tabs('fic-tabs', ficCat, 'setFicCat', 'bg-amber-500'); p.innerHTML = grid(g, '', "ficPick('ID',true)");
+  };
+  window.pickMarket = function(id){
+    mImg = mktUri(id); renderMImg(); var n = $id('m-name'), m = MARKET.find(function(x){ return x[0] === id; });
+    if (m && n && !editingProductId && (!n.value.trim() || MARKET.some(function(x){ return x[1] === n.value.trim(); }))) n.value = m[1];   // الاسم يتبع الصورة إذا ما كتبته بنفسك
+    renderIconPalette();
+  };
+  ['openAddProductModal', 'editProduct', 'openFIcon'].forEach(function(f){ var o = window[f]; if (o) window[f] = function(){ q = ''; ['icon-palette-q', 'fic-grid-q'].forEach(function(x){ var e = $id(x); if (e) e.value = ''; }); var r = o.apply(this, arguments); if (f !== 'openFIcon') renderIconPalette(); return r; }; });
+  var nm = $id('m-name'); if (nm) nm.addEventListener('input', function(){ if (!mImg) iconBig(); });
+  S.onImg = function(){ var p = $id('modal-product'); if (p && !p.classList.contains('hidden')) { renderMImg(); renderIconPalette(); } };
+
+  // ---- دائرة التجهيز بالطلبيات ----
+  var mem = {}, ar = function(n){ return String(n).replace(/\d/g, function(d){ return AR[d]; }); };
+  function deco(){
+    if (!S.cur()) return; var C = 2 * Math.PI * 36, fin = [];
+    document.querySelectorAll('#orders-list .ticket').forEach(function(t){
+      var h = t.querySelector('.ticket-head'), box = t.querySelector('.divide-y'); if (!h || !box || h.querySelector('.ox-ring')) return;
+      var rows = [].slice.call(box.children), st = rows.map(function(r){ var c = r.querySelector('input[type=checkbox]'); return !!(c && c.checked); }), n = rows.length, d = st.filter(Boolean).length;
+      var k = ((t.innerHTML.match(/toggleReady\('([^']+)'/) || t.innerHTML.match(/deleteOrder\('([^']+)'/) || [])[1]) || h.textContent, pv = mem[k] || st, pd = pv.filter(Boolean).length; mem[k] = st;
+      rows.forEach(function(r, i){
+        var e = r.querySelector('.oi-name'), f = e && e.parentNode; if (!e) return; var p = products.find(function(x){ return x.name === e.value; });
+        var s = document.createElement('span'); s.className = 'ox-im'; s.innerHTML = picOf(p || { name: e.value, icon: '📦' }, 52); f.insertBefore(s, e); if (st[i] && !pv[i] && pv.length === n) r.classList.add('just');
+      });
+      var full = n && d === n, x = document.createElement('div'); x.className = 'ox-ring' + (full && pd < n ? ' go' : '');
+      x.innerHTML = '<svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36"/><circle class="p' + (d ? '' : ' z') + '" cx="42" cy="42" r="36" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - (n ? pd / n : 0)) + '"/></svg><b>' + (full ? '✓' : ar(d) + '/' + ar(n)) + '</b>';
+      h.appendChild(x); fin.push(function(){ x.querySelector('.p').style.strokeDashoffset = C * (1 - (n ? d / n : 0)); });
+    });
+    if (fin.length) { void document.body.offsetHeight; fin.forEach(function(f){ f(); }); }
+  }
+  var oO = window.renderOrdersOwner; if (oO) window.renderOrdersOwner = function(){ var r = oO.apply(this, arguments); try { deco(); } catch (e) { console.error(e); } return r; };
+
+  // ---- خلفية حقيقية ----
+  var ow = $id('app-owner'), sc = document.createElement('div'); sc.id = 'scn'; sc.className = 'no-print'; sc.setAttribute('aria-hidden', 'true'); if (ow) ow.insertBefore(sc, ow.firstChild);
+  function scene(){
+    var b = LS.get('alwa__sk_bg') || '', ok = S.cur() && BGS.some(function(x){ return x[0] === b; });
+    if (!ok) { H.removeAttribute('data-scn'); sc.innerHTML = ''; return; }
+    H.setAttribute('data-scn', b); var o = sc.lastElementChild; if (o && o.dataset.b === b) return;
+    var i = document.createElement('i'); i.dataset.b = b; var im = new Image(); im.onload = function(){ i.style.backgroundImage = 'url(bg/' + b + '.webp)'; sc.appendChild(i); void i.offsetWidth; i.classList.add('on'); if (o) setTimeout(function(){ o.remove(); }, 1000); }; im.src = 'bg/' + b + '.webp';
+  }
+  // ---- حبل الحواف ----
+  var mn = ow && ow.querySelector('main'); if (mn) ['l', 'r'].forEach(function(s){ var d = document.createElement('div'); d.className = 'dz no-print ' + s; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<i></i>'; mn.appendChild(d); });
+  function edge(){
+    var v = LS.get('alwa__sk_dz') || 'rope', d = DZ.find(function(x){ return x[0] === v; });
+    if (!d) { H.removeAttribute('data-dz'); return; }
+    H.setAttribute('data-dz', v); document.querySelectorAll('.dz').forEach(function(e){ e.style.setProperty('--dr', d[2]); e.style.setProperty('--dt', ({ veg: 16, lights: 7, vine: 6 }[v] || 3.2) + 's'); e.firstChild.style.backgroundImage = 'url(deco/' + v + '.webp)'; });
+  }
+  S.onMark = function(){ scene(); edge(); };
+  window.skinBg = function(v){ LS.set('alwa__sk_bg', v); if (!S.cur()) skinSet('auto'); else { scene(); S.card(true); } };
+  window.skinDz = function(v){ LS.set('alwa__sk_dz', v); if (!S.cur()) skinSet('auto'); else { edge(); S.card(true); } };
+  S.extra = function(){
+    var b = LS.get('alwa__sk_bg') || '', z = LS.get('alwa__sk_dz') || 'rope'; if (!BGS.some(function(x){ return x[0] === b; })) b = '';
+    return '<h3>خلفيات حقيقية</h3><div class="sk ph"><button type="button" class="' + (b ? '' : 'on') + '" onclick="skinBg(\'\')"><i style="background:linear-gradient(135deg,var(--bg,#0f172a),var(--h2,#16a34a))"></i>بدون صورة</button>'
+      + BGS.map(function(x){ return '<button type="button" class="' + (b === x[0] ? 'on' : '') + '" onclick="skinBg(\'' + x[0] + '\')"><i style="background-image:url(bg/' + x[0] + '_t.webp)"></i>' + x[1] + '</button>'; }).join('') + '</div>'
+      + '<h3>الحواف (تتحرك على يمين ويسار الشاشة)</h3><div class="sk">' + DZ.map(function(x){ return '<button type="button" class="dzb ' + (z === x[0] ? 'on' : '') + '" onclick="skinDz(\'' + x[0] + '\')"><i style="background-image:url(deco/' + x[0] + '.webp)"></i>' + x[1] + '</button>'; }).join('') + '<button type="button" class="dzb ' + (z === 'none' ? 'on' : '') + '" onclick="skinDz(\'none\')">بدون</button></div>';
+  };
+  // إذا الجهاز ضعيف نوقف الحركات الثقيلة وحدنا
+  function probe(k){ if (document.hidden || !S.cur()) { setTimeout(function(){ probe(k); }, 5000); return; } var n = 0, t0 = performance.now(); (function g(){ n++; var d = performance.now() - t0; if (d < 3000) return requestAnimationFrame(g); if (document.hidden || d > 4500) return; if (n / d * 1000 < 26) { if (k) H.setAttribute('data-lite', ''); else setTimeout(function(){ probe(1); }, 6000); } })(); }
+  setTimeout(function(){ probe(0); }, 9000);
+  // المظاهر المرسومة القديمة تنطوي
+  var tl = $id('theme-list'); if (tl && tl.parentNode) { var dt = document.createElement('details'), pv = tl.previousElementSibling; dt.className = 'mb-3'; dt.innerHTML = '<summary class="text-sm font-bold cursor-pointer py-2">المظاهر المرسومة القديمة</summary>'; tl.parentNode.insertBefore(dt, tl); dt.appendChild(tl); if (pv && /مظاهر/.test(pv.textContent) && pv.children.length < 2) pv.remove(); }
+  S.onMark(); S.card(true); try { refreshOrders(); } catch (e) {}
 })();
 </script>
 </body></html>
