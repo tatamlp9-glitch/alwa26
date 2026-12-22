@@ -12032,7 +12032,7 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
   var oa = window.addToCart; if (typeof oa !== 'function') return;
   window.addToCart = function(product, dup){
     var idx = -1;
-    try { if (!dup && product) { for (var i = cart.length - 1; i >= 0; i--) if (String(cart[i].id) === String(product.id)) { idx = i; break; } } } catch (e) {}
+    try { if (!dup && product) { for (var i = cart.length - 1; i >= 0; i--) if (String(cart[i].id) === String(product.id)) { idx = i; break; } if (idx < 0 && !product.farmerId) { var nm = String(product.name || '').trim(); for (var j = cart.length - 1; j >= 0; j--) if (!cart[j].farmerId && String(cart[j].name || '').trim() === nm) { idx = j; break; } } } } catch (e) {}
     if (idx < 0) return oa.apply(this, arguments);
     // موجودة: ما نزيد شي، بس نروح لسطرها
     try { renderCart(); } catch (e) {}
