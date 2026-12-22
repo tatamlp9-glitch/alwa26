@@ -12047,4 +12047,29 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
   }, true);
 })();
 </script>
+<style id="tilenw-css">
+html body #products-grid>button.in-cart.in-cart.in-nw{background:repeating-linear-gradient(135deg,#fef2f2 0 10px,#fecaca 10px 20px) !important;background-image:repeating-linear-gradient(135deg,#fef2f2 0 10px,#fecaca 10px 20px) !important;border-color:#dc2626 !important;box-shadow:0 0 0 2px rgba(220,38,38,.35) !important}
+html body #products-grid>button.in-cart.in-cart.in-nw::after{background:#dc2626 !important;content:'⚖' !important}
+html body #products-grid>button.in-cart.in-cart.in-nw .pm{border-color:#dc2626 !important}
+html body #products-grid>button.in-cart.in-cart.in-nw span.font-mono,html body #products-grid>button.in-cart.in-cart.in-nw b.font-mono{background:#b91c1c !important}
+</style>
+<script id="tilenw-js">
+/* tilenw: المادة اللي بالسلة وبعدها ما توزنت (أو ما انحط عددها) تطلع بخطوط حمرة فوق، والموزونة خضرة */
+(function(){
+  function need(it){ return it.perUnit ? !(Number(it.bags) > 0) : !(Number(it.weight) > 0); }
+  function mark(){
+    try {
+      var nw = {}; (cart || []).forEach(function(i){ if (need(i)) nw[String(i.id)] = 1; });
+      document.querySelectorAll('#products-grid > button[data-pid]').forEach(function(b){ b.classList.toggle('in-nw', b.classList.contains('in-cart') && !!nw[b.dataset.pid]); });
+    } catch (e) {}
+  }
+  var o = window.markCartTiles;
+  if (typeof o === 'function') window.markCartTiles = function(){ var r = o.apply(this, arguments); mark(); return r; };
+  var t = 0;
+  document.addEventListener('input', function(e){ if (e.target && e.target.closest && e.target.closest('#cart-items-body')) { clearTimeout(t); t = setTimeout(mark, 250); } }, true);
+  var lu = window.liveUpdate;
+  if (typeof lu === 'function') window.liveUpdate = function(){ var r = lu.apply(this, arguments); clearTimeout(t); t = setTimeout(mark, 250); return r; };
+  setInterval(mark, 2000); setTimeout(mark, 800);
+})();
+</script>
 </body></html>
