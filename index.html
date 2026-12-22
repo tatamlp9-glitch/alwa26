@@ -12010,4 +12010,41 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
   setInterval(function(){ try { draw(); } catch (e) {} }, 2000); setTimeout(draw, 600);
 })();
 </script>
+<style id="goline-css">
+@keyframes glFlash{0%,100%{box-shadow:none}30%,70%{box-shadow:0 0 0 4px #38bdf8,0 0 22px rgba(56,189,248,.7)}}
+#cart-items-body tr.gl-flash .cc,#cart-items-body tr.gl-flash{animation:glFlash 1.1s ease 1}
+</style>
+<script id="goline-js">
+/* goline: ضغطة على مادة موجودة بالسلة = تروح لسطرها بالسلة (حتى بالجوال)، ومو تبقى بمكانك */
+(function(){
+  function scroller(el){ var p = el.parentElement; while (p && p !== document.body) { var s = getComputedStyle(p).overflowY; if ((s === 'auto' || s === 'scroll') && p.scrollHeight > p.clientHeight + 2) return p; p = p.parentElement; } return document.scrollingElement || document.documentElement; }
+  function go(idx){
+    var el = document.querySelector('[data-idx="' + idx + '"][data-field="weight"]:not([disabled])') || document.querySelector('[data-idx="' + idx + '"][data-field="bags"]');
+    if (!el) return;
+    var tr = el.closest('tr') || el;
+    try { setActiveInput(el); } catch (e) {}
+    var sc = scroller(tr), r = tr.getBoundingClientRect(), q = sc === document.scrollingElement || sc === document.documentElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+    var bottom = Math.min(q.bottom, innerHeight) - 8, top = Math.max(q.top, 0) + 8;
+    try { var kb = document.getElementById('numpad-panel'); if (kb && innerWidth < 1024) { var kr = kb.getBoundingClientRect(); if (kr.height && kr.top < bottom) bottom = kr.top - 8; } } catch (e) {}
+    if (r.top < top || r.bottom > bottom) sc.scrollTop += (r.top + r.height / 2) - (top + bottom) / 2;
+    tr.classList.remove('gl-flash'); void tr.offsetWidth; tr.classList.add('gl-flash'); setTimeout(function(){ tr.classList.remove('gl-flash'); }, 1200);
+  }
+  var oa = window.addToCart; if (typeof oa !== 'function') return;
+  window.addToCart = function(product, dup){
+    var idx = -1;
+    try { if (!dup && product) { for (var i = cart.length - 1; i >= 0; i--) if (String(cart[i].id) === String(product.id)) { idx = i; break; } } } catch (e) {}
+    if (idx < 0) return oa.apply(this, arguments);
+    // موجودة: ما نزيد شي، بس نروح لسطرها
+    try { renderCart(); } catch (e) {}
+    go(idx); setTimeout(function(){ go(idx); }, 250);
+    try { showToast('👈 ' + product.name + ' موجودة بالسلة'); } catch (e) {}
+  };
+  // الضغط على الرقم بنص شريط − / + يروح لسطرها هم
+  document.addEventListener('click', function(e){
+    var c = e.target.closest && e.target.closest('#products-grid > button .pm-c'); if (!c) return;
+    var b = c.closest('button'); if (!b || !b._p) return;
+    e.stopPropagation(); e.preventDefault(); window.addToCart(b._p);
+  }, true);
+})();
+</script>
 </body></html>
