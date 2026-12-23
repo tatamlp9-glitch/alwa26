@@ -1284,6 +1284,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                             <p class="text-xs text-slate-500">كل فاتورة وصلة مستقلة. تنحفظ داخل المتصفح على هذا الجهاز.</p>
                         </div>
                         <div class="flex gap-2"><button onclick="reportArchive()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg border border-rose-300"><i class="fa-solid fa-file-pdf"></i> تقرير PDF</button><button onclick="exportBackup()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300"><i class="fa-solid fa-download"></i> نسخة احتياطية</button></div>
+                        <button onclick="rsOpen()" class="rs-btn px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-rotate-left ml-1"></i> رجّع من PDF أو صورة</button>
                     </div>
                     <div class="ar-q"><i class="fa-solid fa-magnifying-glass text-brand-600"></i><input id="ar-search" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="اكتب اسم المشتري أو رقم الوصلة" aria-label="بحث باسم المشتري أو رقم الوصلة" oninput="arFind()" onkeydown="if(event.key==='Enter'){event.preventDefault();arFindGo()}" class="bg-white border-2 border-brand-600 text-slate-800"><button type="button" id="ar-x" onclick="arFindClear()" class="bg-slate-200 text-slate-700 hidden" aria-label="مسح البحث">✕</button></div>
                     <div id="ar-names" class="ar-names"></div>
@@ -1433,6 +1434,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                         <h2 class="text-xl font-bold text-slate-800">المحذوفات</h2>
                         <p id="trash-note" class="text-xs text-slate-500"></p>
                     </div>
+                    <button onclick="rsOpen()" class="rs-btn px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-rotate-left ml-1"></i> رجّع من PDF أو صورة</button>
                     <button onclick="emptyTrash()" class="px-3 py-2 bg-red-100 text-red-700 text-xs font-bold rounded-lg border border-red-300"><i class="fa-solid fa-fire ml-1"></i> إفراغ المحذوفات</button>
                 </div>
                 <div id="trash-grid" class="tickets"></div>
@@ -5555,7 +5557,7 @@ async function drawReportPages(d) {
     pages.forEach((p, i) => { const c = p.getContext('2d'); c.direction = 'ltr'; c.textAlign = 'center'; c.fillStyle = '#555'; c.font = '600 20px ' + PDF_FONT; c.fillText((i + 1) + ' / ' + pages.length, W / 2, H - 40); });
     return pages;
 }
-function canvasesToPdf(cvs, wpt, hptFn) {
+function canvasesToPdf(cvs, wpt, hptFn, extra) {
     const enc = new TextEncoder(), parts = [], offs = []; let pos = 0;
     const push = b => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); pos += u.length; };
     const jpgs = cvs.map(c => { const b64 = c.toDataURL('image/jpeg', 0.92).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return { u, w: c.width, h: c.height }; });
@@ -5569,7 +5571,8 @@ function canvasesToPdf(cvs, wpt, hptFn) {
         obj(cid, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
         offs[iid] = pos; push(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.u.length} >>\nstream\n`); push(j.u); push('\nendstream\nendobj\n');
     });
-    const total = 3 + 3 * n, xref = pos;
+    if (extra) obj(3 + 3 * n, `<< /Length ${extra.length} >>\nstream\n${extra}\nendstream`);
+    const total = 3 + 3 * n + (extra ? 1 : 0), xref = pos;
     push('xref\n0 ' + total + '\n0000000000 65535 f \n');
     for (let i = 1; i < total; i++) push(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
     push('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
@@ -5580,7 +5583,7 @@ async function reportToPdf(btn) {
     if (btn) btn.classList.add('opacity-60');
     try {
         const pages = await drawReportPages(currentReport);
-        const blob = canvasesToPdf(pages, 595.28, j => currentReport.short ? j.h / j.w * 595.28 : 841.89);
+        const blob = canvasesToPdf(pages, 595.28, j => currentReport.short ? j.h / j.w * 595.28 : 841.89, await rsPack(currentReport.data));
         const ok = await saveFile('تقرير-' + new Date().toISOString().slice(0, 10) + '.pdf', blob, 'application/pdf');
         if (ok) showToast('تم حفظ ملف PDF ✓');
     } catch (e) { showToast('تعذّر إنشاء PDF، جرّب زر الطباعة', true); }
@@ -5640,7 +5643,7 @@ async function receiptToPdf(btn) {
     if (btn) btn.classList.add('opacity-60');
     try {
         const c = await drawReceiptCanvas(lastReceipt), wmm = settings.rWidth || 80, wpt = wmm * 72 / 25.4;
-        const blob = canvasesToPdf([c], wpt, j => j.h / j.w * wpt);
+        const blob = canvasesToPdf([c], wpt, j => j.h / j.w * wpt, await rsPack(() => rsOfReceipt(lastReceipt)));
         const ok = await saveFile('وصل-' + lastReceipt.id + '.pdf', blob, 'application/pdf');
         if (ok) showToast('تم حفظ ملف PDF ✓');
     } catch (e) { showToast('تعذّر إنشاء PDF، جرّب زر الطباعة', true); }
@@ -5690,7 +5693,7 @@ function reportDebts() {
     if (!show.length) { showToast('لا توجد ديون لعرضها', true); return; }
     const tA = show.reduce((a, d) => a + d.amount, 0), tP = show.reduce((a, d) => a + debtPaid(d), 0), tR = show.reduce((a, d) => a + debtRem(d), 0);
     openReport({
-        title: 'سجل الديون', sub: (debtFilter === 'paid' ? 'المسددة' : debtFilter === 'all' ? 'الكل' : 'غير المسددة') + ' — ' + debtRangeLabel(),
+        data: () => ({ debts: show }), title: 'سجل الديون', sub: (debtFilter === 'paid' ? 'المسددة' : debtFilter === 'all' ? 'الكل' : 'غير المسددة') + ' — ' + debtRangeLabel(),
         cols: [{ h: '#', w: 4 }, { h: 'الاسم', w: 15 }, { h: 'الرقم', w: 13 }, { h: 'تاريخ الدين', w: 12 }, { h: 'المبلغ', w: 11 }, { h: 'المسدد', w: 16 }, { h: 'المتبقي', w: 11 }, { h: 'ملاحظة', w: 18 }],
         rows: show.map((d, k) => [String(k + 1), d.name, d.phone ? '\u202A' + d.phone + '\u202C' : '—', fmtD(d.date), fmt(d.amount), fmt(debtPaid(d)) + ((d.pays || []).length ? '\n' + d.pays.map(p => fmt(p.amt) + ' بتاريخ ' + fmtD(p.date)).join('\n') : ''), fmt(debtRem(d)), d.note || '']),
         foot: [['المجموع (دينار)', 4], [fmt(tA), 1], [fmt(tP), 1], [fmt(tR), 1], ['', 1]]
@@ -5698,7 +5701,7 @@ function reportDebts() {
 }
 function reportProducts() {
     openReport({
-        title: 'قائمة المواد والأسعار', sub: '',
+        data: () => ({ products }), title: 'قائمة المواد والأسعار', sub: '',
         cols: [{ h: '#', w: 8 }, { h: 'المادة', w: 42 }, { h: 'التصنيف', w: 20 }, { h: 'سعر الكيلو (دينار)', w: 30 }],
         rows: products.map((p, k) => [String(k + 1), (p.icon || '') + ' ' + p.name, p.category === 'vegetable' ? 'خضراوات' : 'فواكه', fmt(p.defaultPrice)])
     });
@@ -6463,13 +6466,13 @@ function reportFarmer() {
     const f = farmers.find(x => x.id === selFarmer); if (!f) return; const st = farmerStats(f);
     const ev = [...st.deals.map(d => ({ t: d.ts || 0, tx: 'وصل #' + d.no + ': ' + d.items.map(i => `${i.name} ${i.weight || 0}كغ × ${fmt(i.pricePerKg)}`).join('، ') + (d.commission ? ` (عمولة ${fmt(d.commission)})` : ''), dt: d.date, plus: d.net, minus: 0 })), ...st.pays.map(p => ({ t: p.ts || 0, tx: 'دفعة' + (p.note ? ': ' + p.note : ''), dt: fmtD(p.date), plus: 0, minus: p.amt }))].sort((a, b) => a.t - b.t);
     let run = 0; const rows = ev.map(e => { run += e.plus - e.minus; return [e.dt, e.tx, e.plus ? fmt(e.plus) : '', e.minus ? fmt(e.minus) : '', fmt(run)]; });
-    openReport({ title: 'كشف حساب الفلاح: ' + f.name, sub: f.phone || '', cols: [{ h: 'التاريخ', w: 13 }, { h: 'البيان', w: 47 }, { h: 'له (صافي الوصل)', w: 14 }, { h: 'دفعنا له', w: 12 }, { h: 'الرصيد', w: 14 }], rows, foot: [['المجموع / الرصيد المستحق', 2], [fmt(st.net), 1], [fmt(st.paid), 1], [fmt(st.bal), 1]] });
+    openReport({ data: () => ({ farmers: [f], fdeals: st.deals, fpays: st.pays }), title: 'كشف حساب الفلاح: ' + f.name, sub: f.phone || '', cols: [{ h: 'التاريخ', w: 13 }, { h: 'البيان', w: 47 }, { h: 'له (صافي الوصل)', w: 14 }, { h: 'دفعنا له', w: 12 }, { h: 'الرصيد', w: 14 }], rows, foot: [['المجموع / الرصيد المستحق', 2], [fmt(st.net), 1], [fmt(st.paid), 1], [fmt(st.bal), 1]] });
 }
 function reportFarmersAll() {
     if (!farmers.length) { showToast('لا يوجد فلاحين', true); return; }
     const rows = farmers.map(f => ({ f, st: farmerStats(f) })).sort((a, b) => b.st.bal - a.st.bal).map(({ f, st }, k) => [String(k + 1), f.name, f.phone ? '‪' + f.phone + '‬' : '—', fmt(st.net), fmt(st.paid), fmt(st.bal)]);
     const T = farmers.map(farmerStats).reduce((a, s) => ({ n: a.n + s.net, p: a.p + s.paid, b: a.b + s.bal }), { n: 0, p: 0, b: 0 });
-    openReport({ title: 'تقرير حسابات الفلاحين', sub: '', cols: [{ h: '#', w: 5 }, { h: 'الفلاح', w: 25 }, { h: 'الرقم', w: 18 }, { h: 'مجموع الوصولات', w: 18 }, { h: 'المدفوع', w: 16 }, { h: 'المتبقي', w: 18 }], rows, foot: [['المجموع (دينار)', 3], [fmt(T.n), 1], [fmt(T.p), 1], [fmt(T.b), 1]] });
+    openReport({ data: () => ({ farmers, fdeals, fpays }), title: 'تقرير حسابات الفلاحين', sub: '', cols: [{ h: '#', w: 5 }, { h: 'الفلاح', w: 25 }, { h: 'الرقم', w: 18 }, { h: 'مجموع الوصولات', w: 18 }, { h: 'المدفوع', w: 16 }, { h: 'المتبقي', w: 18 }], rows, foot: [['المجموع (دينار)', 3], [fmt(T.n), 1], [fmt(T.p), 1], [fmt(T.b), 1]] });
 }
 
 // ============================================================
@@ -8590,6 +8593,7 @@ ${context()}`;
     }
     throw last || new Error('fail');
   }
+  window.alwaGem = { key: getKey, ask: gem };
   function shrink(file){
     return new Promise(function(res, rej){
       var fr = new FileReader();
@@ -10028,14 +10032,14 @@ body.hide-debtor #debtor-row{display:none !important}
   // وصلة البيع
   window.receiptToPng = function(btn){ return busy(btn, async function(){
     if (!lastReceipt) return; var cv = await drawReceiptCanvas(lastReceipt);
-    if (await saveFile('وصل-' + lastReceipt.id + '.png', await blobOf(cv), 'image/png')) showToast('تم حفظ الصورة ✓');
+    if (await saveFile('وصل-' + lastReceipt.id + '.png', await rsPng(await blobOf(cv), function(){ return rsOfReceipt(lastReceipt); }), 'image/png')) showToast('تم حفظ الصورة ✓');
   }); };
   // التقارير: كل الصفحات بصورة وحدة
   window.reportToPng = function(btn){ return busy(btn, async function(){
     if (!currentReport) return; var pages = await drawReportPages(currentReport);
     var W = pages[0].width, H = pages.reduce(function(a, c){ return a + c.height; }, 0), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     var x = cv.getContext('2d'), y = 0; pages.forEach(function(p){ x.drawImage(p, 0, y); y += p.height; });
-    if (await saveFile('تقرير-' + stamp() + '.png', await blobOf(cv), 'image/png')) showToast('تم حفظ الصورة ✓');
+    if (await saveFile('تقرير-' + stamp() + '.png', await rsPng(await blobOf(cv), currentReport.data), 'image/png')) showToast('تم حفظ الصورة ✓');
   }); };
   // أي وصلة صغيرة ثانية (المواد المطلوبة، الطلبيات...) نصوّرها مثل ما تبين
   var h2c = null;
@@ -11078,7 +11082,7 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
       rows.push({ t: 'العمولة: ' + fmt(i.commission) + '   |   الإجمالي: ' + fmt(i.grandTotal) + ' د.ع', fill: '#f3f4f6' });
     });
     openReport({
-      title: 'تقرير الفواتير المباعة', sub: selectedInv.size ? 'الفواتير المحددة' : archiveRangeLabel(),
+      data: function(){ return { inv: list }; }, title: 'تقرير الفواتير المباعة', sub: selectedInv.size ? 'الفواتير المحددة' : archiveRangeLabel(),
       cols: [{ h: 'المادة', w: 32 }, { h: 'العدد', w: 11 }, { h: 'الكيلو', w: 15 }, { h: 'سعر الكيلو', w: 18 }, { h: 'المبلغ', w: 24 }],
       rows: rows,
       foot: [['المجموع (' + list.length + ' فاتورة)', 2], ['العمولة: ' + fmt(com), 1], ['الإجمالي: ' + fmt(tot), 2]]
@@ -12430,6 +12434,251 @@ html body #products-grid>button.in-cart.in-cart.in-nw span.font-mono,html body #
   var lu = window.liveUpdate;
   if (typeof lu === 'function') window.liveUpdate = function(){ var r = lu.apply(this, arguments); clearTimeout(t); t = setTimeout(mark, 250); return r; };
   setInterval(mark, 2000); setTimeout(mark, 800);
+})();
+</script>
+<style id="rs-css">
+/* restore: ترجيع الوصلات من PDF أو صورة */
+@media (max-width:640px){#screen-archive .rs-btn{width:100%;min-height:46px;font-size:15px !important}}
+#modal-restore{z-index:10005 !important}
+#modal-restore>div{max-width:560px;display:flex;flex-direction:column;max-height:calc(100dvh - 24px) !important}
+html:not(.dark) body #modal-restore#modal-restore#modal-restore>div{background:#fff !important}
+#rs-msg{font-weight:800;font-size:15px;line-height:1.8}
+#rs-list{overflow-y:auto;flex:1 1 auto;min-height:0;margin:10px 0;-webkit-overflow-scrolling:touch}
+.rs-i{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid rgba(128,128,128,.35)}
+.rs-i input{width:24px;height:24px;flex:none;margin-top:2px}
+.rs-i b{font-size:15px}.rs-i small{display:block;font-size:12.5px;font-weight:700;opacity:.8;line-height:1.55}
+.rs-i .a{margin-right:auto;text-align:left;white-space:nowrap;font-weight:900;font-variant-numeric:tabular-nums}
+.rs-t{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:900}
+.rs-go{display:flex;gap:8px;flex-wrap:wrap}.rs-go button{flex:1;min-height:50px;border-radius:14px;font-weight:900;font-size:16px;padding:0 10px}
+.rs-bar{height:12px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.3);margin-top:10px}.rs-bar i{display:block;height:100%;width:0;background:var(--c600);transition:width .3s}
+</style>
+<div id="modal-restore" class="fixed inset-0 bg-black/60 flex items-center justify-center p-3 hidden no-print" role="dialog" aria-modal="true" aria-label="ترجيع من PDF أو صورة">
+    <div class="bg-white rounded-2xl shadow-2xl w-full p-4 border border-slate-200 text-slate-800">
+        <h3 class="text-lg font-black mb-2"><i class="fa-solid fa-rotate-left text-brand-600 ml-1"></i> رجّع من PDF أو صورة</h3>
+        <div id="rs-msg"></div>
+        <div id="rs-list"></div>
+        <div id="rs-go" class="rs-go"></div>
+    </div>
+</div>
+<input id="rs-file" type="file" multiple accept="application/pdf,.pdf,image/*,.json,application/json" class="hidden" aria-hidden="true">
+<script>
+(function(){
+  var MK = 'ALWA26-DATA:', EN = ':ALWA26-END', $r = function(i){ return document.getElementById(i); };
+  var D = function(t){ try { return arOn() ? arD(String(t)) : String(t); } catch (e) { return String(t); } };
+  var num = function(v){ return typeof v === 'number' ? v : parseNum(v); };
+
+  /* ===== الحفظ داخل الملف ===== */
+  function b64(u){ var o = '', C = 32768; for (var i = 0; i < u.length; i += C) o += String.fromCharCode.apply(null, u.subarray(i, i + C)); return btoa(o); }
+  function unb64(t){ var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  async function pipe(u, S){ return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer()); }
+  function slim(o){ return JSON.parse(JSON.stringify(o, function(k, v){ return k === 'upd' || k === 'wHide' ? undefined : v; })); }
+  // يرجّع نص ASCII بيه كل البيانات، أو '' إذا ماكو شي ينحفظ
+  window.rsPack = async function(get){
+    try {
+      var d = get && get(); if (!d) return '';
+      var u = new TextEncoder().encode(JSON.stringify({ v: 1, at: Date.now(), d: slim(d) })), z = 'j';
+      if (typeof CompressionStream === 'function') { try { u = await pipe(u, new CompressionStream('gzip')); z = 'z'; } catch (e) {} }
+      return MK + z + b64(u) + EN;
+    } catch (e) { console.error(e); return ''; }
+  };
+  async function unpack(t){
+    var a = t.lastIndexOf(MK); if (a < 0) return null; var b = t.indexOf(EN, a); if (b < 0) return null;
+    var z = t[a + MK.length], u = unb64(t.slice(a + MK.length + 1, b).replace(/[^A-Za-z0-9+/=]/g, ''));
+    if (z === 'z') u = await pipe(u, new DecompressionStream('gzip'));
+    return JSON.parse(new TextDecoder().decode(u)).d;
+  }
+  var CT = null;
+  function crc(u){ if (!CT) { CT = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CT[n] = c >>> 0; } } var x = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) x = CT[(x ^ u[i]) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; }
+  window.rsPng = async function(blob, get){
+    try {
+      var p = await rsPack(get); if (!p) return blob;
+      var u = new Uint8Array(await blob.arrayBuffer()), e = u.length - 12;   // قبل IEND
+      if (String.fromCharCode(u[e + 4], u[e + 5], u[e + 6], u[e + 7]) !== 'IEND') return blob;
+      var body = new TextEncoder().encode('tEXt' + 'alwa26\0' + p), c = new Uint8Array(body.length + 8), v = new DataView(c.buffer);
+      v.setUint32(0, body.length - 4); c.set(body, 4); v.setUint32(body.length + 4, crc(body));
+      return new Blob([u.subarray(0, e), c, u.subarray(e)], { type: 'image/png' });
+    } catch (x) { console.error(x); return blob; }
+  };
+  window.rsOfReceipt = function(v){
+    if (!v) return null; var id = String(v.id);
+    if (typeof v.id === 'number' && v.ts) return { inv: [v] };
+    if (id[0] === 'F') { var d = fdeals.find(function(x){ return 'F' + x.no === id; }), f = d && farmers.find(function(x){ return x.id === d.farmerId; }); return d ? { fdeals: [d], farmers: f ? [{ id: f.id, name: f.name, phone: f.phone || '', created: f.created }] : [] } : null; }
+    if (id[0] === 'ط') { var o = orders.find(function(x){ return 'ط' + x.no === id; }); return o ? { orders: [o] } : null; }
+    return null;
+  };
+
+  /* ===== قراءة الملف ===== */
+  var RUN = 0, PLAN = [], RAW = [];
+  function show(msg, list, go){ $r('rs-msg').innerHTML = msg; $r('rs-list').innerHTML = list || ''; $r('rs-go').innerHTML = go || '<button type="button" onclick="rsClose()" class="bg-slate-200 text-slate-700">إغلاق</button>'; $r('modal-restore').classList.remove('hidden'); }
+  window.rsClose = function(){ RUN++; PLAN = []; RAW = []; $r('modal-restore').classList.add('hidden'); $r('rs-list').innerHTML = ''; };
+  window.rsOpen = function(){ var i = $r('rs-file'); i.value = ''; i.click(); };
+  $r('rs-file').addEventListener('change', function(){ var l = [].slice.call(this.files || []); if (l.length) take(l); });
+  $r('modal-restore').addEventListener('click', function(e){ if (e.target === this && !this.dataset.busy) rsClose(); });
+  function fromBackup(j){ return { inv: j.invoices || [], orders: j.orders || [], debts: j.debts || [], stock: j.stock || [], farmers: j.farmers || [], fdeals: j.fdeals || [], fpays: j.fpays || [], products: j.products || [] }; }
+  async function readOne(f){
+    var u = new Uint8Array(await f.arrayBuffer()), t = new TextDecoder('latin1').decode(u), d = null;
+    try { d = await unpack(t); } catch (e) { console.error(e); }
+    if (d) return { data: d };
+    if (t.slice(0, 200).trim()[0] === '{') { try { var j = JSON.parse(new TextDecoder().decode(u)); if (Array.isArray(j.invoices)) return { data: fromBackup(j) }; } catch (e) {} return { bad: 1 }; }
+    if (t.slice(0, 1024).indexOf('%PDF') >= 0) {
+      var im = [], re = /\/DCTDecode[^>]{0,80}\/Length (\d+)[^>]{0,80}>>\s?\r?\nstream\r?\n/g, m;
+      while ((m = re.exec(t))) { var a = m.index + m[0].length, n = +m[1]; im.push(new Blob([u.subarray(a, a + n)], { type: 'image/jpeg' })); re.lastIndex = a + n; }
+      if (im.length) return { imgs: im, pages: 1 };
+      return u.length < 14e6 ? { pdf: b64(u) } : { bad: 1 };
+    }
+    if (/^image\//.test(f.type) || /\.(png|jpe?g|webp|heic)$/i.test(f.name)) return { imgs: [new Blob([u], { type: f.type || 'image/png' })] };
+    return { bad: 1 };
+  }
+  async function take(files){
+    var me = ++RUN, bag = {}, bad = 0; RAW = []; show('<i class="fa-solid fa-spinner fa-spin ml-1"></i> دا نقرأ الملف...');
+    for (var i = 0; i < files.length; i++) {
+      var o; try { o = await readOne(files[i]); } catch (e) { console.error(e); o = { bad: 1 }; } if (me !== RUN) return;
+      if (o.data) for (var k in o.data) bag[k] = (bag[k] || []).concat(o.data[k] || []); else if (o.bad) bad++; else RAW.push(o);
+    }
+    PLAN = plan(bag, false);
+    if (RAW.length) return askAi(bad);
+    if (!PLAN.length) { show('ما لگينا وصلات بهذا الملف.<br><small>اختار PDF أو صورة محفوظة من هذا البرنامج.</small>', '', again()); return; }
+    review();
+  }
+  function again(){ return '<button type="button" onclick="rsOpen()" class="bg-brand-600 text-white">اختار ملف ثاني</button><button type="button" onclick="rsClose()" class="bg-slate-200 text-slate-700">إغلاق</button>'; }
+
+  /* ===== شنو راح يرجع ===== */
+  var KIND = { inv: 'وصلة', orders: 'طلبية', debts: 'دين', farmers: 'فلاح', fdeals: 'وصل فلاح', fpays: 'دفعة فلاح', products: 'مادة', stock: 'مخزن' };
+  var ARR = { inv: function(){ return invoices; }, orders: function(){ return orders; }, debts: function(){ return debts; }, farmers: function(){ return farmers; }, fdeals: function(){ return fdeals; }, fpays: function(){ return fpays; }, products: function(){ return products; }, stock: function(){ return stock; } };
+  function sameInv(a, b){ return a.id === b.id && (a.ts === b.ts || (Math.abs(num(a.grandTotal) - num(b.grandTotal)) <= 1 && normName(a.customer) === normName(b.customer))); }
+  function plan(bag, ai){
+    var out = [], seen = {};
+    Object.keys(KIND).forEach(function(k){
+      var have = ARR[k](), byId = new Map(); have.forEach(function(x){ if (x) { var l = byId.get(x.id); if (l) l.push(x); else byId.set(x.id, [x]); } });
+      (bag[k] || []).forEach(function(x){
+        if (!x || x.id === undefined) return; var key = k + '|' + x.id + '|' + (k === 'inv' ? x.ts : ''); if (seen[key]) return; seen[key] = 1;
+        var h = byId.get(x.id) || [], st = 'new';
+        if (k === 'inv') st = h.some(function(y){ return sameInv(x, y); }) ? 'have' : h.length ? 'num' : 'new';
+        else if (h.length || (k === 'products' && have.some(function(y){ return normName(y.name) === normName(x.name); }))) st = 'have';
+        out.push({ k: k, x: x, st: st, warn: ai ? x._bad || '' : '', on: st === 'new' && !(ai && x._bad) || (st === 'num' && !ai) });
+        delete x._bad;
+      });
+    });
+    return out;
+  }
+  function row(p, i){
+    var x = p.x, t, s = '', a = '';
+    if (p.k === 'inv') { t = '#' + x.id + ' — ' + (x.customer || ''); a = fmt(x.grandTotal); s = (x.date || '') + ((x.items || []).length ? '<br>' + (x.items || []).slice(0, 8).map(function(q){ return esc(q.name) + ' ' + fmt(q.perUnit ? q.bags : q.weight) + '×' + fmt(q.pricePerKg); }).join('، ') + ((x.items || []).length > 8 ? '…' : '') : ''); }
+    else if (p.k === 'debts') { t = 'دين: ' + (x.name || ''); a = fmt(x.amount); s = x.date ? fmtD(x.date) : ''; }
+    else if (p.k === 'orders') { t = 'طلبية: ' + (x.customer || ''); s = (x.items || []).map(function(q){ return esc(q.name); }).join('، '); }
+    else if (p.k === 'products') { t = x.name; a = x.defaultPrice > 0 ? fmt(x.defaultPrice) : ''; s = 'مادة'; }
+    else if (p.k === 'fdeals') { t = 'وصل فلاح #' + x.no; a = fmt(x.net); s = esc(x.farmerName || ''); }
+    else if (p.k === 'fpays') { t = 'دفعة فلاح'; a = fmt(x.amt); s = x.date ? fmtD(x.date) : ''; }
+    else { t = KIND[p.k] + ': ' + (x.name || x.id); }
+    var tag = p.st === 'num' ? '<span class="rs-t bg-amber-500 text-white">رقمها مستخدم، تاخذ رقم جديد</span>' : p.warn ? '<span class="rs-t bg-red-600 text-white">' + p.warn + '</span>' : '';
+    return '<label class="rs-i"><input type="checkbox" ' + (p.on ? 'checked' : '') + ' onchange="rsTick(' + i + ',this.checked)"><span class="min-w-0"><b>' + esc(D(t)) + '</b> ' + tag + '<small>' + D(s) + '</small></span><span class="a">' + D(a) + '</span></label>';
+  }
+  function cnt(f){ var o = {}; PLAN.forEach(function(p){ if (f(p)) o[p.k] = (o[p.k] || 0) + 1; }); return Object.keys(KIND).filter(function(k){ return o[k]; }).map(function(k){ return D(o[k]) + ' ' + KIND[k]; }).join(' و '); }
+  function review(note){
+    PLAN = PLAN.filter(function(p){ return p.warn; }).concat(PLAN.filter(function(p){ return !p.warn && p.st === 'num'; }), PLAN.filter(function(p){ return !p.warn && p.st !== 'num'; }));
+    var todo = PLAN.filter(function(p){ return p.st !== 'have'; }), have = cnt(function(p){ return p.st === 'have'; }), sel = cnt(function(p){ return p.on; });
+    if (!todo.length) { show('كلشي بهذا الملف موجود عندك أصلاً ✓<br><small>' + have + '، ما ناقص منها شي.</small>', '', again()); return; }
+    var w = todo.filter(function(p){ return p.warn; }).length;
+    show('لگينا ' + cnt(function(p){ return p.st !== 'have'; }) + ' ناقصة عندك.' + (have ? '<br><small>و' + have + ' موجودة أصلاً، ما نلمسها.</small>' : '') + (w ? '<br><small>⚠️ ' + D(w) + ' حسابها ما يطابق، راجعها وعلّم عليها إذا صحيحة.</small>' : '') + (note || ''),
+      PLAN.map(function(p, i){ return p.st === 'have' ? '' : i > 600 ? '' : row(p, i); }).join(''),
+      '<button type="button" id="rs-ok" onclick="rsApply()" class="bg-emerald-600 text-white" ' + (sel ? '' : 'disabled') + '>رجّع ' + (sel || 'المحدد') + '</button><button type="button" onclick="rsAll()" class="bg-slate-200 text-slate-700" style="flex:0 1 auto">تحديد الكل</button><button type="button" onclick="rsClose()" class="bg-slate-200 text-slate-700" style="flex:0 1 auto">إلغاء</button>');
+  }
+  function okBtn(){ var b = $r('rs-ok'), s = cnt(function(p){ return p.on; }); if (b) { b.textContent = 'رجّع ' + (s || 'المحدد'); b.disabled = !s; } }
+  window.rsTick = function(i, v){ PLAN[i].on = v; okBtn(); };
+  window.rsAll = function(){ var t = PLAN.filter(function(p){ return p.st !== 'have'; }), v = !t.every(function(p){ return p.on; }); t.forEach(function(p){ p.on = v; }); document.querySelectorAll('#rs-list input').forEach(function(c){ c.checked = v; }); okBtn(); };
+
+  window.rsApply = function(){
+    var now = Date.now(), n = {}, done = cnt(function(p){ return p.on; }), COL = { inv: 'invoices' };
+    PLAN.filter(function(p){ return p.on; }).forEach(function(p){
+      var x = p.x, col = COL[p.k] || p.k, a = ARR[p.k]();
+      if (p.k === 'inv' && a.some(function(y){ return y.id === x.id; })) { while (a.some(function(y){ return y.id === invoiceCounter; })) invoiceCounter++; x.note = ((x.note ? x.note + ' — ' : '') + 'رقمها القديم #' + x.id); x.id = invoiceCounter++; }
+      var tb = 0; try { tb = ((syncMeta.tomb || {})[col] || {})[skey(col, x)] || 0; } catch (e) {}
+      x.upd = Math.max(now, tb + 1); a.push(x); n[p.k] = 1;
+      if (p.k === 'inv') trash = trash.filter(function(t){ return !(t.type === 'invoice' && t.data && t.data.id === x.id && t.data.ts === x.ts); });
+      if (p.k === 'products') trash = trash.filter(function(t){ return !(t.type === 'product' && (t.data.products || []).length === 1 && t.data.products[0].id === x.id); });
+    });
+    if (n.inv) { invoices.sort(function(p, q){ return (q.ts || 0) - (p.ts || 0) || q.id - p.id; }); var mx = invoices.reduce(function(m, i){ return typeof i.id === 'number' && i.id < 1e9 ? Math.max(m, i.id) : m; }, 0); if (invoiceCounter <= mx) invoiceCounter = mx + 1; }
+    if (n.products) products.sort(function(p, q){ return p.id - q.id; });
+    if (n.fdeals) { var fm = fdeals.reduce(function(m, d){ return Math.max(m, num(d.no)); }, 0); if (fCounter <= fm) fCounter = fm + 1; }
+    if (n.orders) { var om = orders.reduce(function(m, d){ return Math.max(m, num(d.no)); }, 0); if (orderCounter <= om) orderCounter = om + 1; }
+    saveData(); if (n.orders) saveOrders(); if (n.debts) { saveDebts(); updateDebtsBadge(); } if (n.farmers || n.fdeals || n.fpays) saveFarmers(); if (n.stock) saveStockData();
+    var days = num(settings.retentionDays), old = days && PLAN.some(function(p){ return p.on && p.k === 'inv' && p.x.ts && p.x.ts < now - days * 864e5; });
+    rsClose(); updateArchiveCounter(); updateTrashBadge();
+    try { renderArchive(); } catch (e) {} try { if (n.products) { renderProductsGrid(); renderManageProducts(); } } catch (e) {} try { if (!$('screen-trash').classList.contains('hidden')) renderTrash(); } catch (e) {} try { refreshOrders(); } catch (e) {} try { if (n.debts) renderDebts(); } catch (e) {} try { if (n.farmers || n.fdeals || n.fpays) renderFarmers(); } catch (e) {}
+    showToast('✓ رجعت ' + done);
+    if (old) confirmBox('عندك بالإعدادات حذف تلقائي بعد ' + D(days) + ' يوم، وراح يمسح الوصلات القديمة اللي رجّعتها. نوقفه ونحتفظ بكلشي؟', function(){ settings.retentionDays = 0; saveJSON('alwa_settings', settings); try { refreshSettingsUI(); } catch (e) {} showToast('توقف الحذف التلقائي ✓'); }, null, 'نعم، احتفظ بيها', 'لا');
+  };
+
+  /* ===== ملف قديم أو صورة من الواتساب: ما بيها بيانات، فنقراها بالذكاء ===== */
+  function askAi(){
+    var n = RAW.reduce(function(a, o){ return a + (o.imgs ? o.imgs.length : 1); }, 0);
+    show('هذا الملف ما بيه بيانات مخفية (انحفظ قبل هذا التحديث، أو صورة انرسلت بالواتساب).<br>نگدر نقراه بالذكاء ونطلّع الوصلات منه: ' + D(n) + ' صفحة.<br><small>الصفحات تنرسل لـ Google حتى تنقرا، وبعدها تراجع إنت كلشي قبل ما يرجع.</small>' + (PLAN.length ? '<br><small>وبقية الملفات انقرت: ' + cnt(function(){ return true; }) + '.</small>' : ''), '',
+      '<button type="button" onclick="rsAi()" class="bg-brand-600 text-white">اقراه بالذكاء</button><button type="button" onclick="rsClose()" class="bg-slate-200 text-slate-700">إلغاء</button>');
+  }
+  function imgOf(b){ return new Promise(function(ok, no){ var u = URL.createObjectURL(b), i = new Image(); i.onload = function(){ URL.revokeObjectURL(u); ok(i); }; i.onerror = function(){ URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; }); }
+  // نقسم الصورة الطويلة لقطع حتى الخط يبقى مقروء
+  function cut(i){
+    var w = i.naturalWidth, h = i.naturalHeight, out = [], rep = w === 1240 && h % 1754 === 0, ph = rep ? 1754 : Math.round(w * 1.9), ov = rep ? 0 : Math.round(w * .18), y = 0;
+    while (y < h) { var H = Math.min(ph, h - y); if (!rep && h - y - H < ov * 2) H = h - y; var z = Math.min(1.6, 1240 / w), c = document.createElement('canvas'); c.width = Math.round(w * z); c.height = Math.round(H * z); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, y, w, H, 0, 0, c.width, c.height); out.push(c.toDataURL('image/jpeg', .9).split(',')[1]); y += H; if (y < h) y -= ov; }
+    return { parts: out, rep: rep };
+  }
+  var S = { type: 'STRING' }, N = { type: 'NUMBER' };
+  var SCH = { type: 'OBJECT', properties: { invoices: { type: 'ARRAY', items: { type: 'OBJECT', properties: { no: N, customer: S, date: S, time: S, note: S, commission: N, total: N, items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: S, count: N, kg: N, price: N, amount: N }, required: ['name', 'amount'] } } }, required: ['no', 'customer', 'items', 'total'] } } }, required: ['invoices'] };
+  var ASK = 'هذه صفحات من تقرير فواتير أو وصلة بيع لعلوة خضار بالعراق، طلعت من برنامج كاشير. استخرج كل فاتورة موجودة.\n'
+    + 'شكل التقرير: سطر عنوان لكل فاتورة بيه (اسم المشتري — وصل #الرقم — التاريخ والوقت)، وتحته جدول أعمدته من اليمين: المادة، العدد، الكيلو، سعر الكيلو، المبلغ، وبعده سطر (العمولة | الإجمالي). شكل الوصلة المفردة: رقمها فوق، والمشتري، وجدول المواد، والعمولة، والإجمالي.\n'
+    + 'القواعد: الأرقام عربية هندية (٠١٢٣٤٥٦٧٨٩)، والعلامة ٬ فاصلة آلاف و ٫ فاصلة عشرية. رجّعها أرقام إنگليزية بدون فواصل. التاريخ مكتوب يوم/شهر/سنة: رجّعه YYYY-MM-DD، والوقت HH:MM بنظام ٢٤ ساعة (م = بعد الظهر، ص = قبل الظهر).\n'
+    + 'no رقم الوصل، count العدد، kg الكيلو، price سعر الكيلو، amount المبلغ، commission العمولة، total الإجمالي. إذا الخانة فارغة رجّع 0. انسخ الأسماء مثل ما مكتوبة بالضبط ولا تصحّحها.\n'
+    + 'الفاتورة ممكن تبدي بصفحة وتكمل بالصفحة اللي بعدها: ادمجها. إذا فاتورة مقطوعة بأول أو آخر الصور وما يبين رقمها، لا ترجّعها. لا تخترع أي رقم. أعد JSON فقط.';
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function toInv(q){
+    var no = Math.round(num(q.no)); if (!(no > 0)) return null;
+    var its = (q.items || []).filter(function(i){ return i && i.name; }).map(function(i){
+      var nm = String(i.name).trim(), b = num(i.count), w = num(i.kg), p = num(i.price), t = Math.round(num(i.amount)), pu = !w && b > 0 && Math.abs(b * p - t) <= 1 || (b > 0 && w > 0 && Math.abs(w * p - t) > 1 && Math.abs(b * p - t) <= 1);
+      var pr = products.find(function(x){ return x.name === nm; }) || products.find(function(x){ return normName(x.name) === normName(nm); });
+      var o = { id: pr ? pr.id : 'x' + Math.random().toString(36).slice(2, 7), name: nm, bags: b, weight: w, pricePerKg: p, total: t }; if (pu) o.perUnit = true; o._ok = Math.abs((pu ? b : w) * p - t) <= 1; return o;
+    });
+    var sub = its.reduce(function(a, i){ return a + i.total; }, 0), com = Math.round(num(q.commission)), g = Math.round(num(q.total)), bad = '';
+    if (its.some(function(i){ return !i._ok; })) bad = 'سعر مادة ما يطابق'; else if (Math.abs(sub + com - g) > 250) bad = 'المجموع ما يطابق'; its.forEach(function(i){ delete i._ok; });
+    var ts = Date.parse(String(q.date || '') + 'T' + (/^\d\d?:\d\d$/.test(q.time || '') ? ('0' + q.time).slice(-5) : '12:00') + ':00'); if (!(ts > 0)) { ts = Date.now(); bad = bad || 'التاريخ مو واضح'; }
+    ts += no % 60000; var d = new Date(ts), rt = num(settings.rate), r1 = sub ? com / sub * 100 : 0;
+    var v = { id: no, ts: ts, customer: String(q.customer || '').trim() || 'عميل نقدي', date: d.toLocaleDateString('ar-IQ') + ' ' + d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }), items: its, subtotal: sub, rate: !com ? 0 : Math.abs(r1 - rt) < .3 || r1 < rt ? rt : Math.round(r1 * 10) / 10, commission: com, grandTotal: g, writer: settings.writer };
+    if (q.note) v.note = String(q.note).trim();
+    var t = trash.find(function(x){ return x.type === 'invoice' && x.data && x.data.id === no && Math.abs(num(x.data.grandTotal) - g) <= 1; }); if (t) return JSON.parse(JSON.stringify(t.data));   // بعدها بالمحذوفات: ناخذها كاملة
+    if (bad) v._bad = bad; return v;
+  }
+  window.rsAi = async function(){
+    var me = ++RUN, box = $r('modal-restore'), raw = RAW.slice(), base = PLAN.slice(); box.dataset.busy = '1';
+    var bar = function(a, b){ show('<i class="fa-solid fa-spinner fa-spin ml-1"></i> دا يقرا الذكاء... ' + D(a) + ' من ' + D(b) + '<br><small>خلي البرنامج مفتوح لحد ما يخلص.</small><div class="rs-bar"><i style="width:' + Math.round(a / Math.max(1, b) * 100) + '%"></i></div>', '', '<button type="button" onclick="rsClose()" class="bg-slate-200 text-slate-700">وقّف</button>'); };
+    try {
+      var key = await alwaGem.key(); if (me !== RUN) return;
+      if (!key) { show('الذكاء مو مفعّل بهذا الجهاز. فعّله من الإعدادات (مفتاح الذكاء) وارجع جرّب.', '', again()); return; }
+      var jobs = [];
+      for (var r = 0; r < raw.length; r++) {
+        if (raw[r].pdf) { jobs.push([{ inlineData: { mimeType: 'application/pdf', data: raw[r].pdf } }]); continue; }
+        var pg = [], one = false;
+        for (var q = 0; q < raw[r].imgs.length; q++) { var c = cut(await imgOf(raw[r].imgs[q])); if (me !== RUN) return; pg = pg.concat(c.parts); if (!raw[r].pages && !c.rep) one = true; }
+        // التقرير: كل ٤ صفحات سوا، وآخر صفحة تنعاد ويا اللي بعدها حتى الوصلة المقطوعة بين صفحتين ما تضيع
+        if (one || pg.length <= 4) jobs.push(pg.map(part)); else for (var k = 0; k < pg.length - 1; k += 3) jobs.push(pg.slice(k, k + 4).map(part));
+      }
+      var best = {}, fails = 0;
+      for (var j = 0; j < jobs.length; j++) {
+        bar(j, jobs.length); var res = null;
+        for (var tr = 0; tr < 4 && !res; tr++) {
+          try { res = await alwaGem.ask(key, [{ text: ASK }].concat(jobs[j]), SCH); }
+          catch (e) { if (e.message === 'badkey') throw e; if (me !== RUN) return; if (tr < 3) await wait(e.message === 'quota' ? 20000 : 2500); }
+          if (me !== RUN) return;
+        }
+        if (!res) { fails++; continue; }
+        (res.invoices || []).forEach(function(x){ var v = toInv(x); if (!v) return; var s = (v._bad ? 0 : 1000) + v.items.length, o = best[v.id]; if (!o || s > o.s) best[v.id] = { s: s, v: v }; });
+      }
+      var list = Object.keys(best).map(function(i){ return best[i].v; });
+      PLAN = base.concat(plan({ inv: list }, true));
+      if (!PLAN.length) { show(fails ? 'ما گدر يقرا الملف. تأكد من الإنترنت وجرّب بعد شوية.' : 'ما لگينا وصلات بهذا الملف.', '', again()); return; }
+      review('<br><small>هاي القراءة بالذكاء، فشوف الأرقام قبل ما ترجّعها.' + (fails ? ' ⚠️ ' + D(fails) + ' جزء من الملف ما انقرا، جرّبه مرة ثانية.' : '') + '</small>');
+    } catch (e) { console.error(e); if (me === RUN) show(e && e.message === 'badkey' ? 'مفتاح الذكاء غلط أو منتهي. بدّله من الإعدادات.' : 'صار خطأ بالقراءة، جرّب مرة ثانية.', '', again()); }
+    finally { delete box.dataset.busy; }
+  };
+  function part(b){ return { inlineData: { mimeType: 'image/jpeg', data: b } }; }
 })();
 </script>
 <style id="arq-css">
