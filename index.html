@@ -1285,8 +1285,10 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                         </div>
                         <div class="flex gap-2"><button onclick="reportArchive()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg border border-rose-300"><i class="fa-solid fa-file-pdf"></i> تقرير PDF</button><button onclick="exportBackup()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300"><i class="fa-solid fa-download"></i> نسخة احتياطية</button></div>
                     </div>
+                    <div class="ar-q"><i class="fa-solid fa-magnifying-glass text-brand-600"></i><input id="ar-search" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="اكتب اسم المشتري أو رقم الوصلة" aria-label="بحث باسم المشتري أو رقم الوصلة" oninput="arFind()" onkeydown="if(event.key==='Enter'){event.preventDefault();arFindGo()}" class="bg-white border-2 border-brand-600 text-slate-800"><button type="button" id="ar-x" onclick="arFindClear()" class="bg-slate-200 text-slate-700 hidden" aria-label="مسح البحث">✕</button></div>
+                    <div id="ar-names" class="ar-names"></div>
                     <div id="archive-summary" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
-                    <div class="flex flex-wrap items-end gap-2 text-xs mb-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div class="ar-dates flex flex-wrap items-end gap-2 text-xs mb-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
                         <span class="font-bold text-slate-700 w-full sm:w-auto"><i class="fa-solid fa-calendar-days ml-1"></i> يوم أو فترة محددة:</span>
                         <label class="flex items-center gap-1 font-bold">من <input id="ar-from" type="date" class="p-1.5 border border-slate-300 rounded-lg" onchange="setArchiveCustom()"></label>
                         <label class="flex items-center gap-1 font-bold">إلى <input id="ar-to" type="date" class="p-1.5 border border-slate-300 rounded-lg" onchange="setArchiveCustom()"></label>
@@ -2914,7 +2916,7 @@ function switchTabRaw(tab) {
     $('screen-' + tab).classList.remove('hidden');
     $('tab-btn-' + tab).classList.add('active');
     if (tab === 'profit') renderProfit();
-    if (tab === 'archive') renderArchive();
+    if (tab === 'archive') { $('ar-search').value = ''; arSet(''); renderArchive(); }
     if (tab === 'trash') renderTrash();
     if (tab === 'debts') renderDebts();
     if (tab === 'farmers') renderFarmers();
@@ -3787,7 +3789,39 @@ function closeReceipt() { $('modal-receipt').classList.add('hidden'); }
 let selectedInv = new Set(), archiveRange = 'all', archiveLimit = 60;
 function setArchiveCustom() { archiveRange = 'custom'; archiveLimit = 60; document.querySelectorAll('.arange-btn').forEach(b => b.classList.remove('active')); renderArchive(); }
 function setArchiveRange(r, btn) { archiveRange = r; archiveLimit = 60; if ($('ar-from')) { $('ar-from').value = ''; $('ar-to').value = ''; } document.querySelectorAll('.arange-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderArchive(); }
-function visibleInvoices() {
+// ---------- بحث التخزين: اسم المشتري أو رقم الوصلة ----------
+let arQ = '', arQN = '', arQD = '', arT = 0; const arNm = new WeakMap();
+// نفس الاسم ينكتب بأشكال مختلفة (أ/ا، ة/ه، ی/ي، ک/ك، ڤ/ف، پ/ب...) فنوحّدها حتى يلگاه
+const arNorm = t => normName(String(t || '').replace(/[\u200c\u200e\u200f\u202a-\u202e]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[یێېے]/g, 'ي').replace(/ک/g, 'ك').replace(/گ/g, 'ك').replace(/[ەہ]/g, 'ه').replace(/[ۆۇؤ]/g, 'و').replace(/ئ/g, 'ي').replace(/ڤ/g, 'ف').replace(/پ/g, 'ب').replace(/چ/g, 'ج').replace(/ژ/g, 'ز').replace(/ڕ/g, 'ر').replace(/ڵ/g, 'ل')).toLowerCase();
+const arName = i => { let c = arNm.get(i); if (!c || c.s !== i.customer) { c = { s: i.customer, n: arNorm(i.customer) }; arNm.set(i, c); } return c.n; };
+function arMatch(list) {
+    if (!arQN) return list;
+    const w = arQN.split(' '), out = [];
+    list.forEach(i => { const id = String(i.id), n = arName(i); let k = -1;
+        if (arQD) k = id === arQD ? 0 : id.startsWith(arQD) ? 2 : id.includes(arQD) ? 3 : -1;
+        if (k < 0 && w.every(x => n.includes(x) || (/^\d+$/.test(x) && id === x))) k = n === arQN ? 0 : 1;
+        if (k >= 0) out.push([k, i]); });
+    return out.map((x, j) => [x[0], j, x[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+}
+function arSet(v) {
+    const was = arQ; arQ = String(v || '').trim(); arQN = arNorm(arQ.replace(/[#.,،؛؟?!:]/g, ' ')).replace(/^(?:(?:وصله|وصل|رقم|فاتوره|الوصله|الفاتوره)\s*)+(?=\d+$)/, ''); arQD = /^\d+$/.test(arQN) ? arQN.replace(/^0+(?=\d)/, '') : '';
+    archiveLimit = 60; const on = !!arQN; $('screen-archive').classList.toggle('ar-on', on); $('ar-x').classList.toggle('hidden', !arQ);
+    // أول ما يبدي البحث ندور بكل الأيام، وبعدها إذا اختار فترة تنطبق فوق البحث (وإذا غيّر الاسم وما طلع شي بيها نرجع لكل الأيام)
+    if (arQ && arQ !== was && archiveRange !== 'all' && (!was || !visibleInvoices().length)) { archiveRange = 'all'; $('ar-from').value = $('ar-to').value = ''; document.querySelectorAll('#screen-archive .arange-btn').forEach((b, k) => b.classList.toggle('active', k === 0)); }
+}
+function arFind() { clearTimeout(arT); arT = setTimeout(() => { arSet($('ar-search').value); renderArchive(); }, 140); }
+function arFindGo() { clearTimeout(arT); arSet($('ar-search').value); renderArchive(); $('ar-search').blur(); const g = $('archive-grid'); if (arQN && g.firstElementChild) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function arFindClear() { clearTimeout(arT); $('ar-search').value = ''; arSet(''); renderArchive(); $('ar-search').focus(); }
+function arPick(b) { $('ar-search').value = b.dataset.n; arFindGo(); }
+// الأسماء اللي تشبه اللي كتبته، وكل اسم كم وصلة عنده
+function arNames(list) {
+    const box = $('ar-names'); if (!arQN) { box.innerHTML = ''; return; }
+    const m = new Map(); if (!arQD) list.forEach(i => { const n = arName(i), o = m.get(n) || m.set(n, { n: i.customer, c: 0 }).get(n); o.c++; });
+    const l = [...m.entries()].sort((a, b) => b[1].c - a[1].c);
+    box.innerHTML = l.length > 1 ? l.slice(0, 12).map(([n, o]) => `<button type="button" data-n="${esc(o.n)}" onclick="arPick(this)" class="bg-slate-200 text-slate-700"><span>${esc(o.n)}</span><b class="bg-brand-600 text-white">${o.c}</b></button>`).join('') : '';
+}
+function visibleInvoices() { return arMatch(rangeInvoices()); }
+function rangeInvoices() {
     if (archiveRange === 'all') return invoices;
     if (archiveRange === 'custom') {
         const f = $('ar-from').value, t = $('ar-to').value;
@@ -3839,7 +3873,8 @@ function renderArchive() {
     $('sel-count').textContent = selectedInv.size;
     $('del-selected-btn').classList.toggle('opacity-50', selectedInv.size === 0);
     $('sel-all').checked = list.length > 0 && list.every(i => selectedInv.has(i.id));
-    $('archive-grid').innerHTML = list.length ? list.slice(0, archiveLimit).map(invTicketHTML).join('') : emptyBox('receipt','لا توجد فواتير محفوظة.','أي وصلة تخرجها تنحفظ هنا');
+    $('archive-grid').innerHTML = list.length ? list.slice(0, archiveLimit).map(invTicketHTML).join('') : arQN ? emptyBox('receipt', 'ما لگيت وصلة: ' + esc(arQ), archiveRange === 'all' ? 'تأكد من الاسم أو الرقم. إذا انحذفت تلگاها بالمحذوفات' : 'جرّب اضغط «الكل» حتى ندور بكل الأيام') : emptyBox('receipt','لا توجد فواتير محفوظة.','أي وصلة تخرجها تنحفظ هنا');
+    arNames(list);
     $('archive-more').classList.toggle('hidden', list.length <= archiveLimit);
     arDigitsIn($('archive-grid')); arDigitsIn($('archive-summary'));
 }
@@ -5627,7 +5662,8 @@ function openReport(d) { currentReport = d; $('report-body').innerHTML = renderR
 function rpHead(title, sub) {
     return `<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:6px"><h1>${esc(settings.shop)}</h1><div style="font-size:15px;font-weight:800;margin-top:2px">${esc(title)}</div><div style="font-size:11px;margin-top:2px">${esc(sub ? sub + ' — ' : '')}تاريخ الطباعة: ${new Date().toLocaleDateString('ar-IQ')}</div></div>`;
 }
-function archiveRangeLabel() {
+function archiveRangeLabel() { return (arQN ? 'بحث: ' + arQ + ' — ' : '') + archiveRangeLabel0(); }
+function archiveRangeLabel0() {
     const r = archiveRange;
     if (r === 'all') return 'كل الفترات'; if (r === 'today') return 'اليوم'; if (r === 'custom') { const f = $('ar-from').value, t = $('ar-to').value; return 'من ' + (f ? fmtD(f) : 'البداية') + ' إلى ' + (t ? fmtD(t) : 'اليوم'); }
     return ({ 7: 'آخر 7 أيام', 30: 'آخر 30 يوم', 90: 'آخر 3 أشهر', 365: 'آخر سنة' })[r] || '';
@@ -12396,6 +12432,19 @@ html body #products-grid>button.in-cart.in-cart.in-nw span.font-mono,html body #
   setInterval(mark, 2000); setTimeout(mark, 800);
 })();
 </script>
+<style id="arq-css">
+/* arfind: بحث التخزين */
+.ar-q{position:relative;margin-bottom:10px}
+.ar-q>i{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none;z-index:1}
+#ar-search{width:100%;height:54px;border-radius:16px;padding:0 50px 0 56px !important;font-weight:900;font-size:18px !important}
+#ar-search::placeholder{font-weight:700;opacity:.75;font-size:16px}
+#ar-x{position:absolute;left:7px;top:7px;width:40px;height:40px;min-height:0 !important;border-radius:12px;font-weight:900;font-size:17px}
+.ar-names{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain auto;-webkit-overflow-scrolling:touch}.ar-names:not(:empty){margin-bottom:10px}.ar-names::-webkit-scrollbar{display:none}
+.ar-names button{flex:none;display:flex;align-items:center;gap:8px;min-height:42px;border-radius:999px;padding:4px 8px 4px 14px;font-weight:900;font-size:15px;direction:rtl;padding:4px 14px 4px 8px}
+.ar-names b{border-radius:999px;padding:1px 9px;font-size:13px}
+#screen-archive.ar-on .ar-dates{display:none}
+#archive-grid{scroll-margin-top:34px}
+</style>
 <style id="dw-css">
 /* dwheel: دولاب التاريخ (يوم / شهر / سنة) */
 .pb-nav{display:flex;gap:8px;align-items:stretch;margin:2px 0 8px}
