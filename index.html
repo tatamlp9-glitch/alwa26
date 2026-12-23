@@ -630,6 +630,18 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
         .rp-stack .rp-vals small { font-size:.75em; font-weight:800; }
         .rp-stack .rp-ft { border-top:3px solid #000 !important; margin-top:4px; padding:6px 0 !important; font-size:1.15em !important; font-weight:900; -webkit-text-stroke:.4px #000; }
         .rp-stack .rp-ft div { padding:2px 0; }
+        #report-body .rp-sh { display:block !important; font-size:16px !important; }
+        .rp-sh table { width:100%; border-collapse:collapse; } .rp-sh.m table { font-size:.9em; } .rp-sh.s table { font-size:.8em; }
+        .rp-sh th, .rp-sh td { border:1.5px solid #000; padding:5px 3px; text-align:center; font-weight:900; font-variant-numeric:tabular-nums; }
+        .rp-sh th { font-size:.85em; background:#eee; }
+        .rp-sh td, .rp-sh th { white-space:nowrap; } .rp-sh td.n { white-space:normal; min-width:21%; }
+        .rp-sh td.n { text-align:right; padding-right:5px; font-size:1.08em; vertical-align:middle; } .rp-sh small { display:block; font-size:.78em; font-weight:800; }
+        .rp-sh .s td { background:#eee; font-size:.92em; } .rp-sh tfoot td { border-top:3px solid #000; background:#eee; }
+        .rp-sh .big, .rp-sh .com { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:900; }
+        .rp-sh .big { border:3px solid #000; border-radius:10px; padding:7px 9px; margin-top:9px; font-size:1.18em; } .rp-sh .big b { white-space:nowrap; font-size:1.12em; }
+        .rp-sh .com { padding:7px 9px 2px; } .rp-sh .com b { white-space:nowrap; }
+        .rp-sh tr, .rp-sh .big, .rp-sh .com { break-inside:avoid; page-break-inside:avoid; }
+        @media print { html body[data-pr="report"]:not(#_):not(#_) > #modal-report > div { border:0 !important; outline:0 !important; border-radius:0 !important; box-shadow:none !important; background:#fff !important; } html body[data-pr="report"]:not(#_):not(#_) #report-body { border-radius:0 !important; box-shadow:none !important; } }
         @media print { body[data-pw="roll"] #report-body h1 { font-size:26px !important; } body[data-pw="roll"] #report-body > div:first-child div { font-size:16px !important; font-weight:900 !important; color:#000 !important; } }
 </style>
 <style id="pg-style"></style>
@@ -2923,18 +2935,74 @@ function switchTabRaw(tab) {
 // ============================================================
 //  الأرباح والتقارير
 // ============================================================
-let profFLast = null, profFOpen = '', profFSel = new Set(), profSel = new Set(), profLast = null, profOpen = '', profPeriod = 'today', profFrom = '', profTo = '', profSort = 'kg', profGroup = 'day', profView = 'all';
-function profRange() {
-    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const D = 86400000, t0 = d0.getTime();
-    switch (profPeriod) {
-        case 'today': return [t0, t0 + D];
-        case 'yest': return [t0 - D, t0];
-        case '7': return [t0 - 6 * D, t0 + D];
-        case '30': return [t0 - 29 * D, t0 + D];
-        case 'month': { const m = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(); return [m, t0 + D]; }
-        case 'custom': { const a = profFrom ? new Date(profFrom + 'T00:00:00').getTime() : 0, b = profTo ? new Date(profTo + 'T00:00:00').getTime() + D : t0 + D; return [a, b]; }
+let profFLast = null, profFOpen = '', profFSel = new Set(), profSel = new Set(), profLast = null, profOpen = '', profPeriod = 'today', profKind = 'd', profFrom = '', profTo = '', profSort = 'kg', profGroup = 'day', profView = 'all';
+// الفترة: p نوعها، وإذا custom فـ k: d يوم / m شهر / y سنة / r من-إلى
+let farmPer = { p: 'today', k: 'd', from: '', to: '' };
+const PER = {
+    prof: { get: () => ({ p: profPeriod, k: profKind, from: profFrom, to: profTo }), set: o => { profPeriod = o.p; profKind = o.k || 'd'; profFrom = o.from || ''; profTo = o.to || ''; renderProfit(); } },
+    farm: { get: () => farmPer, set: o => { farmPer = { p: o.p, k: o.k || 'd', from: o.from || '', to: o.to || '' }; refreshFarmerView(); } }
+};
+const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const isoTs = x => new Date(x + 'T00:00:00').getTime();
+const IQ_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+function perRange(o) {
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const day = n => new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + n).getTime();
+    switch (o.p) {
+        case 'today': return [day(0), day(1)];
+        case 'yest': return [day(-1), day(0)];
+        case '7': return [day(-6), day(1)];
+        case '30': return [day(-29), day(1)];
+        case 'month': return [new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), day(1)];
+        case 'custom': { const e = o.to ? new Date(o.to + 'T00:00:00') : null; if (e) e.setDate(e.getDate() + 1); return [o.from ? isoTs(o.from) : 0, e ? e.getTime() : day(1)]; }
         default: return [0, Infinity];
     }
+}
+function profRange() { return perRange(PER.prof.get()); }
+// الفترة كـ (نوع + بداية + نهاية) حتى الأسهم والدولاب يعرفون وين احنا
+function perAsKind(o) {
+    const d = new Date(), t = isoOf(d);
+    if (o.p === 'custom') return { k: o.k || 'r', from: o.from || t, to: o.to || t };
+    if (o.p === 'yest') { d.setDate(d.getDate() - 1); return { k: 'd', from: isoOf(d), to: isoOf(d) }; }
+    if (o.p === 'month') return { k: 'm', from: isoOf(new Date(d.getFullYear(), d.getMonth(), 1)), to: isoOf(new Date(d.getFullYear(), d.getMonth() + 1, 0)) };
+    if (o.p === '7' || o.p === '30') { d.setDate(d.getDate() - (o.p === '7' ? 6 : 29)); return { k: 'r', from: isoOf(d), to: t }; }
+    return { k: 'd', from: t, to: t };
+}
+function dayTxt(iso) { const d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('ar-IQ-u-nu-latn', { weekday: 'long' }) + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
+function perLabel(o) {
+    if (o.p === 'all') return 'كل الأيام';
+    const x = perAsKind(o), d = new Date(x.from + 'T00:00:00'), sh = i => { const q = new Date(i + 'T00:00:00'); return q.getDate() + '/' + (q.getMonth() + 1) + '/' + q.getFullYear(); };
+    if (x.k === 'd') return dayTxt(x.from);
+    if (x.k === 'm') return 'شهر ' + (d.getMonth() + 1) + ' (' + IQ_MONTHS[d.getMonth()] + ') ' + d.getFullYear();
+    if (x.k === 'y') return 'سنة ' + d.getFullYear();
+    return 'من ' + sh(x.from) + ' إلى ' + sh(x.to);
+}
+function perSet(id, p) { PER[id].set({ p, k: 'd', from: '', to: '' }); }
+function perMove(id, n) {
+    const x = perAsKind(PER[id].get()), d = new Date(x.from + 'T00:00:00'), y = d.getFullYear(), m = d.getMonth(); let a, b;
+    if (x.k === 'd') a = b = new Date(y, m, d.getDate() + n);
+    else if (x.k === 'm') { a = new Date(y, m + n, 1); b = new Date(y, m + n + 1, 0); }
+    else if (x.k === 'y') { a = new Date(y + n, 0, 1); b = new Date(y + n, 11, 31); }
+    else return;
+    if (a.getTime() > Date.now()) return;
+    perPick(id, x.k, isoOf(a), isoOf(b));
+}
+function perPick(id, k, from, to) {
+    const t = todayISO(), y = new Date(); y.setDate(y.getDate() - 1);
+    if (k === 'd' && from === t) return perSet(id, 'today');
+    if (k === 'd' && from === isoOf(y)) return perSet(id, 'yest');
+    PER[id].set({ p: 'custom', k, from, to });
+}
+function perOpen(id) {
+    const o = PER[id].get(), x = perAsKind(o);
+    dwOpen({ modes: ['d', 'm', 'y', 'r'], k: o.p === 'all' ? 'd' : x.k, from: x.from, to: x.to, max: todayISO(), ok: (k, a, b) => perPick(id, k, a, b) });
+}
+function perBar(id) {
+    const o = PER[id].get(), k = perAsKind(o).k, mv = o.p !== 'all' && k !== 'r', nx = mv && perRange({ p: 'custom', ...perAsKind(o) })[1] <= Date.now();
+    const chip = (v, t) => `<button type="button" onclick="perSet('${id}','${v}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${o.p === v ? 'bg-brand-600 text-white shadow' : 'bg-slate-200 text-slate-700'}">${t}</button>`;
+    const ar = (n, on, t) => `<button type="button" ${on ? '' : 'disabled'} onclick="perMove('${id}',${n})" class="pb-ar bg-slate-200 text-slate-700" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${n < 0 ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg></button>`;
+    return `<div class="pb-nav">${ar(-1, mv, 'اللي قبله')}<button type="button" onclick="perOpen('${id}')" class="pb-main bg-white border-2 border-brand-600 text-slate-800"><i class="fa-solid fa-calendar-days text-brand-600"></i><span>${esc(perLabel(o))}</span><small class="bg-brand-600 text-white">غيّر</small></button>${ar(1, nx, 'اللي بعده')}</div>
+        <div class="pb-chips">${[['today', 'اليوم'], ['yest', 'أمس'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوم'], ['month', 'هذا الشهر'], ['all', 'الكل']].map(([v, t]) => chip(v, t)).join('')}</div>`;
 }
 const fk = n => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString('en');
 function setCost(id, v) {
@@ -3011,14 +3079,13 @@ function renderProfit() {
     const fhtml = frows.length ? `<div class="bg-white rounded-xl shadow-md border border-amber-300 p-3 sm:p-4 mb-3">
         <h3 class="font-black text-amber-800 mb-2">🚜 مبيعات الفلاحين <span class="text-xs font-bold text-slate-500">(كل فلاح بسطر · اضغط الفلاح تشوف مواده)</span></h3>
         ${fHas ? `<div class="mb-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-800 flex flex-wrap items-center justify-between gap-2"><span>📌 ${fSelRows.length} فلاح محدد · ${fInvN} وصلة · ${fk(fKg)} كغم · ${fmt(fSales)} د.ع</span><span class="flex gap-1.5"><button onclick="reportProfitFarmers()" class="px-3 py-1 rounded-lg bg-slate-800 text-white"><i class="fa-solid fa-print ml-1"></i> وصلة المحدد</button><button onclick="profFClear()" class="px-3 py-1 rounded-lg bg-white border border-amber-300">إلغاء التحديد</button></span></div>` : ''}
-        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-slate-500 text-xs border-b-2 border-amber-200"><th class="p-2 text-right"><button onclick="profFAll()" class="text-[10px] px-2 py-0.5 rounded bg-amber-100 font-bold ml-1">تحديد الكل</button>الفلاح</th><th class="p-2">وصلات</th><th class="p-2">كيلو</th><th class="p-2">المبيعات</th><th class="p-2">العمولة</th></tr></thead><tbody>${frows.map(f => { const fk2 = String(f.id), op = profFOpen === fk2; return `<tr onclick="profFToggle('${fk2.replace(/'/g, "\\'")}')" class="border-b border-amber-100 cursor-pointer ${op ? 'bg-amber-50' : 'hover:bg-amber-50/50'}"><td class="p-2 font-black whitespace-nowrap"><input type="checkbox" ${profFSel.has(fk2) ? 'checked' : ''} onclick="event.stopPropagation();profFSelToggle('${fk2.replace(/'/g, "\\'")}',this.checked)" class="w-5 h-5 accent-amber-600 align-middle ml-2"><span class="text-amber-600 ml-1 text-xs">${op ? '▼' : '◀'}</span>🚜 ${esc(f.name || 'فلاح')}</td><td class="p-2 text-center">${f.invs.size}</td><td class="p-2 text-center font-mono font-bold">${fk(f.kg)}</td><td class="p-2 text-center font-mono">${fmt(f.sales)}</td><td class="p-2 text-center font-mono text-amber-700">${fmt(Math.round(f.com || 0))}</td></tr>${op ? `<tr><td colspan="5" class="p-0"><div class="m-2 p-2 rounded-xl bg-amber-50 border border-amber-200"><div class="flex justify-end mb-1.5"><button onclick="event.stopPropagation();reportFarmerStatement('${fk2.replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-slate-800 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-print ml-1"></i> وصلة الفلاح (للتسليم)</button></div><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b border-amber-200"><th class="p-1.5 text-right">المادة</th><th class="p-1.5">كيلو</th><th class="p-1.5">المبلغ</th></tr></thead><tbody>${Object.keys(f.items).map(nm => `<tr class="border-b border-amber-100"><td class="p-1.5 font-bold">${esc(nm)}</td><td class="p-1.5 text-center font-mono">${fk(f.items[nm].kg)}</td><td class="p-1.5 text-center font-mono">${fmt(f.items[nm].sales)}</td></tr>`).join('')}</tbody></table><div class="text-xs font-black text-amber-800 mt-2 mb-1">🧾 وصلات هذا الفلاح (${f.invs.size})</div><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b border-amber-200"><th class="p-1.5 text-right">الوصلة</th><th class="p-1.5 text-right">التاريخ</th><th class="p-1.5 text-right">الزبون</th><th class="p-1.5 text-right">المادة</th><th class="p-1.5">كيلو</th><th class="p-1.5">السعر</th><th class="p-1.5">المبلغ</th><th class="p-1.5"></th></tr></thead><tbody>${(f.lines || []).slice().sort((x, y) => (y.v.ts || 0) - (x.v.ts || 0)).map(L => `<tr class="border-b border-amber-100"><td class="p-1.5"><button onclick="event.stopPropagation();reprintInvoice(${L.v.id})" class="px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-black">#${L.v.id}</button></td><td class="p-1.5 whitespace-nowrap">${esc(L.v.date || '')}</td><td class="p-1.5">${esc(L.v.customer || '')}</td><td class="p-1.5">${esc(L.nm)}</td><td class="p-1.5 text-center font-mono">${fk(L.w)}</td><td class="p-1.5 text-center font-mono">${fmt(L.pk)}</td><td class="p-1.5 text-center font-mono">${fmt(L.tot)}</td><td class="p-1.5 whitespace-nowrap"><button onclick="event.stopPropagation();openInvEdit(${L.v.id})" class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 ml-1" title="تعديل أرقام الوصلة"><i class="fa-solid fa-pen"></i></button><button onclick="event.stopPropagation();deleteInvItem(${L.v.id},${L.ix})" class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 ml-1" title="حذف هذه المادة فقط من الوصلة"><i class="fa-solid fa-eraser"></i></button><button onclick="event.stopPropagation();deleteInvoice(${L.v.id})" class="w-7 h-7 rounded-lg bg-red-100 text-red-600" title="حذف الوصلة كاملة"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div></td></tr>` : ''}`; }).join('')}</tbody><tfoot><tr class="font-black bg-amber-50"><td class="p-2">${fHas ? 'مجموع المحدد' : 'المجموع'}</td><td class="p-2 text-center">${fInvN}</td><td class="p-2 text-center font-mono">${fk(fKg)}</td><td class="p-2 text-center font-mono">${fmt(fSales)}</td><td class="p-2 text-center font-mono text-amber-700">${fmt(Math.round((fHas ? fSelRows : frows).reduce((q, f) => q + (f.com || 0), 0)))}</td></tr></tfoot></table></div></div>` : '';
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-slate-500 text-xs border-b-2 border-amber-200"><th class="p-2 text-right"><button onclick="profFAll()" class="text-[10px] px-2 py-0.5 rounded bg-amber-100 font-bold ml-1">تحديد الكل</button>الفلاح</th><th class="p-2">وصلات</th><th class="p-2">كيلو</th><th class="p-2">المبيعات</th><th class="p-2">العمولة</th></tr></thead><tbody>${frows.map(f => { const fk2 = String(f.id), op = profFOpen === fk2; return `<tr onclick="profFToggle('${fk2.replace(/'/g, "\\'")}')" class="border-b border-amber-100 cursor-pointer ${op ? 'bg-amber-50' : 'hover:bg-amber-50/50'}"><td class="p-2 font-black whitespace-nowrap"><input type="checkbox" ${profFSel.has(fk2) ? 'checked' : ''} onclick="event.stopPropagation();profFSelToggle('${fk2.replace(/'/g, "\\'")}',this.checked)" class="w-5 h-5 accent-amber-600 align-middle ml-2"><span class="text-amber-600 ml-1 text-xs">${op ? '▼' : '◀'}</span>🚜 ${esc(f.name || 'فلاح')}</td><td class="p-2 text-center">${f.invs.size}</td><td class="p-2 text-center font-mono font-bold">${fk(f.kg)}</td><td class="p-2 text-center font-mono">${fmt(f.sales)}</td><td class="p-2 text-center font-mono text-amber-700">${fmt(Math.round(f.com || 0))}</td></tr>${op ? `<tr><td colspan="5" class="p-0"><div class="pf-det m-2 p-2 rounded-xl bg-amber-50 border border-amber-200"><div class="flex flex-wrap justify-end gap-1.5 mb-1.5"><button onclick="event.stopPropagation();reportFarmerQuick('${fk2.replace(/'/g, "\\'")}')" class="px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-receipt ml-1"></i> وصلة قصيرة</button><button onclick="event.stopPropagation();reportFarmerStatement('${fk2.replace(/'/g, "\\'")}')" class="px-3 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-print ml-1"></i> وصلة مفصّلة</button></div>${shortTable(f.lines.map(l => ({ ...shortLine(l.v, l.v.items[l.ix]), nm: l.nm })))}<div class="text-xs font-black text-amber-800 mt-2 mb-1">🧾 وصلات هذا الفلاح (${f.invs.size})</div><div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b border-amber-200"><th class="p-1.5 text-right">الوصلة</th><th class="p-1.5 text-right">التاريخ</th><th class="p-1.5 text-right">الزبون</th><th class="p-1.5 text-right">المادة</th><th class="p-1.5">كيلو</th><th class="p-1.5">السعر</th><th class="p-1.5">المبلغ</th><th class="p-1.5"></th></tr></thead><tbody>${(f.lines || []).slice().sort((x, y) => (y.v.ts || 0) - (x.v.ts || 0)).map(L => `<tr class="border-b border-amber-100"><td class="p-1.5"><button onclick="event.stopPropagation();reprintInvoice(${L.v.id})" class="px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-black">#${L.v.id}</button></td><td class="p-1.5 whitespace-nowrap">${esc(L.v.date || '')}</td><td class="p-1.5">${esc(L.v.customer || '')}</td><td class="p-1.5">${esc(L.nm)}</td><td class="p-1.5 text-center font-mono">${fk(L.w)}</td><td class="p-1.5 text-center font-mono">${fmt(L.pk)}</td><td class="p-1.5 text-center font-mono">${fmt(L.tot)}</td><td class="p-1.5 whitespace-nowrap"><button onclick="event.stopPropagation();openInvEdit(${L.v.id})" class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 ml-1" title="تعديل أرقام الوصلة"><i class="fa-solid fa-pen"></i></button><button onclick="event.stopPropagation();deleteInvItem(${L.v.id},${L.ix})" class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 ml-1" title="حذف هذه المادة فقط من الوصلة"><i class="fa-solid fa-eraser"></i></button><button onclick="event.stopPropagation();deleteInvoice(${L.v.id})" class="w-7 h-7 rounded-lg bg-red-100 text-red-600" title="حذف الوصلة كاملة"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div></div></td></tr>` : ''}`; }).join('')}</tbody><tfoot><tr class="font-black bg-amber-50"><td class="p-2">${fHas ? 'مجموع المحدد' : 'المجموع'}</td><td class="p-2 text-center">${fInvN}</td><td class="p-2 text-center font-mono">${fk(fKg)}</td><td class="p-2 text-center font-mono">${fmt(fSales)}</td><td class="p-2 text-center font-mono text-amber-700">${fmt(Math.round((fHas ? fSelRows : frows).reduce((q, f) => q + (f.com || 0), 0)))}</td></tr></tfoot></table></div></div>` : '';
     profLast = { rows: hasSel ? rows.filter(r => profSel.has(r.key)) : rows, kgT, salesT, profT, commission, total, incCom, n: nInv, a, b };
     root.innerHTML = `
     <div class="bg-white rounded-xl shadow-md border border-slate-200 p-3 sm:p-4 mb-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h2 class="text-xl font-bold text-slate-800"><i class="fa-solid fa-chart-line text-brand-600 ml-1"></i> الأرباح والمبيعات</h2><p class="text-xs text-slate-500">أدخل سعر الشراء للكيلو لكل مادة والنظام يحسب الربح من الكيلوات اللي بعتها. اضغط على أي مادة تشوف الوصلات اللي انباعت بيها.</p></div>
         <div class="flex flex-wrap items-center gap-2"><button onclick="reportProfit()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-receipt ml-1"></i> وصلة الأرباح (طباعة)</button><label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" ${incCom ? 'checked' : ''} onchange="try{localStorage.setItem('alwa_profcom',this.checked?'1':'0')}catch(e){};renderProfit()" class="w-5 h-5 accent-brand-600"> احسب عمولة العلوة ضمن الربح</label></div></div>
-        <div class="flex flex-wrap gap-1.5 mb-2">${[['today', 'اليوم'], ['yest', 'أمس'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوم'], ['month', 'هذا الشهر'], ['all', 'الكل'], ['custom', 'فترة محددة']].map(([v, t]) => chip(profPeriod, v, 'setProfPeriod', t)).join('')}</div>
-        ${profPeriod === 'custom' ? `<div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700"><span>من</span><input type="date" value="${profFrom}" onchange="profFrom=this.value;renderProfit()" class="p-1.5 border border-slate-300 rounded-lg"><span>إلى</span><input type="date" value="${profTo}" onchange="profTo=this.value;renderProfit()" class="p-1.5 border border-slate-300 rounded-lg"></div>` : ''}
+        ${perBar('prof')}
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-2 mb-3">
         ${hasSel ? `<div class="col-span-full p-2.5 rounded-xl bg-brand-50 border border-brand-300 text-xs font-bold text-brand-700 flex items-center justify-between gap-2"><span>📌 الأرقام تحت للمواد المحددة بس (${profSel.size} مادة)</span><button onclick="profClearSel()" class="px-3 py-1 rounded-lg bg-white border border-brand-300">إلغاء التحديد</button></div>` : ''}
@@ -3048,11 +3115,7 @@ function renderProfit() {
         <tbody>${srows || '<tr><td colspan="5" class="p-6 text-center text-slate-400">ما كو بيانات.</td></tr>'}</tbody></table></div>
     </div>`;
 }
-function profLabel() {
-    const m = { today: 'اليوم', yest: 'أمس', 7: 'آخر 7 أيام', 30: 'آخر 30 يوم', month: 'هذا الشهر', all: 'كل الفترات' };
-    if (profPeriod === 'custom') return 'من ' + (profFrom ? fmtD(profFrom) : 'البداية') + ' إلى ' + (profTo ? fmtD(profTo) : 'اليوم');
-    return m[profPeriod] || '';
-}
+function profLabel() { return perLabel(PER.prof.get()); }
 function reportProfit() {
     renderProfit(); const L = profLast; if (!L || !L.rows.length) { showToast('ما كو مبيعات بهالفترة', true); return; }
     const rows = L.rows.map(r => [r.name, fk(r.kg), fmt(r.sales), r.cost > 0 ? fmt(Math.round(r.prof)) : '—']);
@@ -3082,6 +3145,78 @@ function profClearSel() { profSel = new Set(); renderProfit(); }
 function profFSelToggle(k, on) { on ? profFSel.add(k) : profFSel.delete(k); renderProfit(); }
 function profFAll() { const ids = new Set(), fm = farmMap(); invoices.forEach(v => (v.items || []).forEach(i => { const x = farmOf(i, fm); if (x.farmerId) ids.add(String(x.farmerId)); })); profFSel = ids; renderProfit(); }
 function profFClear() { profFSel = new Set(); renderProfit(); }
+// الوصلة القصيرة: كل مادة وكل سعر بسطر واحد، بدون أسماء المشترين. الفلاح ياخذ كامل سعر البيع، والعمولة إلنا (المشتري يدفعها فوق السعر)
+function shortGroups(lines) {
+    const by = {}, items = []; const T = { kg: 0, n: 0, sales: 0, com: 0, rates: new Set() };
+    lines.forEach(l => {
+        const o = by[l.nm] || (by[l.nm] = { nm: l.nm, kg: 0, n: 0, tot: 0, m: {}, ps: [] }); if (!items.includes(o)) items.push(o);
+        const key = l.pk + (l.pu ? 'u' : ''), g = o.m[key] || (o.m[key] = { pk: l.pk, pu: l.pu, kg: 0, n: 0, tot: 0 }); if (!o.ps.includes(g)) o.ps.push(g);
+        [o, g].forEach(q => { q.kg += l.w; q.n += l.n; q.tot += l.tot; });
+        T.kg += l.w; T.n += l.n; T.sales += l.tot; T.com += l.com; if (l.com > 0) T.rates.add(l.rate);
+    });
+    items.forEach(o => o.ps.sort((x, y) => y.pk - x.pk)); items.sort((x, y) => y.tot - x.tot);
+    T.sales = Math.round(T.sales); T.com = Math.round(T.com); T.rt = T.rates.size === 1 ? ' ' + [...T.rates][0] + '%' : '';
+    return { items, T };
+}
+const shortLine = (v, it) => { const tot = Number(it.total) || 0, rate = Number(v.rate) || 0; return { nm: it.baseName || it.name, w: Number(it.weight) || 0, n: Number(it.bags) || 0, pk: Number(it.pricePerKg) || 0, pu: !!it.perUnit, tot, rate, com: it.noCom ? 0 : tot * rate / 100 }; };
+const shortQty = g => g.pu ? fk(g.n) + ' عدد' : fk(g.kg);
+function openShort(name, lines, label) {
+    if (!lines.length) { showToast('ماكو مبيعات للفلاح: ' + label, true); return; }
+    const { items, T } = shortGroups(lines), rows = [];
+    items.forEach(o => { o.ps.forEach((g, i) => rows.push([i ? '' : o.nm + (o.n > 0 && !o.ps.every(q => q.pu) ? '\n' + fk(o.n) + ' عدد' : ''), shortQty(g), g.pk ? fmt(g.pk) : '—', fmt(Math.round(g.tot))])); if (o.ps.length > 1 && items.length > 1) rows.push({ t: 'مجموع ' + o.nm + ': ' + (o.kg > 0 ? fk(o.kg) + ' كغ — ' : '') + fmt(Math.round(o.tot)), fill: '#eef2f7' }); });
+    openReport({
+        short: { items, T }, title: 'وصلة الفلاح: ' + name, sub: label,
+        cols: [{ h: 'المادة', w: 32 }, { h: 'كيلو', w: 20 }, { h: 'السعر', w: 20 }, { h: 'المبلغ', w: 28 }], rows,
+        foot: [['المجموع', 1], [(T.kg > 0 ? fk(T.kg) + ' كغ' : fk(T.n) + ' عدد'), 1], ['', 1], [fmt(T.sales), 1]],
+        tail: ['فائدة الفلاح: ' + fmt(T.sales) + ' د.ع', 'فائدة العلوة (عمولة' + T.rt + ' من المشتري): ' + fmt(T.com) + ' د.ع']
+    });
+}
+function shortHTML(d) {
+    const { items, T } = d.short, mx = k => Math.max(...items.flatMap(o => o.ps).map(g => (k === 'q' ? shortQty(g) : k === 'p' ? fmt(g.pk) : fmt(Math.round(g.tot))).length), k === 'q' ? fk(T.kg).length : k === 't' ? fmt(T.sales).length : 5), len = mx('q') + mx('p') + mx('t'), sz = len > 24 ? ' s' : len > 20 ? ' m' : '';
+    return `<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px"><h1>${esc(settings.shop)}</h1><div style="font-size:17px;font-weight:900;margin-top:2px">${esc(d.title)}</div><div style="font-size:15px;font-weight:900">${esc(d.sub)}</div></div>` + '<div class="rp-stack rp-sh' + sz + '"><table><thead><tr><th>المادة</th><th>كيلو</th><th>السعر</th><th>المبلغ</th></tr></thead>' + items.map(o => '<tbody>' + o.ps.map((g, i) => '<tr>' + (i ? '' : `<td class="n" rowspan="${o.ps.length + (o.ps.length > 1 && items.length > 1 ? 1 : 0)}">${esc(o.nm)}${o.n > 0 && !o.ps.every(q => q.pu) ? `<small>${fk(o.n)} عدد</small>` : ''}</td>`) + `<td>${shortQty(g)}</td><td>${g.pk ? fmt(g.pk) : '—'}</td><td>${fmt(Math.round(g.tot))}</td></tr>`).join('')
+        + (o.ps.length > 1 && items.length > 1 ? `<tr class="s"><td>${o.kg > 0 ? fk(o.kg) : fk(o.n) + ' عدد'}</td><td>المجموع</td><td>${fmt(Math.round(o.tot))}</td></tr>` : '') + '</tbody>').join('')
+        + `<tfoot><tr><td>المجموع</td><td>${T.kg > 0 ? fk(T.kg) : fk(T.n) + ' عدد'}</td><td></td><td>${fmt(T.sales)}</td></tr></tfoot></table>
+        <div class="big"><span>فائدة الفلاح</span><b>${fmt(T.sales)} د.ع</b></div>
+        <div class="com"><span>فائدة العلوة <small>(عمولة${T.rt} من المشتري)</small></span><b>${fmt(T.com)} د.ع</b></div></div>`;
+}
+// نفس الوصلة القصيرة بس على الشاشة
+function shortTable(lines) {
+    const { items, T } = shortGroups(lines);
+    return `<table class="w-full text-sm"><thead><tr class="text-slate-500 text-xs border-b border-amber-200"><th class="p-1.5 text-right">المادة</th><th class="p-1.5">كيلو</th><th class="p-1.5">السعر</th><th class="p-1.5">المبلغ</th></tr></thead><tbody>${items.map(o => o.ps.map((g, i) => `<tr class="border-b border-amber-100"><td class="p-1.5 font-black">${i ? '' : esc(o.nm) + (o.n > 0 && !g.pu ? ` <span class="text-xs font-bold text-slate-500">${fk(o.n)} عدد</span>` : '')}</td><td class="p-1.5 text-center font-mono font-bold">${shortQty(g)}</td><td class="p-1.5 text-center font-mono">${g.pk ? fmt(g.pk) : '—'}</td><td class="p-1.5 text-center font-mono font-bold">${fmt(Math.round(g.tot))}</td></tr>`).join('')).join('')}</tbody></table>
+        <div class="grid grid-cols-2 gap-2 text-center text-xs my-2"><div class="bg-emerald-50 rounded-lg p-2 border border-emerald-200"><div class="text-slate-500">فائدة الفلاح</div><div class="font-mono font-black text-base text-emerald-700">${fmt(T.sales)}</div></div><div class="bg-amber-50 rounded-lg p-2 border border-amber-300"><div class="text-slate-500">فائدتي (عمولة${T.rt})</div><div class="font-mono font-black text-base text-amber-700">${fmt(T.com)}</div></div></div>`;
+}
+function reportFarmerQuick(fid) {
+    renderProfit(); const f = ((profFLast && profFLast.all) || []).find(x => String(x.id) === String(fid));
+    openShort((f && f.name) || '', ((f && f.lines) || []).map(l => ({ ...shortLine(l.v, l.v.items[l.ix]), nm: l.nm })), profLabel());
+}
+// صورة/PDF الوصلة القصيرة: نفس شكلها على الشاشة، بخط كبير واضح للواتساب
+async function drawShortCanvas(d) {
+    try { await document.fonts.ready; } catch (e) {}
+    const { items, T } = d.short, W = 1000, M = 40, R = W - M, iw = W - 2 * M, cw = [.31, .2, .21, .28].map(x => x * iw), RH = 66, F = (w, z) => w + ' ' + z + 'px ' + PDF_FONT;
+    const dg = t => arOn() ? arD(t) : t, tmp = document.createElement('canvas').getContext('2d'), tall = [];
+    tmp.font = F(900, 34);
+    items.forEach(o => { const nl = wrapLines(tmp, o.nm, cw[0] - 24), cnt = o.n > 0 && !o.ps.every(q => q.pu), sub = o.ps.length > 1 && items.length > 1, n = o.ps.length + (sub ? 1 : 0), need = nl.length * 44 + (cnt ? 34 : 0) + 16; tall.push({ nl, cnt, sub, rh: Math.max(RH, need / n) }); });
+    const H = 250 + RH + items.reduce((a, o, i) => a + (o.ps.length + (tall[i].sub ? 1 : 0)) * tall[i].rh, 0) + RH + 30 + 100 + 90 + 30;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = Math.ceil(H); const x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.strokeStyle = '#000'; x.direction = 'rtl'; x.textBaseline = 'middle'; x.lineWidth = 2.5;
+    const put = (t, px, py, f, al, mw) => { x.font = f; x.textAlign = al; let z = parseInt(f.match(/(\d+)px/)[1]); while (mw && z > 16 && x.measureText(dg(t)).width > mw) { z -= 2; x.font = f.replace(/\d+px/, z + 'px'); } x.fillStyle = '#000'; x.fillText(dg(t), px, py); };
+    put(settings.shop, W / 2, 62, F(900, 56), 'center', iw); put(d.title, W / 2, 130, F(900, 40), 'center', iw); put(d.sub, W / 2, 184, F(800, 34), 'center', iw); x.fillRect(M, 220, iw, 4);
+    let y = 240; const xs = [R, R - cw[0], R - cw[0] - cw[1], R - cw[0] - cw[1] - cw[2]];
+    const cell = (c, t, h, fill, bold) => { const l = xs[c] - cw[c]; if (fill) { x.fillStyle = fill; x.fillRect(l, y, cw[c], h); } x.strokeRect(l, y, cw[c], h); if (t) put(t, l + cw[c] / 2, y + h / 2 + 2, F(900, bold || 34), 'center', cw[c] - 16); };
+    ['المادة', 'كيلو', 'السعر', 'المبلغ'].forEach((t, c) => cell(c, t, RH, '#e8e8e8', 30)); y += RH;
+    items.forEach((o, i) => {
+        const q = tall[i], h = q.rh, y0 = y, all = h * (o.ps.length + (q.sub ? 1 : 0));
+        o.ps.forEach(g => { cell(1, shortQty(g), h); cell(2, g.pk ? fmt(g.pk) : '—', h); cell(3, fmt(Math.round(g.tot)), h); y += h; });
+        if (q.sub) { cell(1, o.kg > 0 ? fk(o.kg) : fk(o.n) + ' عدد', h, '#eee', 31); cell(2, 'المجموع', h, '#eee', 29); cell(3, fmt(Math.round(o.tot)), h, '#eee', 31); y += h; }
+        x.strokeRect(R - cw[0], y0, cw[0], all); let ty = y0 + all / 2 - (q.nl.length * 44 + (q.cnt ? 34 : 0)) / 2 + 24;
+        q.nl.forEach(l => { put(l, R - 12, ty, F(900, 34), 'right', cw[0] - 20); ty += 44; }); if (q.cnt) put(fk(o.n) + ' عدد', R - 12, ty - 4, F(800, 27), 'right', cw[0] - 20);
+    });
+    cell(0, 'المجموع', RH, '#e8e8e8', 32); cell(1, T.kg > 0 ? fk(T.kg) : fk(T.n) + ' عدد', RH, '#e8e8e8', 32); cell(2, '', RH, '#e8e8e8'); cell(3, fmt(T.sales), RH, '#e8e8e8', 34); y += RH + 24;
+    x.lineWidth = 6; x.beginPath(); if (x.roundRect) x.roundRect(M + 3, y, iw - 6, 92, 18); else x.rect(M + 3, y, iw - 6, 92); x.stroke();
+    put('فائدة الفلاح', R - 26, y + 48, F(900, 42), 'right'); put(fmt(T.sales) + ' د.ع', M + 26, y + 48, F(900, 46), 'left'); y += 92 + 46;
+    put('فائدة العلوة (عمولة' + T.rt + ' من المشتري)', R - 26, y, F(900, 32), 'right', iw * .62); put(fmt(T.com) + ' د.ع', M + 26, y, F(900, 36), 'left');
+    return cv;
+}
 function reportFarmerStatement(fid) {
     renderProfit(); const f = ((profFLast && profFLast.all) || []).find(x => String(x.id) === String(fid)); if (!f || !(f.lines || []).length) { showToast('ما كو مبيعات لهذا الفلاح بالفترة', true); return; }
     const L = f.lines.slice().sort((x, y) => (x.v.ts || 0) - (y.v.ts || 0));
@@ -3102,7 +3237,7 @@ function reportProfitFarmers() {
 }
 function profFToggle(k) { profFOpen = profFOpen === k ? '' : k; renderProfit(); }
 function profToggle(k) { profOpen = profOpen === k ? '' : k; renderProfit(); }
-function setProfPeriod(v) { profPeriod = v; if (v === 'custom' && !profFrom) { const d = new Date(); profTo = d.toISOString().slice(0, 10); d.setDate(d.getDate() - 6); profFrom = d.toISOString().slice(0, 10); } renderProfit(); }
+function setProfPeriod(v) { perSet('prof', v); }
 function setProfSort(v) { profSort = v; renderProfit(); }
 function setProfGroup(v) { profGroup = v; renderProfit(); }
 
@@ -5351,6 +5486,7 @@ function wrapLines(ctx, text, maxW) {
     return out;
 }
 async function drawReportPages(d) {
+    if (d.short) return [await drawShortCanvas(d)];
     try { await document.fonts.ready; } catch (e) {}
     const W = 1240, H = 1754, M = 56, pages = [], FS = 22, LH = 32, PAD = 8;
     let cv, ctx, y;
@@ -5409,7 +5545,7 @@ async function reportToPdf(btn) {
     if (btn) btn.classList.add('opacity-60');
     try {
         const pages = await drawReportPages(currentReport);
-        const blob = canvasesToPdf(pages, 595.28, () => 841.89);
+        const blob = canvasesToPdf(pages, 595.28, j => currentReport.short ? j.h / j.w * 595.28 : 841.89);
         const ok = await saveFile('تقرير-' + new Date().toISOString().slice(0, 10) + '.pdf', blob, 'application/pdf');
         if (ok) showToast('تم حفظ ملف PDF ✓');
     } catch (e) { showToast('تعذّر إنشاء PDF، جرّب زر الطباعة', true); }
@@ -5477,6 +5613,7 @@ async function receiptToPdf(btn) {
 }
 let currentReport = null;
 function renderReportHTML(d) {
+    if (d.short) return shortHTML(d);
     const th = d.cols.map(c => `<th style="width:${c.w}%">${esc(c.h)}</th>`).join('');
     const body = d.rows.map(r => !Array.isArray(r) ? `<tr><td colspan="${d.cols.length}" style="background:${r.fill || '#e8eef6'};font-weight:900">${esc(r.t)}</td></tr>` : '<tr>' + r.map(c => `<td>${esc(c).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>').join('');
     const foot = d.foot ? '<tfoot><tr>' + d.foot.map(f => `<td colspan="${f[1]}">${esc(f[0])}</td>`).join('') + '</tr></tfoot>' : '';
@@ -6133,13 +6270,16 @@ function fsDays(rows) {
     rows.forEach(r => { const d = new Date(r.inv.ts || 0), k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); let g = m[k]; if (!g) { g = m[k] = { k, label: fsDayLabel(r.inv.ts), rows: [], T: { n: 0, k: 0, t: 0 } }; out.push(g); } g.rows.push(r); g.T.n += Number(r.it.bags) || 0; g.T.k += Number(r.it.weight) || 0; g.T.t += Number(r.it.total) || 0; });
     return out;
 }
+function farmerSalesIn(f) { const [a, b] = perRange(farmPer); return farmerSales(f).filter(r => { const t = r.inv.ts || 0; return t >= a && t < b; }); }
 function farmerSalesHTML(f) {
-    const rows = farmerSales(f); if (!rows.length) return '';
-    const T = rows.reduce((a, { it }) => ({ n: a.n + (Number(it.bags) || 0), k: a.k + (Number(it.weight) || 0), t: a.t + (Number(it.total) || 0) }), { n: 0, k: 0, t: 0 });
-    return `<div class="bg-white rounded-xl shadow-md border border-amber-300 p-4 mb-3">
-        <div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-black text-slate-800">📋 مبيعات مواد ${esc(f.name)}</h3><span class="flex gap-1.5"><button onclick="clearFarmerSales('${f.id}')" class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-300 rounded-lg text-xs font-bold"><i class="fa-solid fa-trash ml-1"></i> مسح القائمة</button><button onclick="reportFarmerSales(true)" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-receipt ml-1"></i> وصلة</button><button onclick="reportFarmerShort()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-receipt ml-1"></i> وصلة مختصرة</button><button onclick="reportFarmerSales()" class="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold"><i class="fa-solid fa-file-pdf ml-1"></i> PDF</button></span></div>
-        <div class="grid grid-cols-3 gap-2 text-center text-xs mb-2"><div class="bg-amber-50 rounded-lg p-2 border"><div class="text-slate-500">العدد</div><div class="font-mono font-black">${fmt(T.n)}</div></div><div class="bg-amber-50 rounded-lg p-2 border"><div class="text-slate-500">الكيلوات</div><div class="font-mono font-black">${fmt(T.k)}</div></div><div class="bg-amber-50 rounded-lg p-2 border"><div class="text-slate-500">المبلغ</div><div class="font-mono font-black">${fmt(T.t)}</div></div></div>
-        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b"><th class="p-1 text-right">التاريخ</th><th class="p-1 text-right">المادة</th><th class="p-1 text-right">المشتري</th><th class="p-1">عدد</th><th class="p-1">كيلو</th><th class="p-1">سعر الكيلو</th><th class="p-1">المجموع</th><th></th></tr></thead><tbody>${fsDays(rows).map(g => `<tr><td colspan="8" class="p-1.5 pt-3"><div class="fs-day flex flex-wrap justify-between gap-2 bg-amber-100 text-amber-900 rounded-lg px-3 py-1.5 font-black"><span>📅 ${esc(g.label)}</span><span class="font-mono">${fmt(g.T.k)} كغ · ${fmt(g.T.t)}</span></div></td></tr>` + g.rows.map(({ inv, it, key }) => `<tr class="border-b border-slate-100"><td class="p-1 whitespace-nowrap">${esc(inv.date || '')} <span class="text-slate-400">#${esc(String(inv.id))}</span></td><td class="p-1 font-bold">${esc(it.baseName || it.name)}</td><td class="p-1">${esc(inv.customer || '')}</td><td class="p-1 text-center">${it.bags || 0}</td><td class="p-1 text-center">${it.weight || 0}</td><td class="p-1 text-center font-mono">${fmt(it.pricePerKg)}</td><td class="p-1 text-center font-mono font-black">${fmt(it.total)}</td><td class="p-1"><button onclick="hideFSale('${f.id}','${key}')" class="text-red-500 px-1" title="حذف من القائمة">✕</button></td></tr>`).join('')).join('')}</tbody></table></div><div class="text-[11px] text-slate-400 mt-2">الحذف من هذه القائمة فقط، الفواتير تبقى بالتخزين.</div></div>`;
+    const all = farmerSales(f); if (!all.length) return '';
+    const rows = farmerSalesIn(f), lines = rows.map(r => shortLine(r.inv, r.it)), last = all[0] && all[0].inv.ts ? isoOf(new Date(all[0].inv.ts)) : '';
+    const box = h => `<div class="bg-white rounded-xl shadow-md border border-amber-300 p-4 mb-3">
+        <h3 class="font-black text-slate-800 mb-2">📋 مبيعات مواد ${esc(f.name)}</h3>${perBar('farm')}${h}</div>`;
+    if (!rows.length) return box(`<div class="text-center text-slate-500 font-bold py-5">ماكو مبيعات بهالفترة${last ? `<div class="mt-2"><button type="button" onclick="perPick('farm','d','${last}','${last}')" class="px-3 py-2 bg-brand-600 text-white rounded-lg text-xs font-bold">آخر يوم بيع: ${esc(dayTxt(last))}</button></div>` : ''}</div>`);
+    return box(`<div class="flex flex-wrap gap-1.5 mb-2"><button onclick="reportFarmerShort()" class="px-3 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-receipt ml-1"></i> وصلة قصيرة</button><button onclick="reportFarmerSales(true)" class="px-3 py-2 bg-slate-800 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-print ml-1"></i> وصلة مفصّلة</button><button onclick="reportFarmerSales()" class="px-3 py-2 bg-rose-50 text-rose-700 border border-rose-300 rounded-lg text-xs font-bold"><i class="fa-solid fa-file-pdf ml-1"></i> PDF</button><button onclick="clearFarmerSales('${f.id}')" class="px-3 py-2 bg-red-50 text-red-700 border border-red-300 rounded-lg text-xs font-bold"><i class="fa-solid fa-trash ml-1"></i> مسح القائمة</button></div>
+        ${shortTable(lines)}
+        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-500 border-b"><th class="p-1 text-right">التاريخ</th><th class="p-1 text-right">المادة</th><th class="p-1 text-right">المشتري</th><th class="p-1">عدد</th><th class="p-1">كيلو</th><th class="p-1">سعر الكيلو</th><th class="p-1">المجموع</th><th></th></tr></thead><tbody>${fsDays(rows).map(g => `<tr><td colspan="8" class="p-1.5 pt-3"><div class="fs-day flex flex-wrap justify-between gap-2 bg-amber-100 text-amber-900 rounded-lg px-3 py-1.5 font-black"><span>📅 ${esc(g.label)}</span><span class="font-mono">${fmt(g.T.k)} كغ · ${fmt(g.T.t)}</span></div></td></tr>` + g.rows.map(({ inv, it, key }) => `<tr class="border-b border-slate-100"><td class="p-1 whitespace-nowrap">${esc(inv.date || '')} <span class="text-slate-400">#${esc(String(inv.id))}</span></td><td class="p-1 font-bold">${esc(it.baseName || it.name)}</td><td class="p-1">${esc(inv.customer || '')}</td><td class="p-1 text-center">${it.bags || 0}</td><td class="p-1 text-center">${it.weight || 0}</td><td class="p-1 text-center font-mono">${fmt(it.pricePerKg)}</td><td class="p-1 text-center font-mono font-black">${fmt(it.total)}</td><td class="p-1"><button onclick="hideFSale('${f.id}','${key}')" class="text-red-500 px-1" title="حذف من القائمة">✕</button></td></tr>`).join('')).join('')}</tbody></table></div><div class="text-[11px] text-slate-400 mt-2">الحذف من هذه القائمة فقط، الفواتير تبقى بالتخزين.</div>`);
 }
 function refreshFarmerView() { try { renderFarmerDetail(); } catch (e) { try { renderFarmers(); } catch (e2) {} } }
 function saleSnap(r) { return { key: r.key, name: r.it.baseName || r.it.name, customer: r.inv.customer || '', bags: r.it.bags || 0, weight: r.it.weight || 0, price: r.it.pricePerKg || 0, total: Number(r.it.total) || 0, inv: r.inv.id, date: r.inv.date || '' }; }
@@ -6150,28 +6290,21 @@ function moveSalesToTrash(f, rows) {
 }
 function clearFarmerSales(fid) {
     const f = farmers.find(x => x.id === fid); if (!f) return;
-    confirmBox('نقل قائمة مبيعات «' + f.name + '» إلى المحذوفات؟ (الفواتير تبقى بالتخزين)', () => { moveSalesToTrash(f, farmerSales(f)); showToast('تم النقل إلى المحذوفات'); });
+    const rows = farmerSalesIn(f), lab = perLabel(farmPer); if (!rows.length) return;
+    confirmBox('نقل مبيعات «' + f.name + '» — ' + lab + ' (' + rows.length + ' سطر) إلى المحذوفات؟ (الفواتير تبقى بالتخزين)', () => { moveSalesToTrash(f, rows); showToast('تم النقل إلى المحذوفات'); });
 }
 function hideFSale(fid, key) {
     const f = farmers.find(x => x.id === fid); if (!f) return;
     const r = farmerSales(f).find(x => x.key === key); if (r) { moveSalesToTrash(f, [r]); showToast('تم النقل إلى المحذوفات'); }
 }
 function reportFarmerSales(rcpt) {
-    const f = farmers.find(x => x.id === selFarmer); if (!f) return; const rows = farmerSales(f);
+    const f = farmers.find(x => x.id === selFarmer); if (!f) return; const rows = farmerSalesIn(f); if (!rows.length) { showToast('ماكو مبيعات بهالفترة', true); return; }
     const T = rows.reduce((a, { it }) => ({ n: a.n + (Number(it.bags) || 0), k: a.k + (Number(it.weight) || 0), t: a.t + (Number(it.total) || 0) }), { n: 0, k: 0, t: 0 });
-    openReport({ title: (rcpt ? 'وصلة الفلاح: ' : 'مبيعات مواد الفلاح: ') + f.name, sub: '', cols: [{ h: 'التاريخ', w: 20 }, { h: 'الوصل', w: 9 }, { h: 'المادة', w: 18 }, { h: 'المشتري', w: 15 }, { h: 'عدد', w: 8 }, { h: 'كيلو', w: 9 }, { h: 'سعر الكيلو', w: 11 }, { h: 'المجموع', w: 14 }], rows: [].concat.apply([], fsDays(rows).map(g => [{ t: '📅 ' + g.label + '   —   ' + fmt(g.T.k) + ' كغ   —   ' + fmt(g.T.t), fill: '#fde68a' }].concat(g.rows.map(({ inv, it }) => [inv.date || '', '#' + inv.id, it.baseName || it.name, inv.customer || '', String(it.bags || 0), String(it.weight || 0), fmt(it.pricePerKg), fmt(it.total)])))), foot: [['المجموع', 4], [fmt(T.n), 1], [fmt(T.k), 1], ['', 1], [fmt(T.t), 1]] });
+    openReport({ title: (rcpt ? 'وصلة الفلاح: ' : 'مبيعات مواد الفلاح: ') + f.name, sub: perLabel(farmPer), cols: [{ h: 'التاريخ', w: 20 }, { h: 'الوصل', w: 9 }, { h: 'المادة', w: 18 }, { h: 'المشتري', w: 15 }, { h: 'عدد', w: 8 }, { h: 'كيلو', w: 9 }, { h: 'سعر الكيلو', w: 11 }, { h: 'المجموع', w: 14 }], rows: [].concat.apply([], fsDays(rows).map(g => [{ t: '📅 ' + g.label + '   —   ' + fmt(g.T.k) + ' كغ   —   ' + fmt(g.T.t), fill: '#fde68a' }].concat(g.rows.map(({ inv, it }) => [inv.date || '', '#' + inv.id, it.baseName || it.name, inv.customer || '', String(it.bags || 0), String(it.weight || 0), fmt(it.pricePerKg), fmt(it.total)])))), foot: [['المجموع', 4], [fmt(T.n), 1], [fmt(T.k), 1], ['', 1], [fmt(T.t), 1]] });
 }
 function reportFarmerShort() {
-    const f = farmers.find(x => x.id === selFarmer); if (!f) return; const rows = farmerSales(f); if (!rows.length) { showToast('ماكو مبيعات', true); return; }
-    const T = { n: 0, k: 0, t: 0 }, out = [];
-    fsDays(rows).forEach(g => {
-        out.push({ t: '📅 ' + g.label + '  =  ' + fmt(g.T.t), fill: '#fde68a' });
-        const m = {}, ord = [];
-        g.rows.forEach(({ it }) => { const n = it.baseName || it.name, p = Number(it.pricePerKg) || 0, key = n + '|' + p; let a = m[key]; if (!a) { a = m[key] = { n, p, k: 0, b: 0, t: 0 }; ord.push(a); } a.k += Number(it.weight) || 0; a.b += Number(it.bags) || 0; a.t += Number(it.total) || 0; });
-        ord.forEach(a => out.push([a.n, fmt(Math.round(a.k * 10) / 10), a.p ? fmt(a.p) : '', fmt(a.t)]));
-        T.n += g.T.n; T.k += g.T.k; T.t += g.T.t;
-    });
-    openReport({ title: 'وصلة مختصرة: ' + f.name, sub: '', cols: [{ h: 'المادة', w: 34 }, { h: 'كيلو', w: 18 }, { h: 'السعر', w: 18 }, { h: 'المبلغ', w: 30 }], rows: out, foot: [['الإجمالي', 1], [fmt(Math.round(T.k * 10) / 10) + ' كغ', 1], ['', 1], [fmt(T.t), 1]] });
+    const f = farmers.find(x => x.id === selFarmer); if (!f) return;
+    openShort(f.name, farmerSalesIn(f).map(r => shortLine(r.inv, r.it)), perLabel(farmPer));
 }
 let fpImg = '', ficT = null, ficCat = 0;
 function openFIcon(fid, idx) { ficT = { fid, idx }; ficCat = 0; renderFIcon(); $('modal-ficon').classList.remove('hidden'); }
@@ -12261,6 +12394,143 @@ html body #products-grid>button.in-cart.in-cart.in-nw span.font-mono,html body #
   var lu = window.liveUpdate;
   if (typeof lu === 'function') window.liveUpdate = function(){ var r = lu.apply(this, arguments); clearTimeout(t); t = setTimeout(mark, 250); return r; };
   setInterval(mark, 2000); setTimeout(mark, 800);
+})();
+</script>
+<style id="dw-css">
+/* dwheel: دولاب التاريخ (يوم / شهر / سنة) */
+.pb-nav{display:flex;gap:8px;align-items:stretch;margin:2px 0 8px}
+.pb-main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border-radius:14px;padding:6px 12px;font-weight:900;font-size:17px;line-height:1.25}
+.pb-main small{font-size:12px;font-weight:900;border-radius:999px;padding:3px 10px;flex:none}
+.pb-ar{width:52px;flex:none;border-radius:14px;font-size:20px;display:flex;align-items:center;justify-content:center}
+.pb-ar:disabled{opacity:.35}
+.pb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#modal-date{z-index:10010 !important}
+#modal-date>div{max-width:430px;touch-action:auto !important}
+html:not(.dark) body #modal-date#modal-date#modal-date>div{background:#fff !important}
+.dw-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:10px}
+.dw-tabs button{min-height:44px;border-radius:12px;font-weight:900;font-size:15px}
+.dw-lab{text-align:center;font-weight:900;font-size:19px;min-height:30px;margin:4px 0 8px}
+.dw-cols{display:flex;gap:8px;position:relative;direction:rtl}
+.dw-c{flex:1;min-width:0;text-align:center}.dw-c.m{flex:1.55}
+.dw-c>b{display:block;font-size:13px;font-weight:900;opacity:.75;margin-bottom:4px}
+.dw-c>button{width:100%;height:38px;border-radius:10px;font-size:15px;font-weight:900;line-height:1}
+.dw-w{position:relative;height:220px;margin:6px 0}
+.dw-w::before{content:'';position:absolute;inset:88px 0;border-radius:12px;border:2px solid var(--c600);background:color-mix(in srgb,var(--c500) 18%,transparent);pointer-events:none}
+.dw-s{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y;outline:none;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
+.dw-s::-webkit-scrollbar{display:none}
+.dw-s:focus-visible{box-shadow:0 0 0 3px var(--c500);border-radius:12px}
+.dw-s i{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;scroll-snap-align:center;font-style:normal;font-weight:900;font-size:23px;cursor:pointer;-webkit-user-select:none;user-select:none;font-variant-numeric:tabular-nums;will-change:transform}
+.dw-s i small{font-size:14px;font-weight:800;white-space:nowrap}
+.dw-s::before,.dw-s::after{content:'';display:block;height:88px}
+.dw-go{display:flex;gap:8px;margin-top:12px}.dw-go button{flex:1;min-width:0;padding:0 6px;min-height:50px;border-radius:14px;font-weight:900;font-size:17px}
+.dw-go button:first-child{flex:1.7}
+input[type=date]{cursor:pointer}
+@media (max-width:1023px){.pf-det{width:calc(100vw - 88px);position:sticky;right:8px}}
+</style>
+<div id="modal-date" class="fixed inset-0 bg-black/60 flex items-center justify-center p-3 hidden no-print" role="dialog" aria-modal="true" aria-label="اختيار التاريخ">
+    <div class="bg-white rounded-2xl shadow-2xl w-full p-4 border border-slate-200 text-slate-800">
+        <div id="dw-tabs" class="dw-tabs"></div>
+        <div id="dw-ft" class="dw-tabs"></div>
+        <div id="dw-lab" class="dw-lab"></div>
+        <div id="dw-cols" class="dw-cols"></div>
+        <div class="dw-go"><button type="button" onclick="dwOk()" class="bg-brand-600 text-white">تم</button><button type="button" id="dw-clr" onclick="dwOk(1)" class="bg-red-100 text-red-700">مسح</button><button type="button" id="dw-now" onclick="dwToday()" class="bg-slate-200 text-slate-700">اليوم</button><button type="button" onclick="dwClose()" class="bg-slate-200 text-slate-700">إلغاء</button></div>
+    </div>
+</div>
+<script>
+(function(){
+  var H = 44, O = null, W = {}, NAMES = { d: 'يوم', m: 'شهر', y: 'سنة', r: 'من — إلى' };
+  function $d(i){ return document.getElementById(i); }
+  function N(n){ n = String(n); try { return arOn() ? arD(n) : n; } catch (e) { return n; } }
+  function p2(n){ return (n < 10 ? '0' : '') + n; }
+  function parse(x){ var a = String(x || '').split('-').map(Number); if (a.length < 3 || !a[0] || !a[1] || !a[2]) { var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; } return { y: a[0], m: a[1], d: a[2] }; }
+  function days(y, m){ return new Date(y, m, 0).getDate(); }
+  function iso(o){ return o.y + '-' + p2(o.m) + '-' + p2(Math.min(o.d, days(o.y, o.m))); }
+
+  // عمود واحد يندار: v القيم، rep التكرار حتى يدور بلا نهاية
+  function wheel(box, vals, cur, html, onset, loop){
+    var n = vals.length, rep = loop ? Math.max(9, Math.ceil(120 / n) * 2 + 1) : 1, mid = Math.floor(rep / 2) * n, s = document.createElement('div'), t = 0, raf = 0, last = -1, self;
+    s.className = 'dw-s'; s.tabIndex = 0; s.setAttribute('role', 'listbox');
+    var h = ''; for (var r = 0; r < rep; r++) for (var i = 0; i < n; i++) h += '<i role="option">' + html(vals[i]) + '</i>';
+    s.innerHTML = h; box.appendChild(s); var it = s.children;
+    function pos(){ return Math.max(0, Math.min(it.length - 1, Math.round(s.scrollTop / H))); }
+    function paint(){
+      raf = 0; var c = s.scrollTop / H, a = Math.max(0, Math.floor(c) - 4), b = Math.min(it.length - 1, Math.ceil(c) + 4);
+      for (var k = a; k <= b; k++) { var q = k - c, z = Math.min(1, Math.abs(q) / 3); it[k].style.transform = 'perspective(300px) rotateX(' + (-q * 20).toFixed(1) + 'deg) scale(' + (1.06 - z * .3).toFixed(3) + ')'; it[k].style.opacity = (1 - z * .72).toFixed(2); }
+      var p = pos() % n; if (p !== last) { last = p; onset(vals[p]); }
+    }
+    function rest(){ if (!loop) return; var k = pos(), w = mid + k % n; if (k !== w) { s.scrollTop = w * H; paint(); } }
+    s.addEventListener('scroll', function(){ if (!raf) raf = requestAnimationFrame(paint); clearTimeout(t); t = setTimeout(rest, 160); }, { passive: true });
+    s.addEventListener('click', function(e){ var x = e.target.closest('i'); if (x) go([].indexOf.call(it, x)); });
+    s.addEventListener('keydown', function(e){ var k = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (k) { e.preventDefault(); self.step(k); } else if (e.key === 'Enter') { e.preventDefault(); dwOk(); } });
+    function go(k){ s.scrollTo({ top: Math.max(0, Math.min(it.length - 1, k)) * H, behavior: 'smooth' }); }
+    var aim = null, aimT = 0;
+    self = { step: function(k){ var b = aim != null && Date.now() - aimT < 350 ? aim : pos(); aim = Math.max(0, Math.min(it.length - 1, b + k)); aimT = Date.now(); go(aim); }, val: function(){ return vals[pos() % n]; }, el: s };
+    var i0 = Math.max(0, vals.indexOf(cur)); s.scrollTop = (loop ? mid + i0 : i0) * H; last = i0; paint();
+    return self;
+  }
+  function range(a, b){ var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
+  function cur(){ return O.k === 'r' && O.side ? O.b : O.a; }
+  function col(key, title, vals, html, loop){
+    var c = document.createElement('div'); c.className = 'dw-c ' + key;
+    c.innerHTML = '<b>' + title + '</b><button type="button" class="bg-slate-200 text-slate-700" aria-label="لفوق">▲</button><div class="dw-w"></div><button type="button" class="bg-slate-200 text-slate-700" aria-label="لتحت">▼</button>';
+    $d('dw-cols').appendChild(c);
+    var w = W[key] = wheel(c.querySelector('.dw-w'), vals, cur()[key], html, function(v){ cur()[key] = v; if (key !== 'd') fixDays(); label(); }, loop), b = c.querySelectorAll('button');
+    b[0].onclick = function(){ w.step(-1); }; b[1].onclick = function(){ w.step(1); };
+  }
+  function dayCol(){ var o = cur(), n = days(o.y, o.m); O.dn = n; if (o.d > n) o.d = n; }
+  function fixDays(){ // شباط ٢٨ يوم، نيسان ٣٠... نبدّل عمود اليوم بس إذا تغيّر عدد الأيام
+    if (!W.d) return; var o = cur(), n = days(o.y, o.m); if (n === O.dn) return; dayCol();
+    var h = W.d.el.parentNode; h.innerHTML = ''; var w = wheel(h, range(1, n), o.d, N, function(v){ cur().d = v; label(); }, true); W.d.el = w.el; W.d.step = w.step; W.d.val = w.val;
+  }
+  function draw(){
+    $d('dw-tabs').style.display = O.modes.length > 1 ? '' : 'none';
+    $d('dw-tabs').innerHTML = O.modes.map(function(k){ return '<button type="button" onclick="dwMode(\'' + k + '\')" class="' + (k === O.k ? 'bg-brand-600 text-white shadow' : 'bg-slate-200 text-slate-700') + '">' + NAMES[k] + '</button>'; }).join('');
+    $d('dw-ft').style.display = O.k === 'r' ? '' : 'none';
+    $d('dw-cols').innerHTML = ''; W = {};
+    var o = cur(); dayCol();
+    if (O.k === 'd' || O.k === 'r') col('d', 'اليوم', range(1, O.dn), N, true);
+    if (O.k !== 'y') col('m', 'الشهر', range(1, 12), function(m){ return N(m) + '<small>' + IQ_MONTHS[m - 1] + '</small>'; }, true);
+    var y1 = Math.max(O.y1, o.y), y0 = Math.min(O.y0, o.y); col('y', 'السنة', range(y0, y1), N, false);
+    label();
+  }
+  function side(o){ return N(Math.min(o.d, days(o.y, o.m)) + '/' + o.m + '/' + o.y); }
+  function label(){
+    if (!O) return; var o = cur(), t = O.k === 'y' ? 'سنة ' + o.y : O.k === 'm' ? IQ_MONTHS[o.m - 1] + ' ' + o.y : dayTxt(iso(o));
+    $d('dw-lab').textContent = N(t);
+    if (O.k === 'r') $d('dw-ft').innerHTML = [['من', O.a], ['إلى', O.b]].map(function(x, i){ return '<button type="button" onclick="dwSide(' + i + ')" class="' + (i === O.side ? 'bg-emerald-600 text-white shadow' : 'bg-slate-200 text-slate-700') + '">' + x[0] + ' ' + side(x[1]) + '</button>'; }).join('');
+  }
+  // o: {modes, k, from, to, max, clear, ok(k, from, to)}
+  window.dwOpen = function(o){
+    var y = new Date().getFullYear(), lo = y - 4; try { invoices.forEach(function(v){ if (v.ts > 0) lo = Math.min(lo, new Date(v.ts).getFullYear()); }); } catch (e) {}
+    O = { modes: o.modes || ['d'], k: o.k || 'd', a: parse(o.from), b: parse(o.to || o.from), side: 0, y0: Math.max(lo, 2015), y1: o.max ? parse(o.max).y : y + 2, max: o.max || '', ok: o.ok };
+    if (O.modes.indexOf(O.k) < 0) O.k = O.modes[0];
+    $d('dw-clr').style.display = o.clear ? '' : 'none';
+    $d('modal-date').classList.remove('hidden'); draw();
+  };
+  window.dwClose = function(){ $d('modal-date').classList.add('hidden'); O = null; };
+  window.dwMode = function(k){ if (k === 'r' && O.k !== 'r') { var a = O.a, e = O.k === 'y' ? { y: a.y, m: 12, d: 31 } : O.k === 'm' ? { y: a.y, m: a.m, d: days(a.y, a.m) } : { y: a.y, m: a.m, d: a.d }; O.a = O.k === 'y' ? { y: a.y, m: 1, d: 1 } : O.k === 'm' ? { y: a.y, m: a.m, d: 1 } : a; O.b = e; } O.k = k; O.side = 0; draw(); };
+  window.dwSide = function(i){ if (O.side === i) return; O.side = i; draw(); };
+  window.dwToday = function(){ var t = parse(''), o = cur(); o.y = t.y; o.m = t.m; o.d = t.d; draw(); };
+  window.dwOk = function(clr){
+    if (!O) return; var q = O, o = cur(); if (clr === 1) { dwClose(); q.ok('d', '', ''); return; }
+    ['y', 'm', 'd'].forEach(function(k){ if (W[k]) o[k] = W[k].val(); });
+    var a, b; if (q.k === 'y') { a = q.a.y + '-01-01'; b = q.a.y + '-12-31'; } else if (q.k === 'm') { a = iso({ y: q.a.y, m: q.a.m, d: 1 }); b = iso({ y: q.a.y, m: q.a.m, d: 31 }); } else if (q.k === 'd') a = b = iso(q.a); else { a = iso(q.a); b = iso(q.b); if (a > b) { var z = a; a = b; b = z; } }
+    if (q.max && a > q.max) { showToast('هذا التاريخ بعده ما إجا', true); return; }
+    dwClose(); q.ok(q.k, a, b);
+  };
+  $d('modal-date').addEventListener('click', function(e){ if (e.target === this) dwClose(); });
+  document.addEventListener('keydown', function(e){ if (O && e.key === 'Escape') { e.stopPropagation(); dwClose(); } }, true);
+
+  // كل خانات التاريخ بالبرنامج (التخزين، الديون، الدفعات، المخزن): تنفتح بالدولاب بدل الكتابة
+  function openFor(i){
+    dwOpen({ modes: ['d'], from: i.value, clear: /^(ar|dr)-/.test(i.id) && !!i.value, ok: function(k, a){ i.value = a; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } });
+  }
+  function isD(e){ return e && e.tagName === 'INPUT' && e.type === 'date' && !e.disabled; }
+  function lock(){ document.querySelectorAll('input[type=date]').forEach(function(i){ i.readOnly = true; }); }
+  lock(); window.addEventListener('load', lock);
+  document.addEventListener('focusin', function(e){ if (isD(e.target)) e.target.readOnly = true; }, true);
+  document.addEventListener('click', function(e){ if (isD(e.target)) { e.preventDefault(); e.target.readOnly = true; e.target.blur(); openFor(e.target); } }, true);
+  document.addEventListener('keydown', function(e){ if (isD(e.target) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openFor(e.target); } }, true);
 })();
 </script>
 <style id="skin-css">
