@@ -2941,18 +2941,18 @@ function renderProfit() {
     const per = {}, fper = {}; let farmerSales = 0, commission = 0, kgT = 0, salesT = 0, profT = 0, costedSales = 0;
     const series = {};
     const bucket = ts => profGroup === 'week' ? profWeekStart(ts) : profGroup === 'month' ? new Date(new Date(ts).getFullYear(), new Date(ts).getMonth(), 1).getTime() : new Date(new Date(ts).setHours(0, 0, 0, 0)).getTime();
-    const hasSel = profSel.size > 0, invSel = new Set();
+    const hasSel = profSel.size > 0, invSel = new Set(), fm = farmMap();
     inRange.forEach(v => {
         const bk = bucket(v.ts || 0), S = () => series[bk] || (series[bk] = { inv: 0, kg: 0, sales: 0, prof: 0, com: 0 });
         if (!hasSel) { const sr = S(); sr.inv++; sr.com += Number(v.commission) || 0; commission += Number(v.commission) || 0; invSel.add(v.id); }
-        (v.items || []).forEach(i => {
-            const tot = Number(i.total) || 0, w = Number(i.weight) || 0, cq = i.perUnit ? (Number(i.bags) || 0) : w;   // cq: الكمية اللي ينضرب بيها سعر الشراء
+        (v.items || []).forEach((i0, ix0) => {
+            const i = farmOf(i0, fm), tot = Number(i.total) || 0, w = Number(i.weight) || 0, cq = i.perUnit ? (Number(i.bags) || 0) : w;   // cq: الكمية اللي ينضرب بيها سعر الشراء
             if (i.farmerId) {
                 if (!hasSel) farmerSales += tot;
                 const fo = fper[i.farmerId] || (fper[i.farmerId] = { id: i.farmerId, name: i.farmerName || '', kg: 0, sales: 0, invs: new Set(), items: {} });
                 if (!fo.name && i.farmerName) fo.name = i.farmerName;
                 fo.kg += w; fo.sales += tot; fo.invs.add(v.id); if (!i.noCom) fo.com = (fo.com || 0) + tot * (Number(v.rate) || 0) / 100;
-                const nm = i.baseName || i.name, it = fo.items[nm] || (fo.items[nm] = { kg: 0, sales: 0 }); it.kg += w; it.sales += tot; (fo.lines || (fo.lines = [])).push({ v, nm, w, tot, pk: Number(i.pricePerKg) || 0, ix: v.items.indexOf(i) });
+                const nm = i.baseName || i.name, it = fo.items[nm] || (fo.items[nm] = { kg: 0, sales: 0 }); it.kg += w; it.sales += tot; (fo.lines || (fo.lines = [])).push({ v, nm, w, tot, pk: Number(i.pricePerKg) || 0, ix: ix0 });
                 return;
             }
             const pr = products.find(x => String(x.id) === String(i.id)), key = pr ? 'p' + pr.id : 'n' + i.name;
@@ -3068,10 +3068,10 @@ function reportProfitProduct(k) {
     });
 }
 function profSelToggle(k, on) { on ? profSel.add(k) : profSel.delete(k); renderProfit(); }
-function profSelAll() { if (!profLast) return; const all = Object.keys((function () { const o = {}; invoices.forEach(v => (v.items || []).forEach(i => { if (i.farmerId) return; const pr = products.find(x => String(x.id) === String(i.id)); o[pr ? 'p' + pr.id : 'n' + i.name] = 1; })); return o; })()); profSel = new Set(all); renderProfit(); }
+function profSelAll() { if (!profLast) return; const all = Object.keys((function () { const o = {}, fm = farmMap(); invoices.forEach(v => (v.items || []).forEach(i => { if (farmOf(i, fm).farmerId) return; const pr = products.find(x => String(x.id) === String(i.id)); o[pr ? 'p' + pr.id : 'n' + i.name] = 1; })); return o; })()); profSel = new Set(all); renderProfit(); }
 function profClearSel() { profSel = new Set(); renderProfit(); }
 function profFSelToggle(k, on) { on ? profFSel.add(k) : profFSel.delete(k); renderProfit(); }
-function profFAll() { const ids = new Set(); invoices.forEach(v => (v.items || []).forEach(i => { if (i.farmerId) ids.add(String(i.farmerId)); })); profFSel = ids; renderProfit(); }
+function profFAll() { const ids = new Set(), fm = farmMap(); invoices.forEach(v => (v.items || []).forEach(i => { const x = farmOf(i, fm); if (x.farmerId) ids.add(String(x.farmerId)); })); profFSel = ids; renderProfit(); }
 function profFClear() { profFSel = new Set(); renderProfit(); }
 function reportFarmerStatement(fid) {
     renderProfit(); const f = ((profFLast && profFLast.all) || []).find(x => String(x.id) === String(fid)); if (!f || !(f.lines || []).length) { showToast('ما كو مبيعات لهذا الفلاح بالفترة', true); return; }
@@ -3320,7 +3320,7 @@ function cartToOrder() {
         id: 'O' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), no: orderCounter++, created: Date.now(), upd: Date.now(),
         date: now.toLocaleDateString('ar-IQ') + ' ' + now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
         customer: (c.customer || '').trim() || 'بدون اسم', note: '', who: '',
-        items: c.items.map(i => ({ name: i.name, bags: Number(i.bags) || 0, weight: Number(i.weight) || 0, price: Number(i.pricePerKg) || 0, noCom: !!i.noCom, done: false, pb: Number(i.bags) || 0, pw: Number(i.weight) || 0 }))
+        items: c.items.map(i => ({ name: i.name, bags: Number(i.bags) || 0, weight: Number(i.weight) || 0, price: Number(i.pricePerKg) || 0, noCom: !!i.noCom, ...farmKeep(i), done: false, pb: Number(i.bags) || 0, pw: Number(i.weight) || 0 }))
     });
     saveOrders(); removeCartAt(activeCart); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
 }
@@ -3567,6 +3567,7 @@ function processAndPrintInvoice(zeroOk) {
         // بدون سؤال وبدون دمج: الرقم اللي تكتبه هو دينه الباقي بالضبط (ما ينضاف على دين البارحة)
     }
     if (issueBusy) { showToast('انتظر لحظة قبل إخراج وصلة جديدة', true); return; }
+    try { const fm = farmMap(); cart.forEach(i => { const x = farmOf(i, fm); if (x !== i) Object.assign(i, farmKeep(x)); }); } catch (e) {}
     issueBusy = true; setTimeout(() => { issueBusy = false; }, Math.max(printLockSec(), 0) * 1000);
     lockBtns('.issue-btn', printLockSec());
     const customer = $('customer-name').value.trim() || 'عميل نقدي';
@@ -4403,7 +4404,7 @@ function openOrderModal(customer, note) {
 function openOrderEdit(id) {
     const o = orders.find(x => x.id === id); if (!o) return;
     editingOrderId = id; resetOrderForm();
-    orderDraft = o.items.map(i => ({ name: i.name, bags: i.bags, weight: i.weight, price: i.price || 0, _old: i }));
+    orderDraft = o.items.map(i => ({ name: i.name, bags: i.bags, weight: i.weight, price: i.price || 0, ...farmKeep(i), _old: i }));
     $('order-modal-title').textContent = 'تعديل الطلبية';
     $('o-customer').value = o.customer === 'بدون اسم' ? '' : o.customer; $('o-note').value = o.note || ''; $('o-msg').value = getRole() === 'worker' ? '' : (o.msg || ''); $('o-debt').value = o.debt || ''; $('o-person').value = o.who || '';
     renderOrderPicker(); renderOrderDraft();
@@ -4417,7 +4418,7 @@ function addDraftFarmer(fid, pid) {
     if (!ordTapOk('f' + fid + pid)) return;
     const f = (farmers || []).find(x => x.id === fid), pr = f && (f.prods || []).find(x => x.id === pid); if (!pr) return;
     const nm = pr.name + ' (' + f.name + ')', ex = orderDraft.find(d => d.name === nm);
-    if (ex) ex.bags = (parseFloat(ex.bags) || 0) + 1; else orderDraft.push({ name: nm, bags: 1, weight: 0, price: Number(pr.price) || 0 });
+    if (ex) ex.bags = (parseFloat(ex.bags) || 0) + 1; else orderDraft.push({ name: nm, bags: 1, weight: 0, price: Number(pr.price) || 0, farmerId: f.id, farmerName: f.name, baseName: pr.name });
     renderOrderDraft(); renderOrderPicker();
 }
 function renderOrderPicker() {
@@ -4473,8 +4474,8 @@ function saveOrder() {
         if (o) {
             o.customer = customer; o.note = note; { const mv = $('o-msg').value.trim(); if (getRole() !== 'worker' || mv) o.msg = mv; } o.debt = parseNum($('o-debt').value) || 0; o.who = $('o-person').value.trim();
             o.items = orderDraft.map(d => d._old
-                ? { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, ...(d._old.noCom != null ? { noCom: d._old.noCom } : {}), done: d._old.done, pb: d._old.done && d.bags === d._old.bags ? d._old.pb : d.bags, pw: d._old.done && d.weight === d._old.weight ? d._old.pw : d.weight }
-                : { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, done: false, pb: d.bags, pw: d.weight });
+                ? { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, ...farmKeep(d), ...(d._old.noCom != null ? { noCom: d._old.noCom } : {}), done: d._old.done, pb: d._old.done && d.bags === d._old.bags ? d._old.pb : d.bags, pw: d._old.done && d.weight === d._old.weight ? d._old.pw : d.weight }
+                : { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, ...farmKeep(d), done: false, pb: d.bags, pw: d.weight });
             touch(o);
         }
     } else {
@@ -4483,7 +4484,7 @@ function saveOrder() {
             id: 'O' + Date.now().toString(36), no: orderCounter++, created: Date.now(), upd: Date.now(),
             date: now.toLocaleDateString('ar-IQ') + ' ' + now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
             customer, note, msg: $('o-msg').value.trim(), debt: parseNum($('o-debt').value) || 0, who: $('o-person').value.trim(),
-            items: orderDraft.map(i => ({ name: i.name, bags: i.bags, weight: i.weight, price: i.price || 0, done: false, pb: i.bags, pw: i.weight }))
+            items: orderDraft.map(i => ({ name: i.name, bags: i.bags, weight: i.weight, price: i.price || 0, ...farmKeep(i), done: false, pb: i.bags, pw: i.weight }))
         });
     }
     editingOrderId = null; saveOrders(); closeOrderModal(); if (getRole() === 'worker') renderWorker(); else renderOrdersOwner(); showToast('تم حفظ الطلبية');
@@ -4601,7 +4602,7 @@ function setItemPrice(oid, idx, val) {
 }
 function renameItem(oid, idx, val) {
     const [o, it] = findItem(oid, idx); if (!it) return; const n = String(val || '').trim(); if (!n || n === it.name) { refreshOrders(); return; }
-    it.name = n; touch(o); saveOrders(); refreshOrders(); showToast('تغيّر الاسم');
+    it.name = n; delete it.farmerId; delete it.farmerName; delete it.baseName; touch(o); saveOrders(); refreshOrders(); showToast('تغيّر الاسم');
 }
 function delItem(oid, idx) {
     const [o, it] = findItem(oid, idx); if (!it) return;
@@ -4646,15 +4647,30 @@ function guessFromLine(line) {
     const n = m ? parseFloat(m[1].replace(',', '.')) : 0, isKg = /كيلو|كغم|كغ|kg/i.test(line);
     return { prod: best.p, bags: isKg ? 0 : n, weight: isKg ? n : 0 };
 }
+// مادة الفلاح من الطلبية: نعرفها من الرقم المحفوظ أو من اسمها «خس (سيد)»، حتى تنحسب بحساب الفلاح مثل البيع من الكاشير
+const farmKey = t => normName(String(t || '').replace(/[()]/g, ' '));
+function farmMap() {
+    const m = new Map(), own = new Set(products.map(p => farmKey(p.name)));
+    (farmers || []).forEach(f => (f.prods || []).forEach(pr => { const k = farmKey(pr.name + ' ' + f.name); if (!own.has(k) && !m.has(k)) m.set(k, { f, pr }); }));
+    return m;
+}
+const farmKeep = i => i && i.farmerId ? { farmerId: i.farmerId, farmerName: i.farmerName || '', baseName: i.baseName || i.name } : {};
+// الوصلات القديمة اللي طلعت من طلبية بدون ربط (رقم المادة يبدي بـ x): نربطها وقت الحساب بس، بدون ما نغيّر الوصلة نفسها
+function farmOf(it, m) { if (!it || it.farmerId || String(it.id)[0] !== 'x') return it; const h = m.get(farmKey(it.name)); return h ? { ...it, farmerId: h.f.id, farmerName: h.f.name, baseName: h.pr.name } : it; }
 function cartItemFromOrderItem(i) {
     let bags = i.done ? (i.pb || 0) : i.bags, weight = i.done ? (i.pw || 0) : i.weight;
     if (!bags && !weight) { bags = i.bags; weight = i.weight; }
-    let prod = products.find(p => p.name === i.name), name = i.name;
+    let prod = i.farmerId ? null : products.find(p => p.name === i.name), name = i.name;
+    const hf = prod ? null : i.farmerId ? { f: farmers.find(f => f.id === i.farmerId) || { id: i.farmerId, name: i.farmerName || '' }, base: i.baseName || i.name } : farmMap().get(farmKey(i.name));
+    if (hf) {
+        const pr = hf.pr || (hf.f.prods || []).find(x => x.name === hf.base), p = Number(i.price) > 0 ? Number(i.price) : Number(pr && pr.price) || 0;
+        return { id: pr ? 'f:' + hf.f.id + ':' + pr.id : 'x' + Math.random().toString(36).slice(2, 7), name, bags, weight, pricePerKg: p, total: Math.round((Number(weight) || 0) * p), farmerId: hf.f.id, farmerName: hf.f.name, baseName: pr ? pr.name : hf.base, noCom: i.noCom != null ? !!i.noCom : settings.farmerCom === false };
+    }
     if (!prod && !i.bags && !i.weight) { const g = guessFromLine(i.name); if (g) { prod = g.prod; bags = g.bags; weight = g.weight; name = prod.name; } }
     const pu = !!(prod && prod.perUnit);
     // عدد بدون كيلو = بعدها ما توزنت (ما نخمّن الكيلو)
     const price = Number(i.price) > 0 ? Number(i.price) : (prod ? prod.defaultPrice : 0);
-    return { id: prod ? prod.id : 'x' + Math.random().toString(36).slice(2, 7), name, bags, weight: pu ? 0 : weight, pricePerKg: price, total: Math.round((pu ? bags : weight) * price), ...(pu ? { perUnit: true } : {}), ...((i.noCom != null ? i.noCom : prod ? prod.noCom : settings.farmerCom === false && (farmers || []).some(f => (f.prods || []).some(pr => pr.name + ' (' + f.name + ')' === i.name))) ? { noCom: true } : {}) };
+    return { id: prod ? prod.id : 'x' + Math.random().toString(36).slice(2, 7), name, bags, weight: pu ? 0 : weight, pricePerKg: price, total: Math.round((pu ? bags : weight) * price), ...(pu ? { perUnit: true } : {}), ...((i.noCom != null ? i.noCom : prod && prod.noCom) ? { noCom: true } : {}) };
 }
 function orderToInvoice(id) {
     const o = orders.find(x => x.id === id); if (!o) return;
@@ -4701,7 +4717,7 @@ function copyOrderLink(id) {
 function importOrderPayload(p, forWorker) {
     const items = p.t.map(t => ({ name: t[0], bags: t[1], weight: t[2], done: !!t[3], pb: t[4] != null ? t[4] : t[1], pw: t[5] != null ? t[5] : t[2] }));
     let o = orders.find(x => x.id === p.i);
-    if (o) { const old = (o.items || []).slice(); items.forEach(it => { const k = old.findIndex(x => x && x.name === it.name); if (k < 0) return; if (old[k].price) it.price = old[k].price; if (old[k].noCom != null) it.noCom = old[k].noCom; old[k] = null; }); }
+    if (o) { const old = (o.items || []).slice(); items.forEach(it => { const k = old.findIndex(x => x && x.name === it.name); if (k < 0) return; if (old[k].price) it.price = old[k].price; if (old[k].noCom != null) it.noCom = old[k].noCom; Object.assign(it, farmKeep(old[k])); old[k] = null; }); }
     if (!o) orders.unshift({ id: p.i, no: p.n, created: p.cr || Date.now(), upd: p.u || 0, date: p.d, customer: p.c, note: p.m || '', items, invoiced: !!p.iv });
     else if ((p.u || 0) >= (o.upd || 0)) { o.customer = p.c; o.note = p.m || ''; o.items = items; o.upd = p.u || 0; if (p.iv) o.invoiced = true; }
     if (forWorker) { o = orders.find(x => x.id === p.i); if (o) o.wHide = false; }
@@ -6060,8 +6076,8 @@ function saveFarmer() {
 }
 function farmerSales(f) {
     const rows = [];
-    const from = Number(f.salesFrom) || 0, hid = f.hid || [];
-    (invoices || []).forEach(inv => (inv.items || []).forEach((it, ix) => { const key = inv.id + '|' + ix; if (it.farmerId === f.id && (inv.ts || 0) > from && !hid.includes(key)) rows.push({ inv, it, key }); }));
+    const from = Number(f.salesFrom) || 0, hid = f.hid || [], fm = farmMap();
+    (invoices || []).forEach(inv => (inv.items || []).forEach((it0, ix) => { const it = farmOf(it0, fm), key = inv.id + '|' + ix; if (it.farmerId === f.id && (inv.ts || 0) > from && !hid.includes(key)) rows.push({ inv, it, key }); }));
     rows.sort((a, b) => (b.inv.ts || 0) - (a.inv.ts || 0));
     return rows;
 }
@@ -8961,9 +8977,9 @@ ${context()}`;
       var used = {}, out = items.map(function(ci){
         var k = -1; for (var j = 0; j < o.items.length; j++) { if (!used[j] && o.items[j].name === ci.name) { k = j; break; } }
         var b = num(ci.bags), w = ci.perUnit ? 0 : num(ci.weight), pr = num(ci.pricePerKg);
-        if (k < 0) return { name: ci.name, bags: b, weight: w, price: pr, noCom: !!ci.noCom, done: false, pb: b, pw: w };
+        if (k < 0) return Object.assign({ name: ci.name, bags: b, weight: w, price: pr, noCom: !!ci.noCom, done: false, pb: b, pw: w }, farmKeep(ci));
         used[k] = 1; var oi = o.items[k];
-        var n = Object.assign({}, oi, { price: pr, noCom: !!ci.noCom });
+        var n = Object.assign({}, oi, { price: pr, noCom: !!ci.noCom }, farmKeep(ci));
         n.bags = b; n.weight = w; n.pb = b; n.pw = w;   // حتى رفع الصح ما يرجّع الرقم القديم
         return n;
       });
@@ -12547,6 +12563,7 @@ html[data-ol="5"][data-ol][data-ol][data-ol] body #app-owner#app-owner main :is(
 html[data-scn][data-ol][data-ol][data-ol] body #app-owner,html[data-scn][data-ol][data-ol][data-ol] body #app-owner main,html[data-scn][data-ol][data-ol][data-ol] body #app-owner#app-owner main #screen-pos{background:none!important}html[data-scn][data-ol][data-tl="w"] #scn::after{background:rgba(255,255,255,.08)}
 body.tz-x #products-grid>button{padding:.12rem .35rem!important}body.tz-x #products-grid>button>div:first-child>span:first-child{line-height:1.06!important}
 @media print{html:is([data-ol],[data-skin])[data-tl][data-tl][data-tl][data-tl][data-tl][data-tl][data-tl][data-tl] body{background:#fff!important}html[data-tl][data-tl][data-tl][data-tl][data-tl][data-tl][data-tl][data-tl][data-tl] body::before{display:none!important}}
+html.dark body #app-owner#app-owner main .fs-day{background:#4a3410!important;color:#ffe08a!important}html.dark body #app-owner#app-owner main .fs-day *{color:#ffe08a!important}
 #skin-card .sk.ln{gap:8px}#skin-card .lnc{cursor:pointer}#skin-card .lnc input{width:34px;height:30px;padding:0;border:0!important;border-radius:8px;background:none;cursor:pointer;box-shadow:none!important}
 </style>
 <script id="skin-js">
