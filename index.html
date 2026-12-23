@@ -3320,7 +3320,7 @@ function cartToOrder() {
         id: 'O' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), no: orderCounter++, created: Date.now(), upd: Date.now(),
         date: now.toLocaleDateString('ar-IQ') + ' ' + now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
         customer: (c.customer || '').trim() || 'بدون اسم', note: '', who: '',
-        items: c.items.map(i => ({ name: i.name, bags: Number(i.bags) || 0, weight: Number(i.weight) || 0, done: false, pb: Number(i.bags) || 0, pw: Number(i.weight) || 0 }))
+        items: c.items.map(i => ({ name: i.name, bags: Number(i.bags) || 0, weight: Number(i.weight) || 0, price: Number(i.pricePerKg) || 0, noCom: !!i.noCom, done: false, pb: Number(i.bags) || 0, pw: Number(i.weight) || 0 }))
     });
     saveOrders(); removeCartAt(activeCart); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
 }
@@ -3548,8 +3548,19 @@ function mergedItems() {
 function toggleMerge() { settings.mergeSame = !mergeOn(); saveJSON('alwa_settings', settings); mergeBtn(); showToast(mergeOn() ? 'الوصلة: المواد المتشابهة بالسعر تنجمع بسطر واحد' : 'الوصلة: كل سطر يبقى لحاله'); }
 function mergeBtn() { const b = $('merge-btn'); if (!b) return; const on = mergeOn(); b.textContent = on ? '🔗 دمج: شغّال' : '✂️ دمج: مطفي'; b.className = 'text-xs px-2.5 py-1.5 rounded transition border ' + (on ? 'bg-emerald-500/30 text-emerald-100 border-emerald-300/40' : 'bg-slate-500/30 text-slate-100 border-slate-300/40'); }
 setInterval(() => { try { mergeBtn(); } catch (e) {} }, 1000);
-function processAndPrintInvoice() {
+function processAndPrintInvoice(zeroOk) {
     persistCarts();
+    // مادة سعرها يطلع صفر (بدون كيلو أو بدون سعر): ننبّه قبل ما تطلع الوصلة
+    if (zeroOk !== true) {
+        const z = cart.map((i, k) => ({ i, k })).filter(x => !(Number(x.i.total) > 0));
+        if (z.length) {
+            const why = i => !(Number(i.pricePerKg) > 0) ? 'بدون سعر' : i.perUnit ? 'بدون عدد' : (Number(i.bags) > 0 ? fmt(i.bags) + ' عدد، ' : '') + 'بدون كيلو';
+            const f = z[0], fld = !(Number(f.i.pricePerKg) > 0) ? 'price' : f.i.perUnit ? 'bags' : 'weight';
+            const m = '⚠️ ' + (z.length > 1 ? 'هذي المواد سعرها يطلع صفر: ' : 'هاي المادة سعرها يطلع صفر: ') + z.map(x => x.i.name + ' (' + why(x.i) + ')').join('، ') + '. تطلّع الوصلة هيچ؟';
+            confirmBox(arOn() ? arD(m) : m, () => window.processAndPrintInvoice(true), () => { const e = document.querySelector(`#cart-items-body [data-idx="${f.k}"][data-field="${fld}"]`); if (e) { e.scrollIntoView({ block: 'center' }); setActiveInput(e); } }, 'طلّعها هيچ', 'أرجع أكملها');
+            return;
+        }
+    }
     if (cart.length === 0 && !(($('inv-note').value || '').trim() || parseNum($('inv-debt').value) > 0 || (carts[activeCart].debtor && (parseNum($('inv-paid').value) > 0 || parseNum($('inv-extra').value) > 0)))) { showToast('عذراً، الفاتورة فارغة! اكتب ملاحظة أو دين إذا تريد وصلة بلا مواد', true); return; }
     if (!window._dChoice && !(parseNum($('inv-recv').value) > 0) && !(carts[activeCart] && carts[activeCart].debtor)) {
         const nm = $('customer-name').value.trim(), left = parseNum($('inv-debt').value) || 0, tot = debtorTotal(nm);
@@ -3934,7 +3945,11 @@ function setProdPrice(id, v) {
     if (p.locked) { showToast('السعر مقفول 🔒', true); renderManageProducts(); return; }
     p.defaultPrice = Math.round(parseNum(v)); saveData(); renderProductsGrid(); showToast('تم تحديث سعر «' + p.name + '»');
 }
-function toggleProdPerUnit(id) { const p = products.find(x => String(x.id) === String(id)); if (!p) return; if (p.perUnit) delete p.perUnit; else p.perUnit = true; saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.perUnit ? 'سعر إجمالي (العدد × السعر): ' + p.name : 'رجع بالكيلو: ' + p.name); }
+function toggleProdPerUnit(id) { const p = products.find(x => String(x.id) === String(id)); if (!p) return; if (p.perUnit) delete p.perUnit; else p.perUnit = true;
+    carts.forEach(c => { if (c.copyOf || c.editOf != null) return; (c.items || []).forEach(it => { if (it.id !== p.id || !!it.perUnit === !!p.perUnit) return;
+        if (p.perUnit) { it.perUnit = true; if (it.weight) it._kg = it.weight; it.weight = 0; } else { delete it.perUnit; if (!it.weight && it._kg) it.weight = it._kg; delete it._kg; }
+        it.total = Math.round((it.perUnit ? (Number(it.bags) || 0) : (Number(it.weight) || 0)) * (Number(it.pricePerKg) || 0)); }); });
+    try { renderCart(); } catch (e) {} saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.perUnit ? 'سعر إجمالي (العدد × السعر): ' + p.name : 'رجع بالكيلو: ' + p.name); }
 function toggleProdNoCom(id) { const p = products.find(x => String(x.id) === String(id)); if (!p) return; if (p.noCom) delete p.noCom; else p.noCom = true; saveData(); renderManageProducts(); try { renderProductsGrid(); } catch (e) {} showToast(p.noCom ? 'بدون عمولة: ' + p.name : 'رجعت العمولة: ' + p.name); }
 function toggleLock(id) {
     const p = products.find(x => x.id === id); if (!p) return;
@@ -4458,7 +4473,7 @@ function saveOrder() {
         if (o) {
             o.customer = customer; o.note = note; { const mv = $('o-msg').value.trim(); if (getRole() !== 'worker' || mv) o.msg = mv; } o.debt = parseNum($('o-debt').value) || 0; o.who = $('o-person').value.trim();
             o.items = orderDraft.map(d => d._old
-                ? { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, done: d._old.done, pb: d._old.done ? d._old.pb : d.bags, pw: d._old.done ? d._old.pw : d.weight }
+                ? { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, ...(d._old.noCom != null ? { noCom: d._old.noCom } : {}), done: d._old.done, pb: d._old.done && d.bags === d._old.bags ? d._old.pb : d.bags, pw: d._old.done && d.weight === d._old.weight ? d._old.pw : d.weight }
                 : { name: d.name, bags: d.bags, weight: d.weight, price: d.price || 0, done: false, pb: d.bags, pw: d.weight });
             touch(o);
         }
@@ -4579,9 +4594,10 @@ function findItem(oid, idx) { const o = orders.find(x => x.id === oid); return o
 // ---------- الطلبيات: سعر + تغيير اسم + حذف مادة ----------
 function itemLine(i) { const w = Number(curQ(i, 'w')) || 0, b = Number(curQ(i, 'b')) || 0, pr = products.find(x => x.name === i.name), pu = !!(pr && pr.perUnit), price = Number(i.price) > 0 ? Number(i.price) : (pr ? Number(pr.defaultPrice) || 0 : 0); return Math.round((pu ? b : w) * price); }
 function orderLineTotal(o) { return (o.items || []).reduce((a, i) => a + itemLine(i), 0); }
+function orderTotShow(o, idx) { const t = $('oit-' + o.id + '-' + idx); if (t) t.textContent = arOn() ? arD(fmt(itemLine(o.items[idx]))) : fmt(itemLine(o.items[idx])); const T = $('oT-' + o.id); if (T) T.textContent = arOn() ? arD(fmt(orderLineTotal(o))) : fmt(orderLineTotal(o)); }
 function setItemPrice(oid, idx, val) {
     const [o, it] = findItem(oid, idx); if (!it) return; it.price = parseFloat(String(val).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))) || 0;
-    touch(o); saveOrders(); const t = $('oit-' + oid + '-' + idx); if (t) t.textContent = fmt(itemLine(it)); const T = $('oT-' + oid); if (T) T.textContent = fmt(orderLineTotal(o));
+    touch(o); saveOrders(); orderTotShow(o, idx);
 }
 function renameItem(oid, idx, val) {
     const [o, it] = findItem(oid, idx); if (!it) return; const n = String(val || '').trim(); if (!n || n === it.name) { refreshOrders(); return; }
@@ -4597,7 +4613,7 @@ function setQty(oid, idx, k, val) {
     const [o, it] = findItem(oid, idx); if (!it) return;
     const v = parseFloat(val) || 0;
     if (k === 'b') { it.bags = v; it.pb = v; } else { it.weight = v; it.pw = v; }
-    touch(o); saveOrders(); renderPosOrders();
+    touch(o); saveOrders(); orderTotShow(o, idx); renderPosOrders();
 }
 function toggleReady(oid) { const o = orders.find(x => x.id === oid); if (!o) return; const full = orderProgress(o).full; o.items.forEach(i => i.done = !full); touch(o); saveOrders(); refreshOrders(); if (!full) notify('✓ طلبية ' + o.customer + ' جاهزة'); }
 function hideOrder(oid) { const o = orders.find(x => x.id === oid); if (!o) return; o.wHide = true; saveOrders(); refreshOrders(); }
@@ -4638,7 +4654,7 @@ function cartItemFromOrderItem(i) {
     const pu = !!(prod && prod.perUnit);
     // عدد بدون كيلو = بعدها ما توزنت (ما نخمّن الكيلو)
     const price = Number(i.price) > 0 ? Number(i.price) : (prod ? prod.defaultPrice : 0);
-    return { id: prod ? prod.id : 'x' + Math.random().toString(36).slice(2, 7), name, bags, weight: pu ? 0 : weight, pricePerKg: price, total: Math.round((pu ? bags : weight) * price), ...(pu ? { perUnit: true } : {}), ...(prod && prod.noCom ? { noCom: true } : {}) };
+    return { id: prod ? prod.id : 'x' + Math.random().toString(36).slice(2, 7), name, bags, weight: pu ? 0 : weight, pricePerKg: price, total: Math.round((pu ? bags : weight) * price), ...(pu ? { perUnit: true } : {}), ...((i.noCom != null ? i.noCom : prod ? prod.noCom : settings.farmerCom === false && (farmers || []).some(f => (f.prods || []).some(pr => pr.name + ' (' + f.name + ')' === i.name))) ? { noCom: true } : {}) };
 }
 function orderToInvoice(id) {
     const o = orders.find(x => x.id === id); if (!o) return;
@@ -4685,6 +4701,7 @@ function copyOrderLink(id) {
 function importOrderPayload(p, forWorker) {
     const items = p.t.map(t => ({ name: t[0], bags: t[1], weight: t[2], done: !!t[3], pb: t[4] != null ? t[4] : t[1], pw: t[5] != null ? t[5] : t[2] }));
     let o = orders.find(x => x.id === p.i);
+    if (o) { const old = (o.items || []).slice(); items.forEach(it => { const k = old.findIndex(x => x && x.name === it.name); if (k < 0) return; if (old[k].price) it.price = old[k].price; if (old[k].noCom != null) it.noCom = old[k].noCom; old[k] = null; }); }
     if (!o) orders.unshift({ id: p.i, no: p.n, created: p.cr || Date.now(), upd: p.u || 0, date: p.d, customer: p.c, note: p.m || '', items, invoiced: !!p.iv });
     else if ((p.u || 0) >= (o.upd || 0)) { o.customer = p.c; o.note = p.m || ''; o.items = items; o.upd = p.u || 0; if (p.iv) o.invoiced = true; }
     if (forWorker) { o = orders.find(x => x.id === p.i); if (o) o.wHide = false; }
@@ -8897,7 +8914,7 @@ ${context()}`;
   function num(v){ return Number(v) || 0; }
   // مفتاح ثابت لكل سطر: الاسم + ترتيبه بين نفس الاسم (نفسه بكل الأجهزة)
   function keys(list){ var cnt = {}; return list.map(function(x){ var n = String(x.name || ''); cnt[n] = (cnt[n] || 0) + 1; return n + '#' + cnt[n]; }); }
-  function osig(oi){ return [num(oi.bags), num(oi.weight), oi.done ? 1 : 0, num(oi.pb), num(oi.pw)].join('|'); }
+  function osig(oi){ return [num(oi.bags), num(oi.weight), oi.done ? 1 : 0, num(oi.pb), num(oi.pw), num(oi.price)].join('|'); }
   function snapOf(o){ var m = {}, ks = keys(o.items); o.items.forEach(function(oi, i){ m[ks[i]] = osig(oi); }); return m; }
   var last = {};   // آخر أرقام السلة اللي تزامنت ويا الطلبية
   function effOf(sig){ var a = String(sig).split('|').map(num), b = a[2] ? a[3] : a[0], w = a[2] ? a[4] : a[1]; if (!b && !w) { b = a[0]; w = a[1]; } return { bags: b, weight: w }; }
@@ -8919,6 +8936,8 @@ ${context()}`;
           if (ls && num(li[f]) !== ls[f]) return;
           li[f] = nv; li.total = Math.round((li.perUnit ? num(li.bags) : num(li.weight)) * num(li.pricePerKg)); ch = true;
         });
+        var op = String(sn[k]).split('|')[5], np = num(oi.price);
+        if (li && op !== undefined && np > 0 && np !== num(op) && num(li.pricePerKg) === num(op)) { li.pricePerKg = np; li.total = Math.round((li.perUnit ? num(li.bags) : num(li.weight)) * np); ch = true; }
       }
     });
     // انحذفت من الطلبية (من تبويب الطلبيات) وهي موجودة بالسلة
@@ -8931,14 +8950,14 @@ ${context()}`;
       var c = carts[activeCart]; if (!c || !c.orderId) return;
       var o = orders.find(function(x){ return x.id === c.orderId; }); if (!o || o.invoiced) return;
       var items = Array.isArray(cart) ? cart : (c.items || []);
-      if (pull(c, o, items)) { try { renderCart(); } catch (e) {} try { showToast('➕ انضافت مواد جديدة من الطلبية'); } catch (e) {} }
+      if (pull(c, o, items)) { try { renderCart(); } catch (e) {} try { showToast('🔄 تحدثت السلة من الطلبية'); } catch (e) {} }
       var lk = keys(items); items.forEach(function(ci, i){ last[c.id + '|' + lk[i]] = { bags: num(ci.bags), weight: num(ci.weight) }; });
       var used = {}, out = items.map(function(ci){
         var k = -1; for (var j = 0; j < o.items.length; j++) { if (!used[j] && o.items[j].name === ci.name) { k = j; break; } }
         var b = num(ci.bags), w = ci.perUnit ? 0 : num(ci.weight), pr = num(ci.pricePerKg);
-        if (k < 0) return { name: ci.name, bags: b, weight: w, price: pr, done: false, pb: b, pw: w };
+        if (k < 0) return { name: ci.name, bags: b, weight: w, price: pr, noCom: !!ci.noCom, done: false, pb: b, pw: w };
         used[k] = 1; var oi = o.items[k];
-        var n = Object.assign({}, oi, { price: pr });
+        var n = Object.assign({}, oi, { price: pr, noCom: !!ci.noCom });
         n.bags = b; n.weight = w; n.pb = b; n.pw = w;   // حتى رفع الصح ما يرجّع الرقم القديم
         return n;
       });
@@ -8955,6 +8974,9 @@ ${context()}`;
   function later(){ clearTimeout(tmr); tmr = setTimeout(sync, 700); }
   var rpo = window.renderPosOrders;
   if (typeof rpo === 'function') window.renderPosOrders = function(){ var r = rpo.apply(this, arguments); later(); return r; };
+  // فتح السلة أو إخراج الوصلة: ناخذ آخر أرقام الطلبية فوراً، مو بعد لحظة
+  var inS = 0, lac = window.loadActiveCart;
+  if (typeof lac === 'function') window.loadActiveCart = function(){ var r = lac.apply(this, arguments); if (!inS) { inS = 1; try { sync(); } finally { inS = 0; } } return r; };
   ['renderCart', 'liveUpdate'].forEach(function(fn){
     var f = window[fn]; if (typeof f !== 'function') return;
     window[fn] = function(){ var r = f.apply(this, arguments); later(); return r; };
