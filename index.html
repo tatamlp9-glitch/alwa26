@@ -4990,22 +4990,22 @@ function addTomb() {} function dropTomb() {}
 function stamp(col) {
     if (!syncMeta.init) return;
     const arr = SYNC[col].get(), sg = syncMeta.sig[col] = syncMeta.sig[col] || {}, tb = syncMeta.tomb[col] = syncMeta.tomb[col] || {};
-    const seen = new Set(); let ch = false;
+    const seen = new Set(), known = syncMeta.synced[col] || {}; let ch = false;
     for (const it of arr) {
         if (!it || it.id === undefined) continue;
         if (col === 'carts' && cartEmpty(it)) continue;
         const k = skey(col, it); seen.add(k); const sig = sigOf(it);
-        if (sg[k] !== sig) { it.upd = Math.max(Date.now(), (it.upd || 0) + 1); sg[k] = sig; ch = true; }
+        if (sg[k] !== sig) { it.upd = Math.max(Date.now(), (it.upd || 0) + 1, (known[k] || 0) + 1); sg[k] = sig; ch = true; }
         if (tb[k]) { delete tb[k]; ch = true; }
     }
-    for (const k of Object.keys(sg)) if (!seen.has(k)) { delete sg[k]; tb[k] = Date.now(); ch = true; }
+    for (const k of Object.keys(sg)) if (!seen.has(k)) { delete sg[k]; tb[k] = Math.max(Date.now(), (known[k] || 0) + 1); ch = true; }
     if (ch) saveSyncMeta();
 }
 function stampSettings() {
     if (!syncMeta.init) return;
     try { touchPrefs(); } catch (e) {}
     const sig = JSON.stringify(setSub());
-    if (sig !== syncMeta.ssig) { settings.supd = Date.now(); syncMeta.ssig = sig; saveSyncMeta(); }
+    if (sig !== syncMeta.ssig) { settings.supd = Math.max(Date.now(), (settings.supd || 0) + 1); syncMeta.ssig = sig; saveSyncMeta(); }
 }
 function setSyncUI() {
     document.querySelectorAll('.sync-state').forEach(e => { e.textContent = syncOn ? '🟢' : '⚪'; e.title = syncOn ? 'متصل بباقي الأجهزة' : 'محلي فقط (غير متصل بباقي الأجهزة)'; });
@@ -5057,9 +5057,15 @@ function refreshAfterSync(col, added) {
         cart = cur.items; loadActiveCart(); renderCartTabs();
     } else if (col === 'debts') { updateDebtsBadge(); if (owner && vis('screen-debts')) renderDebts(); }
     else if (col === 'invoices') { updateArchiveCounter(); if (owner && vis('screen-archive')) renderArchive(); }
-    else if (col === 'farmers' || col === 'fdeals' || col === 'fpays') { if (owner && vis('screen-farmers')) renderFarmers(); }
+    else if (col === 'farmers' || col === 'fdeals' || col === 'fpays') { if (owner && vis('screen-farmers')) renderFarmers(); if (col === 'farmers') pricesChanged(owner); }
     else if (col === 'stock') { if (owner && vis('screen-stock')) renderStock(); }
-    else if (col === 'products') { if (owner) { renderProductsGrid(); if (vis('screen-manage')) renderManageProducts(); } }
+    else if (col === 'products') { if (owner && vis('screen-manage')) renderManageProducts(); pricesChanged(owner); }
+}
+// سعر جديد وصل من جهاز ثاني: نرسم الكاشير والتعديل السريع ومواد الطلبية من جديد حتى يطلع السعر الجديد
+function pricesChanged(owner) {
+    try { if (owner) renderProductsGrid(); } catch (e) {}
+    try { const q = $('qp'); if (q && q.classList.contains('on') && !(document.activeElement && q.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) qpDraw(); } catch (e) {}
+    try { const m = $('modal-order'); if (m && !m.classList.contains('hidden')) renderOrderPicker(); } catch (e) {}
 }
 const recent = x => Date.now() - (x.upd || 0) < 120000 && syncMeta.init;
 function applyRemoteDocs(col, docs, force) {
@@ -10564,7 +10570,7 @@ html.dark #screen-admin .mt-inv input,html.dark #screen-admin .mt-inv select{bac
       d.items.forEach(function(it, ix){
         if (!it || typeof it !== 'object') return;
         if (!it._u) it._u = known[kk] ? newU() : 'k' + h53(sk + '|' + ix);
-        var h = h53(core(it)); if (it._h !== h) { it._h = h; it._t = now; }
+        var h = h53(core(it)); if (it._h !== h) { it._h = h; it._t = Math.max(now, (it._t || 0) + 1); }
         seen[it._u] = 1; list.push(it._u);
       });
       var prev = known[kk];
