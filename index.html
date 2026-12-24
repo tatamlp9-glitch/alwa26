@@ -3319,8 +3319,12 @@ function markCartTiles() {
     } catch (e) {}
 }
 function tileMinus(pr) {
-    let k = -1; cart.forEach((i, x) => { if (i.id === pr.id) k = x; });
-    if (k < 0) { showToast('ما موجودة بالسلة'); return; }
+    const rows = cart.map((i, x) => [i, x]).filter(q => q[0].id === pr.id);
+    if (!rows.length) { showToast('ما موجودة بالسلة'); return; }
+    // − يشيل بس السطر الفارغ. السطر المكتوب بيه كيلو أو عدد ما يروح بضغطة بالغلط
+    const blank = rows.filter(q => !(Number(q[0].weight) > 0) && !(Number(q[0].bags) > 0)).pop();
+    if (!blank) { const it = rows[rows.length - 1][0], w = Number(it.weight) || 0; if (window.cartGoLine) cartGoLine(rows[rows.length - 1][1]); showToast('«' + pr.name + '» مكتوب بيها ' + (w > 0 ? fmt(w) + ' كيلو' : fmt(it.bags) + ' عدد') + '. إذا تريد تحذفها، اضغط ✕ بالسلة', true); return; }
+    const k = blank[1];
     removeFromCart(k); showToast('انحذف سطر من ' + pr.name);
 }
 function filterCategory(cat, btn) {
@@ -5306,6 +5310,12 @@ function applyRemoteDocs(col, docs, force) {
     docs.forEach(d => {
         const raw = d.data && d.data(); if (!raw) return;
         const x = JSON.parse(JSON.stringify(raw)), k = d.id, loc = arr.find(o => o && o.id !== undefined && skey(col, o) === k);
+        // سلة انفرغت (انمسح الاسم أو آخر مادة) مو نفس سلة انسدّت: إذا فارغة هنا أو مفتوحة على الشاشة تبقى بمكانها كمشتري فارغ، وما تنحذف
+        if (x.deleted && col === 'carts' && x.why !== 'rm' && loc && !loc.orderId && (loc.upd || 0) <= (x.upd || 0) && (cartEmpty(loc) || (x.why === 'empty' && loc.id === aid))) {
+            m[k] = -2; if (cartEmpty(loc)) return;
+            if (loc.items && loc.items.length) { try { trashCart(loc); showToast('سلة «' + ((loc.customer || '').trim() || 'بدون اسم') + '» انفرغت بجهاز ثاني — حفظت نسخة بالمحذوفات', true); } catch (e) {} }
+            Object.assign(loc, { items: [], customer: '', note: '', debt: 0, paid: 0, recv: 0, extra: 0, debtor: false, copyOf: null, nameLock: false }); delete sg[k]; changed = true; (window._cartsCh = window._cartsCh || new Set()).add(String(k)); return;
+        }
         if (x.deleted) { m[k] = -2; if (loc && (loc.upd || 0) <= (x.upd || 0)) { if (col === 'carts' && x.why === 'empty' && loc.items && loc.items.length) { try { trashCart(loc); showToast('سلة «' + ((loc.customer || '').trim() || 'بدون اسم') + '» انفرغت بجهاز ثاني — حفظت نسخة بالمحذوفات', true); } catch (e) {} } arr.splice(arr.indexOf(loc), 1); delete sg[k]; changed = true; if (col === 'carts') (window._cartsCh = window._cartsCh || new Set()).add(String(k)); } return; }
         if (tb[k] && tb[k] > (x.upd || 0)) return;
         if (tb[k]) delete tb[k];
@@ -12387,6 +12397,7 @@ body:has(#dvn-ask.on) #fkp{z-index:2147483200 !important}
     if (r.top < top || r.bottom > bottom) sc.scrollTop += (r.top + r.height / 2) - (top + bottom) / 2;
     tr.classList.remove('gl-flash'); void tr.offsetWidth; tr.classList.add('gl-flash'); setTimeout(function(){ tr.classList.remove('gl-flash'); }, 1200);
   }
+  window.cartGoLine = go;
   var oa = window.addToCart; if (typeof oa !== 'function') return;
   window.addToCart = function(product, dup){
     var idx = -1;
