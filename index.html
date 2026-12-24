@@ -1123,7 +1123,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                         <button onclick="askClearCart()" class="text-xs bg-amber-500/30 hover:bg-amber-500 text-amber-100 hover:text-white px-2.5 py-1.5 rounded transition flex items-center gap-1 border border-amber-300/40" title="يمسح المواد ويبقي السلة">
                             <i class="fa-solid fa-broom"></i> إفراغ المحتوى
                         </button>
-                        <button onclick="closeCart(activeCart)" class="text-xs bg-red-600/30 hover:bg-red-600 text-red-100 hover:text-white px-2.5 py-1.5 rounded transition flex items-center gap-1 border border-red-400/40" title="يحذف السلة كاملة">
+                        <button onclick="closeCart(activeCart,1)" class="text-xs bg-red-600/30 hover:bg-red-600 text-red-100 hover:text-white px-2.5 py-1.5 rounded transition flex items-center gap-1 border border-red-400/40" title="يحذف السلة كاملة">
                             <i class="fa-solid fa-trash-can"></i> حذف السلة
                         </button>
                     </div>
@@ -2854,7 +2854,7 @@ function cartSelOne(i, v) { if (cart[i]) cart[i]._sel = !!v; cartSelUI(); }
 function cartSelAll(v) { cart.forEach(i => { i._sel = !!v; }); renderCart(); }
 function cartDelSel() {
     const n = cart.filter(i => i._sel).length; if (!n) { showToast('حدد مواد أولاً', true); return; }
-    confirmBox('حذف ' + n + ' مادة محددة من السلة؟', () => { for (let k = cart.length - 1; k >= 0; k--) if (cart[k]._sel) cart.splice(k, 1); renderCart(); try { persistCarts(); } catch (e) {} });
+    confirmBox('حذف ' + n + ' مادة محددة من السلة؟', sameCart(() => { for (let k = cart.length - 1; k >= 0; k--) if (cart[k]._sel) cart.splice(k, 1); renderCart(); try { persistCarts(); } catch (e) {} }));
 }
 { const _rc = renderCart; renderCart = function () { const r = _rc.apply(this, arguments); try { cartSelUI(); } catch (e) {} return r; }; }
 
@@ -3447,8 +3447,13 @@ function loadActiveCart() {
 }
 function switchCart(i) { persistCarts(); activeCart = i; loadActiveCart(); }
 function addCart() { persistCarts(); carts.push({ id: cid(), items: [], customer: '', orderId: null }); activeCart = carts.length - 1; loadActiveCart(); }
-function removeCartAt(i) {
+function cartLabel(c) { const n = ((c && c.customer) || '').trim(); if (n) return n; const v = carts.filter(x => !x.orderId), k = v.indexOf(c); return k >= 0 ? 'مشتري ' + (k + 1) : 'بدون اسم'; }
+function blankCartIx() { let k = carts.findIndex(c => !c.orderId && cartEmpty(c)); if (k < 0) { carts.push({ id: cid(), items: [], customer: '', orderId: null }); k = carts.length - 1; } return k; }
+// أي سؤال (حذف/إفراغ/إخراج) يخص المشتري اللي جان گدامه وقت السؤال. إذا تغيّر المشتري قبل ما يجاوب، ما ينفذ على غيره
+function sameCart(cb) { const id = carts[activeCart] && carts[activeCart].id; return () => { if (!carts[activeCart] || carts[activeCart].id !== id) { showToast('تغيّر المشتري اللي گدامك، فما نفّذنا شي. شوف الاسم وأعد المحاولة', true); return; } cb(); }; }
+function removeCartAt(i, blank) {
     persistCarts();
+    const wasOn = i === activeCart;
     try { if (carts[i] && carts[i].id) (window._cartWhy = window._cartWhy || {})[String(carts[i].id)] = 'rm'; } catch (e) {}
     const wasOrder = !!(carts[i] && carts[i].orderId);
     carts.splice(i, 1);
@@ -3456,7 +3461,9 @@ function removeCartAt(i) {
     if (activeCart >= carts.length) activeCart = carts.length - 1;
     else if (i < activeCart) activeCart--;
     if (wasOrder) { let k = carts.map((c, j) => c.orderId ? -1 : j).filter(j => j >= 0).pop(); if (k !== undefined) activeCart = k; }
+    if (blank && wasOn) activeCart = blankCartIx();
     loadActiveCart();
+    if (blank && wasOn) persistCarts();
 }
 function trashCart(c) {
     if (!c || !c.items || !c.items.length) return;
@@ -3476,10 +3483,12 @@ function cartToOrder() {
     });
     saveOrders(); removeCartAt(activeCart); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
 }
-function closeCart(i) {
+function closeCart(i, hd) {
+    if (hd && carts[i] && !carts[i].orderId && cartEmpty(carts[i])) { showToast('السلة فارغة، ماكو شي ينحذف'); return; }
     const cidv = carts[i] && carts[i].id;
-    if (carts[i].items.length) confirmBox('هذه السلة فيها مواد. سيتم نقلها إلى المحذوفات ويمكنك استرجاعها. متابعة؟', () => { const j = carts.findIndex(c => c.id === cidv); if (j < 0) return; trashCart(carts[j]); removeCartAt(j); });
-    else removeCartAt(i);
+    if (!carts[i]) return; const nm = cartLabel(carts[i]);
+    if (carts[i].items.length) confirmBox('حذف سلة «' + nm + '»؟ بيها ' + carts[i].items.length + ' مواد، تروح للمحذوفات وتكدر ترجّعها.', () => { const j = carts.findIndex(c => c.id === cidv); if (j < 0) { showToast('سلة «' + nm + '» انسدّت أصلاً بجهاز ثاني', true); return; } trashCart(carts[j]); removeCartAt(j, true); showToast('انحذفت سلة «' + nm + '»، تلگاها بالمحذوفات'); }, null, 'احذف «' + nm.slice(0, 14) + '»');
+    else removeCartAt(i, !cartEmpty(carts[i]));
 }
 
 (function () {
@@ -3633,7 +3642,7 @@ function askRemove(i, b) {
     b._t = setTimeout(() => { b.classList.remove('arm'); b.innerHTML = '<i class="fa-solid fa-xmark"></i>'; }, 2500);
 }
 function removeFromCart(i) { cart.splice(i, 1); renderCart(); }
-function askClearCart() { if (!cart.length) { showToast('السلة فارغة'); return; } confirmBox('مسح كل المواد من هذه السلة؟ (تنتقل إلى المحذوفات ويمكنك استرجاعها)', () => { trashCart(carts[activeCart]); clearCurrentBill(); }); }
+function askClearCart() { if (!cart.length) { showToast('السلة فارغة'); return; } const nm = cartLabel(carts[activeCart]); confirmBox('إفراغ سلة «' + nm + '»؟ بيها ' + cart.length + ' مواد، تروح للمحذوفات وتكدر ترجّعها.', sameCart(() => { trashCart(carts[activeCart]); clearCurrentBill(); }), null, 'أفرغ «' + nm.slice(0, 14) + '»'); }
 function noteText(c) { return ((c && c.note) || '').trim(); }
 function clearCurrentBill() { carts[activeCart].orderId = null; carts[activeCart].note = ''; carts[activeCart].debt = 0; carts[activeCart].debtor = false; carts[activeCart].paid = 0; carts[activeCart].recv = 0; carts[activeCart].extra = 0; $('inv-paid').value = ''; $('inv-recv').value = ''; $('inv-extra').value = ''; $('inv-note').value = ''; $('inv-debt').value = ''; cart = []; $('customer-name').value = ''; renderCart(); }
 
@@ -3709,7 +3718,7 @@ function processAndPrintInvoice(zeroOk) {
             const why = i => !(Number(i.pricePerKg) > 0) ? 'بدون سعر' : i.perUnit ? 'بدون عدد' : (Number(i.bags) > 0 ? fmt(i.bags) + ' عدد، ' : '') + 'بدون كيلو';
             const f = z[0], fld = !(Number(f.i.pricePerKg) > 0) ? 'price' : f.i.perUnit ? 'bags' : 'weight';
             const m = '⚠️ ' + (z.length > 1 ? 'هذي المواد سعرها يطلع صفر: ' : 'هاي المادة سعرها يطلع صفر: ') + z.map(x => x.i.name + ' (' + why(x.i) + ')').join('، ') + '. تطلّع الوصلة هيچ؟';
-            confirmBox(arOn() ? arD(m) : m, () => window.processAndPrintInvoice(true), () => { const e = document.querySelector(`#cart-items-body [data-idx="${f.k}"][data-field="${fld}"]`); if (e) { e.scrollIntoView({ block: 'center' }); setActiveInput(e); } }, 'طلّعها هيچ', 'أرجع أكملها');
+            confirmBox(arOn() ? arD(m) : m, sameCart(() => window.processAndPrintInvoice(true)), () => { const e = document.querySelector(`#cart-items-body [data-idx="${f.k}"][data-field="${fld}"]`); if (e) { e.scrollIntoView({ block: 'center' }); setActiveInput(e); } }, 'طلّعها هيچ', 'أرجع أكملها');
             return;
         }
     }
@@ -5303,7 +5312,7 @@ function pricesChanged(owner) {
 }
 const recent = x => Date.now() - (x.upd || 0) < 120000 && syncMeta.init;
 function applyRemoteDocs(col, docs, force) {
-    const aid = col === 'carts' && carts[activeCart] ? carts[activeCart].id : null;
+    const aid = col === 'carts' && carts[activeCart] ? carts[activeCart].id : null, aName = aid && !cartEmpty(carts[activeCart]) ? cartLabel(carts[activeCart]) : '';
     const arr = SYNC[col].get(), m = syncMeta.synced[col] = syncMeta.synced[col] || {}, sg = syncMeta.sig[col] = syncMeta.sig[col] || {}, tb = syncMeta.tomb[col] = syncMeta.tomb[col] || {};
     const days = Number(settings.retentionDays) || 0, cut = days && col !== 'products' ? Date.now() - days * 864e5 : 0;
     let added = 0, changed = false;
@@ -5334,7 +5343,7 @@ function applyRemoteDocs(col, docs, force) {
     });
     if (changed) {
         if (col === 'invoices') arr.sort((a, b) => (b.ts || 0) - (a.ts || 0) || (b.id || 0) - (a.id || 0)); else if (col === 'products') arr.sort((a, b) => a.id - b.id);
-        if (col === 'carts') { if (!carts.some(c => !c.orderId)) carts.push({ id: cid(), items: [], customer: '', orderId: null }); const ix = carts.findIndex(c => c.id === aid); activeCart = ix >= 0 ? ix : Math.max(0, carts.findIndex(c => !c.orderId)); }
+        if (col === 'carts') { if (!carts.some(c => !c.orderId)) carts.push({ id: cid(), items: [], customer: '', orderId: null }); const ix = carts.findIndex(c => c.id === aid); activeCart = ix >= 0 ? ix : aid ? blankCartIx() : Math.max(0, carts.findIndex(c => !c.orderId)); if (ix < 0 && aName) { try { showToast('سلة «' + aName + '» انسدّت بجهاز ثاني', true); } catch (e) {} } }
         if (SYNC[col].save) SYNC[col].save(); else saveJSON(SYNC[col].key, arr); saveSyncMeta();
         if (col === 'orders') { try { localStorage.setItem('alwa_ocounter', String(orderCounter)); } catch (e) {} }
         refreshAfterSync(col, added);
@@ -7334,7 +7343,7 @@ function ai2Snd(kind) {
             const c = carts[activeCart], args = arguments, self = this;
             if (!c || !c.items || !c.items.length || c.orderId) return oc.apply(self, args); // رسائل الخطأ الأصلية
             const nm = (c.customer || '').trim();
-            confirmBox('تحوّل هذه السلة' + (nm ? ' (' + nm + ')' : '') + ' إلى طلبية؟', () => oc.apply(self, args), null, 'نعم، حوّلها', 'لا');
+            confirmBox('تحوّل هذه السلة' + (nm ? ' (' + nm + ')' : '') + ' إلى طلبية؟', sameCart(() => oc.apply(self, args)), null, 'نعم، حوّلها', 'لا');
         };
         w._ok = 1; window.cartToOrder = w;
     } catch (e) {}
