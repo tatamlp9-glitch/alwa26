@@ -5673,6 +5673,24 @@ async function drawReceiptCanvas(inv) {
     if (st === 'boxed' || st === 'photo') { oc.strokeStyle = '#000'; oc.lineWidth = 4; oc.strokeRect(4, 4, W - 8, out.height - 8); }
     return out;
 }
+// الآيفون (سفاري) يحسب «top/middle» من ارتفاع الخط كله، فتنزل كتابة Cairo على الخطوط. نحسب المكان بنفسنا مثل الحاسبة
+(function () {
+    const P = CanvasRenderingContext2D.prototype, oF = P.fillText, C = {};
+    function off(x) {   // الفرق بين مكان المتصفح والمكان الصحيح (٠ = المتصفح صحيح)
+        const b = x.textBaseline; if (b !== 'top' && b !== 'middle') return null; const k = b + x.font; if (k in C) return C[k];
+        const px = parseFloat((x.font.match(/([\d.]+)px/) || [])[1]) || 0; let r = null;
+        try {
+            const m1 = x.measureText('طم'); x.textBaseline = 'alphabetic'; const m0 = x.measureText('طم'); x.textBaseline = b;
+            const A = m0.fontBoundingBoxAscent, D = m0.fontBoundingBoxDescent;
+            if (px && A > 0 && A + D > 0) { const ea = px * A / (A + D), want = b === 'top' ? ea : ea - px / 2, got = m0.actualBoundingBoxAscent - m1.actualBoundingBoxAscent; if (Math.abs(got - want) > px * .06) r = want; }
+        } catch (e) { x.textBaseline = b; }
+        let ok = true; try { ok = !document.fonts || document.fonts.status === 'loaded'; } catch (e) {} if (ok) C[k] = r; return r;
+    }
+    P.fillText = function (t, X, Y, w) {
+        const o = off(this); if (o === null) return oF.apply(this, arguments);
+        const b = this.textBaseline; this.textBaseline = 'alphabetic'; try { return w === undefined ? oF.call(this, t, X, Y + o) : oF.call(this, t, X, Y + o, w); } finally { this.textBaseline = b; }
+    };
+})();
 let lastReceipt = null;
 async function receiptToPdf(btn) {
     if (!lastReceipt) return;
