@@ -155,7 +155,7 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
 #manage-products-list > div.mp-before{box-shadow:0 -6px 0 #16a34a !important}
 #manage-products-list > div.mp-after{box-shadow:0 6px 0 #16a34a !important}
 /* السلة بملء الشاشة */
-#cart-wrap.cart-fs{position:fixed !important;inset:0 !important;z-index:95 !important;max-height:none !important;height:auto !important;padding:70px 14px 24px !important;overflow-y:auto !important}
+#cart-wrap.cart-fs{position:fixed !important;inset:0 !important;z-index:95 !important;max-height:none !important;height:auto !important;padding:calc(var(--cfs-h,84px) + 12px) 14px 24px !important;overflow-y:auto !important}
 #cart-wrap.cart-fs table{max-width:960px;margin:0 auto}
 #cart-wrap.cart-fs thead{display:none}
 #cart-wrap.cart-fs .cc{padding:16px;border-radius:22px}
@@ -166,7 +166,15 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
 #cart-wrap.cart-fs .cc-tot b{font-size:30px !important}
 #cart-wrap.cart-fs .cc-com{font-size:14px;padding:6px 14px}
 #cart-fs-bar{display:none;position:fixed;top:0;left:0;right:0;z-index:96;align-items:center;gap:10px;padding:10px 14px;background:#14532d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-#cart-fs-bar.on{display:flex}
+#cart-fs-bar.on{display:flex;flex-wrap:wrap}
+#cfs-extra{display:none;order:3;flex:1 0 100%;min-width:0;max-width:100%;gap:6px;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+#cfs-extra.on{display:flex}
+#cfs-extra>div{flex:1 1 0;min-width:0;padding:5px 6px 6px;border-radius:10px;background:rgba(0,0,0,.26);text-align:center;line-height:1.25;white-space:nowrap}
+#cfs-extra span{display:block;font-size:12px;font-weight:700;color:#fff}
+#cfs-extra b{display:block;font-size:18px;font-weight:900;font-variant-numeric:lining-nums tabular-nums;color:#fcd34d}
+#cfs-extra .cx-d b{color:#fecdd3} #cfs-extra .cx-r b{color:#a7f3d0}
+#cfs-extra.n4 b{font-size:15px} #cfs-extra.n4 span{font-size:11px}
+@media (min-width:900px),(min-width:640px) and (orientation:landscape){#cfs-extra{order:0;flex:0 1 auto;min-width:auto} #cfs-extra>div{flex:0 0 auto;min-width:104px;padding:5px 12px 6px} #cfs-extra b{font-size:20px} #cart-fs-bar>.cfs-mid{min-width:150px !important}}
 
 /* مؤشر الإنترنت */
 #net-badge{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff}
@@ -2071,7 +2079,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
         <div class="flex gap-2 mt-3"><button id="ai-go" type="button" onclick="aiRun()" class="hidden flex-1 bg-emerald-600 text-white py-2.5 rounded-lg font-bold">✔ نفّذ</button><button type="button" onclick="$('modal-ai').classList.add('hidden')" class="px-4 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إغلاق</button></div>
     </div>
 </div>
-<div id="cart-fs-bar" class="no-print"><button type="button" onclick="cartFS(false)" style="width:44px;height:44px;border-radius:12px;background:#fff;color:#14532d;font-size:24px;font-weight:900">✕</button><div style="flex:1;min-width:0;line-height:1.2"><div id="cfs-buyer" style="font-size:15px;font-weight:900;color:#fde68a"></div><div style="font-size:12px;opacity:.8">الإجمالي</div><div id="cfs-total" style="font-size:26px;font-weight:900;font-family:monospace;color:#6ee7b7">0</div></div><button type="button" onclick="cartFS(false);processAndPrintInvoice()" style="padding:12px 18px;border-radius:12px;background:#10b981;color:#fff;font-weight:900;font-size:16px">🖨️ إخراج الوصلة</button></div>
+<div id="cart-fs-bar" class="no-print"><button type="button" onclick="cartFS(false)" style="width:44px;height:44px;border-radius:12px;background:#fff;color:#14532d;font-size:24px;font-weight:900">✕</button><div class="cfs-mid" style="flex:1;min-width:0;line-height:1.2"><div id="cfs-buyer" style="font-size:15px;font-weight:900;color:#fde68a"></div><div style="font-size:12px;opacity:.8">الإجمالي</div><div id="cfs-total" style="white-space:nowrap;font-size:26px;font-weight:900;font-family:monospace;color:#6ee7b7">0</div></div><div id="cfs-extra"></div><button type="button" onclick="cartFS(false);processAndPrintInvoice()" style="padding:12px 18px;border-radius:12px;background:#10b981;color:#fff;font-weight:900;font-size:16px">🖨️ إخراج الوصلة</button></div>
 <div id="tsel-bar" class="no-print"><b style="font-size:14px">☑ <span id="tsel-n">0</span> محدد</b><button type="button" onclick="tileSelAdd()" style="background:#16a34a;color:#fff;font-weight:900;padding:8px 14px;border-radius:12px">➕ أضف للسلة</button><button type="button" onclick="tileSelToggle(false)" style="background:#475569;color:#fff;font-weight:900;padding:8px 12px;border-radius:12px">✕</button></div>
 <div id="modal-gate" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] flex items-center justify-center p-3 hidden no-print">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 border border-slate-200">
@@ -2820,7 +2828,33 @@ function cartFS(on) {
         if (_cfsPh && _cfsPh.parentNode) { _cfsPh.parentNode.insertBefore(w, _cfsPh); _cfsPh.remove(); } _cfsPh = null;
     }
 }
-function cfsTot() { const t = $('cfs-total'), g = $('grandtotal-display'); if (t && g) t.textContent = g.textContent; }
+function cfsTot() { const t = $('cfs-total'), g = $('grandtotal-display'); if (t && g) t.textContent = g.textContent; try { cfsExtra(); } catch (e) {} }
+// الدين والواصل والباقي جوّه الإجمالي بشريط السلة الكاملة: نفس أرقام الشريط العادي
+function cfsExtra() {
+    const x = $('cfs-extra'), b = $('cart-fs-bar'), w = $('cart-wrap'), c = carts[activeCart]; if (!x || !b || !w || !c) return;
+    const rows = [];
+    if (c.debtor) {
+        const f = debtorFigures(); rows.push(['الحساب السابق', f.prev, 'd']);
+        if (f.extra > 0) rows.push(['زيادة', f.extra, 'd']);
+        if (f.paid > 0) rows.push(['مدفوع', f.paid, 'r']);
+        rows.push(['الحساب النهائي', f.final, 'k']);
+    } else {
+        const rc = parseNum(($('inv-recv') || {}).value) || 0, db = parseNum(($('inv-debt') || {}).value) || 0;
+        if (rc > 0 || db > 0) {
+            const g = calc(cart.reduce((a, i) => a + (Number(i.total) || 0), 0), cart.reduce((a, i) => a + (i.noCom ? 0 : (Number(i.total) || 0)), 0)).grand, bs = rc > 0 ? recvBasis() : db;
+            if (bs > 0) rows.push(['الدين', bs, 'd']);
+            if (rc > 0) rows.push(['الواصل', rc, 'r'], ['الباقي', g + bs - rc, 'k']); else rows.push(['مع الدين', g + bs, 'k']);
+        }
+    }
+    const h = rows.map(r => '<div class="cx-' + r[2] + '"><span>' + r[0] + '</span><b>' + fmt(r[1]) + '</b></div>').join('');
+    const t = $('cfs-total'), k = innerWidth + t.textContent + h;
+    if (x._k !== k) {
+        x._k = k; x.innerHTML = h; x.className = h ? 'on' + (rows.length > 3 ? ' n4' : '') : ''; t.style.fontSize = '26px';
+        // الرقم الطويل يصغر شوية حتى يبقى كله بسطر واحد
+        [t, ...x.querySelectorAll('b,span')].forEach(n => { if (n.scrollWidth > n.clientWidth) n.style.fontSize = Math.max(9, Math.floor(parseFloat(getComputedStyle(n).fontSize) * n.clientWidth / n.scrollWidth * 2) / 2) + 'px'; });
+    }
+    const ph = b.offsetHeight + 'px'; if (b.offsetHeight && w.style.getPropertyValue('--cfs-h') !== ph) w.style.setProperty('--cfs-h', ph);
+}
 setInterval(() => { if ($('cart-wrap') && $('cart-wrap').classList.contains('cart-fs')) cfsTot(); }, 250);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cart-wrap') && $('cart-wrap').classList.contains('cart-fs')) cartFS(false); });
 
