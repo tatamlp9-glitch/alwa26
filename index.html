@@ -5496,15 +5496,10 @@ function printMode(mode) {
     printMode2(mode);
 }
 const printW = () => settings.rPrintW || ((settings.rWidth || 80) >= 80 ? 72 : 48); // الطابعة 80 ملم تطبع فعلياً ~72 ملم
-// ويندوز يحط الوصلة بنص الورقة. إذا ورق الطابعة طويل (٣٢٧٦ ملم) تنزل متر ونص وتطلع ورقة فارغة.
-// فإذا ورق الطابعة أطول من الوصلة نطبع من أول الورقة، بنفس الحجم، مهما جان الورق المختار بالطابعة
-function rollCss(w, H, sel, multi) {
-    const o = getComputedStyle(document.body).direction === 'ltr' ? 'left' : 'right'; let c = '';
-    for (let p = Math.floor(w * .8); p <= Math.ceil(w * 1.1); p++) {
-        const k = Math.min(1, p / w).toFixed(4);
-        c += ` @media print and (min-width:${(p - .3).toFixed(1)}mm) and (max-width:${(p + .69).toFixed(2)}mm) and (min-height:${H}mm){@page{size:auto;margin:0} html,body{height:auto !important;max-height:none !important;min-height:0 !important;overflow:visible !important} ${sel}{width:${w}mm !important;min-width:${w}mm !important;max-width:${w}mm !important;${k < 1 ? (multi ? `zoom:${k} !important` : `scale:${k} !important;transform-origin:top ${o} !important`) : ''}}}`;
-    }
-    return c;
+// ويندوز يحط الوصلة بنص الورقة. إذا ورق الطابعة ٣٢٧٦ ملم تنزل متر ونص وتطلع ورقة فارغة.
+// فبهالورق بس: نخلي طول الصفحة على قد الورق كله حتى تبدي من فوگ، وبنفس الحجم اللي تطلع بيه على ٢٩٧. باقي الأحجام ما نلمسها
+function rollCss(w) {
+    return ` @media print and (max-width:${Math.ceil(w * 1.1)}mm) and (min-height:1000mm){@page{size:${w}mm 3276mm;margin:0} html,body{height:auto !important;max-height:none !important;min-height:0 !important;overflow:visible !important}}`;
 }
 function preparePrint(mode) {
     document.body.dataset.pr = mode;
@@ -5516,7 +5511,7 @@ function preparePrint(mode) {
         rb.style.cssText = oc + ';width:' + pw + 'mm;padding:2mm 3mm;box-sizing:border-box'; if (tb) tb.style.display = 'none'; if (sk) sk.style.display = 'block';
         const mm = Math.ceil(rb.offsetHeight * 25.4 / 96) + 8; rb.style.cssText = oc; if (tb) tb.style.cssText = ot; if (sk) sk.style.cssText = os;
         const MAXH = 290; pg = `@page{size:${w}mm ${Math.min(MAXH, Math.max(w + 30, mm))}mm;margin:0} @media print{.rp-it,.rp-ft{break-inside:avoid;page-break-inside:avoid} #modal-report,#modal-report>div,#report-body{width:100% !important;max-width:${w}mm !important;box-sizing:border-box !important;margin:0 !important} #report-body{padding:2mm 3mm !important}}`;
-        $('pg-style').textContent = pg + rollCss(w, Math.min(MAXH, Math.max(w + 30, mm)), '#modal-report>div', mm > MAXH); return;
+        $('pg-style').textContent = pg + rollCss(w); return;
     }
     if (mode === 'report') delete document.body.dataset.pw;
     if (mode === 'receipt') {
@@ -5526,7 +5521,7 @@ function preparePrint(mode) {
         const mm = Math.ceil(r.offsetHeight * 25.4 / 96 * 1.06) + 6; r.style.cssText = old; // هامش أمان حتى ما ينقطع آخر الوصلة
         const maxH = settings.rMaxH || 145, S = 1, ph = mm > maxH ? maxH : Math.min(1500, Math.max(w + 30, mm)); // الوصلة الطويلة تنقسم لصفحات بحجم الخط الطبيعي (بدل التصغير)
         const zoomCss = S < 1 ? `#printable-receipt{zoom:${S.toFixed(3)};width:${(w / S).toFixed(1)}mm !important;max-width:none !important}` : '';
-        pg = `@page{size:${w}mm ${ph}mm;margin:0} @media print{${mm <= maxH ? `html,body{height:${ph}mm !important;max-height:${ph}mm !important;overflow:hidden !important} #modal-receipt,#modal-receipt>div{break-after:avoid;page-break-after:avoid}` : ''} #printable-receipt tr,#printable-receipt .r-total,#printable-receipt .r-final,#printable-receipt .r-brk{break-inside:avoid;page-break-inside:avoid} #modal-receipt>div{width:100% !important;max-width:${w}mm !important;box-sizing:border-box !important;margin:0 !important} ${S < 1 ? zoomCss : `#printable-receipt{width:calc(100% - 5mm) !important;max-width:none !important;box-sizing:border-box !important;margin:0 4mm 0 1mm !important;padding:1.5mm !important}`}}` + rollCss(w, ph, '#modal-receipt>div'); // الطول دائماً أكبر من العرض حتى لا تدور الصفحة أفقياً
+        pg = `@page{size:${w}mm ${ph}mm;margin:0} @media print{${mm <= maxH ? `html,body{height:${ph}mm !important;max-height:${ph}mm !important;overflow:hidden !important} #modal-receipt,#modal-receipt>div{break-after:avoid;page-break-after:avoid}` : ''} #printable-receipt tr,#printable-receipt .r-total,#printable-receipt .r-final,#printable-receipt .r-brk{break-inside:avoid;page-break-inside:avoid} #modal-receipt>div{width:100% !important;max-width:${w}mm !important;box-sizing:border-box !important;margin:0 !important} ${S < 1 ? zoomCss : `#printable-receipt{width:calc(100% - 5mm) !important;max-width:none !important;box-sizing:border-box !important;margin:0 4mm 0 1mm !important;padding:1.5mm !important}`}}` + rollCss(w); // الطول دائماً أكبر من العرض حتى لا تدور الصفحة أفقياً
     }
     $('pg-style').textContent = pg;
 }
@@ -8616,7 +8611,7 @@ ${context()}`;
     st.textContent = '@media print{@page{size:' + w + 'mm ' + Math.max(hmm, w + 20) + 'mm;margin:0}'
       + 'html,body,body.print-osum{height:auto !important;min-height:0 !important;max-height:none !important;overflow:visible !important;display:block !important}'
       + 'body.print-osum #osum-modal{position:static !important;inset:auto !important;height:auto !important;overflow:visible !important}'
-      + 'body.print-osum #osum-slip{width:calc(100% - 5mm) !important;max-width:none !important;box-sizing:border-box !important;margin:0 4mm 0 1mm !important;padding:1mm 1.5mm !important}}' + rollCss(w, Math.max(hmm, w + 20), 'body.print-osum #osum-modal');
+      + 'body.print-osum #osum-slip{width:calc(100% - 5mm) !important;max-width:none !important;box-sizing:border-box !important;margin:0 4mm 0 1mm !important;padding:1mm 1.5mm !important}}' + rollCss(w);
   }
   window.osumGo = function(){ try { prep(); } catch (e) {} setTimeout(function(){ try { window.print(); } catch (e) { try { showToast('اضغط Ctrl+P للطباعة', true); } catch (e2) {} } }, 60); };
   window.addEventListener('beforeprint', function(){ try { prep(); } catch (e) {} });
