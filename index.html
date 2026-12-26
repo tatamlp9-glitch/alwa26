@@ -5497,9 +5497,9 @@ function printMode(mode) {
 }
 const printW = () => settings.rPrintW || ((settings.rWidth || 80) >= 80 ? 72 : 48); // الطابعة 80 ملم تطبع فعلياً ~72 ملم
 // ويندوز يحط الوصلة بنص الورقة. إذا ورق الطابعة ٣٢٧٦ ملم تنزل متر ونص وتطلع ورقة فارغة.
-// فبهالورق بس: نخلي طول الصفحة على قد الورق كله حتى تبدي من فوگ، وبنفس الحجم اللي تطلع بيه على ٢٩٧. باقي الأحجام ما نلمسها
+// فبالورق الأطول من متر بس: ما نحدد حجم صفحة، حتى الوصلة تبدي من أول الورقة وبنفس عرضها. ٢٩٧ والباقي ما يوصلها هالسطر
 function rollCss(w) {
-    return ` @media print and (max-width:${Math.ceil(w * 1.1)}mm) and (min-height:1000mm){@page{size:${w}mm 3276mm;margin:0} html,body{height:auto !important;max-height:none !important;min-height:0 !important;overflow:visible !important}}`;
+    return ` @media print and (max-width:${Math.ceil(w * 1.1)}mm) and (min-height:1000mm){@page{size:auto;margin:0} html,body{height:auto !important;max-height:none !important;min-height:0 !important;overflow:visible !important}}`;
 }
 function preparePrint(mode) {
     document.body.dataset.pr = mode;
