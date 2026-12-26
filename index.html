@@ -14024,7 +14024,6 @@ html[data-pg] .ticket .font-mono{font-family:'Cairo',system-ui,sans-serif!import
 /* الطلبيات */
 html[data-pg] :is(#orders-list,#app-worker) .ticket{--tn:var(--t-a)}
 html[data-pg] :is(#orders-list,#app-worker) .ticket-done{--tn:var(--t-g)}
-html[data-pg] :is(#orders-list,#app-worker) .ticket-inv{--tn:var(--t-s)}
 html[data-pg] :is(#orders-list,#archive-grid,#app-worker) .ticket-head>.text-base:first-child,html[data-pg] .ox-ring{display:none!important}
 html[data-pg] :is(#orders-list,#app-worker) .ticket-head>.text-lg{margin:0!important;font-size:21px!important;line-height:1.3!important}
 html[data-pg] :is(#orders-list,#app-worker) .ticket-head>.mt-1:not(.text-lg){display:block!important;position:absolute!important;inset:12px 0 auto auto!important;width:var(--b)!important;margin:0!important;text-align:center!important}
@@ -14071,6 +14070,39 @@ html[data-pg] #orders-list .od-bar select{height:42px!important;padding:0 10px!i
 html[data-pg] #orders-list .od-bar .od-nx{grid-column:1/-1!important}
 html[data-pg] #orders-list .od-bar .od-del{grid-column:1/-1!important;margin:0!important;min-height:42px!important;border-radius:11px!important;font-size:13.5px!important;background:color-mix(in srgb,#ef4444 15%,var(--k-cd))!important;color:var(--k-rd)!important;border:1.5px solid color-mix(in srgb,#ff6b7d 65%,transparent)!important}
 @media (min-width:768px){html[data-pg] #orders-list .od-bar{grid-template-columns:auto auto minmax(0,1fr) auto!important}html[data-pg] #orders-list .od-bar .od-nx{grid-column:3!important}html[data-pg] #orders-list .od-bar .od-del{grid-column:4!important;padding:0 16px!important}}
+/* الجديدة برتقالي وبخانات، الجاهزة أخضر، والمخلصة بنفسجي وسطور بدون خانات: الفرق يبين من أول نظرة */
+html[data-pg] .mk-sec{display:flex!important;align-items:center!important;gap:10px!important;grid-column:1/-1!important;margin:2px 0 10px!important;padding:10px 16px!important;border-radius:15px!important;background:#c2560a!important;color:#fff!important;font-size:19px!important;font-weight:900!important;line-height:1.4!important}
+html[data-pg] .mk-sec i{font-size:20px!important}
+html[data-pg] .mk-sec b{margin-inline-start:auto!important;min-width:40px!important;padding:1px 12px!important;border-radius:999px!important;background:#fff!important;color:#9a3412!important;font-size:18px!important;text-align:center!important}
+html[data-pg] .mk-sec.no{justify-content:center!important;padding:9px 14px!important;background:var(--su)!important;color:var(--k-mu)!important;border:1.5px dashed var(--k-hl)!important;font-size:15px!important;font-weight:700!important}
+html[data-pg] #orders-list .pbox.mk-new{border-color:#f59e0b!important}
+html[data-pg] #orders-list .pbox.mk-new>.pbox-h{background:#b45309!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket:not(.ticket-inv){border:2px solid color-mix(in srgb,var(--tn) 82%,#fff)!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket:not(.ticket-inv)>.ticket-head{background:color-mix(in srgb,var(--tn) 20%,transparent)!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket.mk-n0{--tn:#ea580c}
+html[data-pg] :is(#orders-list,#app-worker) .ticket.mk-n0>.ticket-head>.mt-1:not(.text-lg)::before{content:"جديدة"!important;display:block!important;margin-bottom:2px!important;color:#fff!important;font-size:15px!important;font-weight:900!important;line-height:1.35!important}
+html[data-pg] #orders-list .pbox-done{background:color-mix(in srgb,#4f46e5 13%,var(--su))!important;border-color:#818cf8!important}
+html[data-pg] #orders-list .pbox-done .pbox-h{background:#4f46e5!important}
+html[data-pg] #orders-list .pbox-done .pbox-h>.text-lg{font-size:19px!important}
+html[data-pg] #orders-jump button.dn{background:#4f46e5!important;border-color:#a5b4fc!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv{--tn:#4f46e5;--b:56px;--k-cd:color-mix(in srgb,#4f46e5 24%,var(--su));border:2px solid color-mix(in srgb,#818cf8 70%,transparent)!important}
+html[data-pg][data-tl="w"] :is(#orders-list,#app-worker) .ticket-inv{--k-cd:#eef0ff}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv>.ticket-head{padding:8px 11px 6px!important;border-bottom:1.5px solid var(--k-hl)!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .divide-y>div{grid-template-columns:20px minmax(0,1fr) auto!important;gap:0 8px!important;padding:6px 11px!important;background:none!important;border-bottom:1px solid var(--k-hl)!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .divide-y>div>.flex>input[type=checkbox]{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;background-color:#4f46e5!important;border-color:#818cf8!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .divide-y>div>.flex>:is(.oi-name,.text-base){min-height:28px!important;height:auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:17px!important;text-decoration:none!important;opacity:1!important;color:var(--k-tx)!important}
+html[data-pg] #orders-list .ticket-inv :is(.oi-del,.oi-add),html[data-pg] #orders-list .ticket-inv>.p-3>button{display:none!important}
+html[data-pg] #orders-list .ticket-inv .oi-trow .oi-tot{font-size:17px!important;color:var(--k-tx)!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .oi-grid{grid-column:2/-1!important;display:flex!important;flex-wrap:wrap!important;gap:0 9px!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .oi-f{display:flex!important;flex:none!important;flex-direction:row!important;align-items:center!important;gap:5px!important;margin:0!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .oi-f>span{position:static!important;font-size:12.5px!important;line-height:1.4!important;color:var(--k-mu)!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .oi-f input{width:50px!important;min-width:0!important;height:26px!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;text-align:right!important;font-size:15px!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .oi-fp input{width:56px!important}
+html[data-pg] :is(#orders-list,#app-worker) .ticket-inv .oi-f:first-child input{width:30px!important}
+html[data-pg] #orders-list .ticket-inv>.px-3.pt-2{justify-content:flex-end!important;padding:8px 11px 2px!important}
+html[data-pg] #orders-list .ticket-inv>.p-3{padding:7px 10px 10px!important}
+html[data-pg] #orders-list .ticket-inv>.p-3 button{min-height:38px!important;background:var(--k-bt)!important;color:var(--k-tx)!important;border:1.5px solid var(--k-bl)!important;box-shadow:none!important}
+html[data-pg] #orders-list .ticket-inv>.p-3 button:last-child{color:var(--k-rd)!important;border-color:color-mix(in srgb,var(--k-rd) 60%,transparent)!important}
 /* التخزين */
 html[data-pg] #archive-grid .ticket{--tn:#15803d}
 html[data-pg] #archive-grid .ticket>label.absolute{top:9px!important;right:0!important;width:var(--b)!important;display:flex!important;justify-content:center!important;padding:0!important}
@@ -14302,6 +14334,18 @@ html[data-pg] #set-nav{top:-21px!important}
   var gt = $id('grandtotal-display'); if (gt) new MutationObserver(function(){ requestAnimationFrame(fitTot); }).observe(gt, { childList: true, characterData: true, subtree: true }); addEventListener('resize', function(){ setTimeout(fitTot, 120); });
   window.csSet = function(v){ LS.set('alwa__cs', String(v)); mark(); try { renderCart(); fitTot(); } catch (e) {} card(true); var n = CS.filter(function(x){ return x[0] === cs(); })[0]; try { showToast('شكل السلة: ' + n[1] + ' ✓'); } catch (e) {} };
 
+  // ---- الطلبيات: عنوان كبير للجديدة، وكل حالة بلونها ----
+  function ordMark(){
+    var L = $id('orders-list'), T = document.querySelectorAll('#orders-list .ticket,#app-worker .ticket'), old = document.querySelector('#orders-list>.mk-sec'); if (old) old.remove(); if (!L || !pg()) return;
+    var ar = true; try { ar = (settings.lang || 'ar') === 'ar'; } catch (e) {}
+    T.forEach(function(t){ var b = t.querySelector('.ticket-head>.mt-1:not(.text-lg)'); t.classList.toggle('mk-n0', ar && !t.classList.contains('ticket-done') && !t.classList.contains('ticket-inv') && !!b && /^\s*[0٠]\s*\//.test(b.textContent)); });
+    var B = L.querySelectorAll(':scope>.pbox:not(.pbox-done)'), n = L.querySelectorAll('.pbox:not(.pbox-done) .ticket').length, done = L.querySelector(':scope>.pbox-done');
+    B.forEach(function(b){ b.classList.toggle('mk-new', !!b.querySelector('.ticket:not(.ticket-done)')); });
+    if (!ar || (!n && !done)) return; if (!n && orderFilter !== 'all') return;
+    var s = document.createElement('div'); s.className = 'mk-sec' + (n ? '' : ' no'); s.innerHTML = n ? '<i class="fa-solid fa-clipboard-list"></i> الطلبيات الجديدة <b>' + n + '</b>' : 'ماكو طلبيات جديدة هسه'; L.insertBefore(s, L.firstChild);
+  }
+  ['renderOrdersOwner', 'renderWorker'].forEach(function(f){ var o = window[f]; if (o) window[f] = function(){ var r = o.apply(this, arguments); try { ordMark(); } catch (e) { console.error(e); } return r; }; });
+
   // ---- باقي الصفحات: لون المادة على جهة البطاقة ----
   function tint(){
     if (!pg() || !window.alwaPC) return;
@@ -14316,7 +14360,7 @@ html[data-pg] #set-nav{top:-21px!important}
   // فلاتر التاريخ بالتخزين بسطر واحد. بالشكل القديم المجموعة ما إلها أي تأثير (contents)
   function chips(){ var a = document.querySelectorAll('#screen-archive .arange-btn'); if (!a.length || a[0].parentElement.classList.contains('mk-chips')) return; var w = document.createElement('div'); w.className = 'mk-chips'; w.style.display = 'contents'; a[0].parentElement.insertBefore(w, a[0]); [].forEach.call(a, function(b){ w.appendChild(b); }); }
   try { chips(); } catch (e) {}
-  window.pgSet = function(v){ LS.set('alwa__pg', v ? '1' : '0'); mark(); later(); card(true); try { showToast('شكل الصفحات: ' + (v ? 'الجديد' : 'القديم') + ' ✓'); } catch (e) {} };
+  window.pgSet = function(v){ LS.set('alwa__pg', v ? '1' : '0'); mark(); later(); card(true); try { ordMark(); } catch (e) {} try { showToast('شكل الصفحات: ' + (v ? 'الجديد' : 'القديم') + ' ✓'); } catch (e) {} };
 
   // ---- الإعدادات ----
   var IT = [['#ea412c', '🍅'], ['#3f8f2e', '🥒']];
