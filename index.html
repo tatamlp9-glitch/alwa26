@@ -2372,7 +2372,7 @@ const MARKET = [
 ];
 function mktSvg(id) { const m = MARKET.find(x => x[0] === id); return m ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${m[2]}</svg>` : ''; }
 function mktUri(id) { return 'data:image/svg+xml;utf8,' + encodeURIComponent(mktSvg(id)); }
-const MKT_NAMES = [[/ملفوف أحمر|لهانة حمراء|ملفوف بنفسجي/, 'redcab'], [/كوس|شجر/, 'zucchini'], [/شالوت|بصل أحمر/, 'shallot'], [/برتقال/, 'orange'], [/طرطوف/, 'sunchoke'], [/رمان/, 'pomegranate'], [/بصل أبيض/, 'whiteonion'], [/خيار/, 'cucumber'], [/فلفل أخضر/, 'greenpepper'], [/فاصوليا|فاصولياء/, 'beans'], [/فلفل أحمر/, 'redpepper'], [/باذنجان أخضر/, 'greenegg'], [/شوندر|شمندر/, 'beet'], [/لهانة|ملفوف|كرنب/, 'cabbage'], [/لفت/, 'turnip'], [/يوسفي|مندلين|كلمنتين/, 'mandarin'], [/بطاطا حلوة|بطاطس حلوة/, 'sweetpotato'], [/طماط|بندورة/, 'tomato'], [/بطاط|بطاطس/, 'potato'], [/جزر/, 'carrot'], [/فلفل حار|فلفل شرين|حار/, 'chili'], [/فلفل أصفر/, 'yellowpepper'], [/باذنجان|باذنجان/, 'eggplant'], [/بصل/, 'onion'], [/ثوم/, 'garlic'], [/لايم|ليمون أخضر/, 'lime'], [/ليمون|حامض/, 'lemon'], [/تفاح أخضر|تفاح زه|تفاح كه/, 'greenapple'], [/تفاح/, 'redapple'], [/موز/, 'banana'], [/عنب/, 'grapes'], [/رقي|بطيخ/, 'watermelon'], [/فراول|فريز/, 'strawberry'], [/كمثرى|إجاص|اجاص/, 'pear'], [/خوخ|دراق/, 'peach'], [/مشمش/, 'apricot'], [/برقوق|إجاص/, 'plum'], [/كرز|كريز/, 'cherry'], [/أناناس|اناناس/, 'pineapple'], [/مانجو|مانغو|منجا/, 'mango'], [/كيوي/, 'kiwi'], [/ذرة|شاميا|لاو/, 'corn'], [/بروكلي|بروكولي/, 'broccoli'], [/قرنابيط|قنبيط|زهرة/, 'cauliflower'], [/خس/, 'lettuce'], [/جرجير|سبانخ|سلق/, 'greens'], [/بقدونس|كزبرة|شبت/, 'parsley'], [/نعناع/, 'mint'], [/فطر/, 'mushroom'], [/يقطين|قرع/, 'pumpkin'], [/فجل/, 'radish'], [/بازلاء|بازلاء|جلبان/, 'peas'], [/أفوكادو|افوكادو/, 'avocado'], [/كرفس/, 'celery'], [/بامية|باميا/, 'okra'], [/زنجبيل/, 'ginger'], [/جوز هند|نارجيل/, 'coconut'], [/تمر/, 'dates'], [/تين/, 'fig'], [/زيتون/, 'olive'], [/شمام|بطيخ أصفر/, 'melon'], [/توت/, 'berries'], [/كراث/, 'leek']];
+const MKT_NAMES = [[/ملفوف أحمر|لهانة حمراء|ملفوف بنفسجي/, 'redcab'], [/كوس|شجر/, 'zucchini'], [/شالوت|بصل أحمر/, 'shallot'], [/برتقال/, 'orange'], [/طرطوف/, 'sunchoke'], [/رمان/, 'pomegranate'], [/بصل أبيض/, 'whiteonion'], [/خيار/, 'cucumber'], [/فلفل أخضر/, 'greenpepper'], [/فاصوليا|فاصولياء/, 'beans'], [/فلفل أحمر/, 'redpepper'], [/باذنجان أخضر/, 'greenegg'], [/شوندر|شمندر/, 'beet'], [/لهانة|ملفوف|كرنب/, 'cabbage'], [/لفت/, 'turnip'], [/يوسفي|مندلين|كلمنتين|لالن[گكغج]ي/, 'mandarin'], [/بطاطا حلوة|بطاطس حلوة/, 'sweetpotato'], [/طماط|بندورة/, 'tomato'], [/بطاط|بطاطس/, 'potato'], [/جزر/, 'carrot'], [/فلفل حار|فلفل شرين|حار/, 'chili'], [/فلفل أصفر/, 'yellowpepper'], [/باذنجان|باذنجان/, 'eggplant'], [/بصل/, 'onion'], [/ثوم/, 'garlic'], [/لايم|ليمون أخضر/, 'lime'], [/ليمون|حامض/, 'lemon'], [/تفاح أخضر|تفاح زه|تفاح كه/, 'greenapple'], [/تفاح/, 'redapple'], [/موز/, 'banana'], [/عنب/, 'grapes'], [/رقي|بطيخ/, 'watermelon'], [/فراول|فريز/, 'strawberry'], [/كمثرى|إجاص|اجاص/, 'pear'], [/خوخ|دراق/, 'peach'], [/مشمش/, 'apricot'], [/برقوق|إجاص/, 'plum'], [/كرز|كريز/, 'cherry'], [/أناناس|اناناس/, 'pineapple'], [/مانجو|مانغو|منجا/, 'mango'], [/كيوي/, 'kiwi'], [/ذرة|شاميا|لاو/, 'corn'], [/بروكلي|بروكولي/, 'broccoli'], [/قرنابيط|قنبيط|زهرة/, 'cauliflower'], [/خس/, 'lettuce'], [/جرجير|سبانخ|سلق/, 'greens'], [/بقدونس|كزبرة|شبت/, 'parsley'], [/نعناع/, 'mint'], [/فطر/, 'mushroom'], [/يقطين|قرع/, 'pumpkin'], [/فجل/, 'radish'], [/بازلاء|بازلاء|جلبان/, 'peas'], [/أفوكادو|افوكادو/, 'avocado'], [/كرفس/, 'celery'], [/بامية|باميا/, 'okra'], [/زنجبيل/, 'ginger'], [/جوز هند|نارجيل/, 'coconut'], [/تمر/, 'dates'], [/تين/, 'fig'], [/زيتون/, 'olive'], [/شمام|بطيخ أصفر/, 'melon'], [/توت/, 'berries'], [/كراث/, 'leek']];
 function applyMarketIcons() {
     let n = 0;
     products.forEach(p => { if (p.img && !String(p.img).startsWith('data:image/svg')) return; const m = MKT_NAMES.find(x => x[0].test(p.name)); if (m) { p.img = mktUri(m[1]); n++; } });
@@ -3272,7 +3272,7 @@ function renderProductsGrid() {
         btn.dataset.pid = 'f:' + f.id + ':' + pr.id;
         { const fp = { id: 'f:' + f.id + ':' + pr.id, name: pr.name + ' (' + f.name + ')', defaultPrice: pr.price, noCom: settings.farmerCom === false, farmerId: f.id, farmerName: f.name, baseName: pr.name }; btn._p = fp; btn.onclick = () => { if (tileSelOn) tileSelPick(btn); else addToCart(fp); }; }
         btn.className = 'bg-amber-50 hover:bg-amber-100 border border-amber-300 p-2.5 rounded-xl text-right flex flex-col justify-between transition shadow-sm active:scale-95';
-        btn.innerHTML = `<div class="flex justify-between items-start w-full"><span class="font-bold text-xs text-slate-800">${esc(pr.name)}</span><span>${picOf(pr, 30, '🥬')}</span></div>
+        btn.innerHTML = `<div class="flex justify-between items-start w-full"><span class="font-bold text-xs text-slate-800">${esc(pr.name)}</span><span>${picOf(farmPic(pr), 30, '🥬')}</span></div>
             <div class="text-[10px] font-black text-amber-800 mt-1">🚜 ${esc(f.name)}${settings.farmerCom === false ? ' · بدون عمولة' : ''}</div>
             <div class="mt-1 flex justify-between items-center gap-1"><span class="text-[10px] bg-amber-200 text-amber-900 font-bold px-1.5 py-0.5 rounded font-mono">${fmt(pr.price)} د.ع</span></div>${stockBadge(pr.name)}`;
         grid.appendChild(btn);
@@ -3555,11 +3555,11 @@ function renderCart() {
     const tbody = $('cart-items-body');
     renderOrderMsg();
     tbody.innerHTML = '';
-    $('empty-cart-msg').classList.toggle('hidden', cart.length > 0);
+    $('empty-cart-msg').classList.toggle('hidden', cart.length > 0); const picC = {};
     cart.forEach((item, index) => {
         const tr = document.createElement('tr');
         tr.className = "cc-tr";
-        const pr = products.find(x => x.id === item.id) || products.find(x => x.name === (item.baseName || item.name));
+        const pr = itemPic(item, picC);
         tr.innerHTML = `<td class="cc-td"><div class="cc">
             <span class="cc-wm" aria-hidden="true">${picOf(pr, 96, '🥬')}</span>
             <div class="cc-top">
@@ -4284,6 +4284,23 @@ function editProduct(id) {
 }
 var mImg = '';
 function picOf(x, sz, fb) { return x && x.img ? `<img src="${x.img}" alt="" style="width:${sz}px;height:${sz}px;border-radius:${Math.round(sz / 4)}px;object-fit:cover;display:inline-block">` : `<span style="font-size:${Math.round(sz * .85)}px;line-height:1">${esc((x && x.icon) || fb || '🥦')}</span>`; }
+// صورة مادة الفلاح: اللي اختارها، وإذا ما مختار نستعير صورة مادة المحل بنفس الاسم
+function farmPic(pr) {
+    if (!pr || pr.img || (pr.icon && pr.icon !== '🥬' && pr.icon !== '🥦')) return pr;
+    const n = String(pr.name || '').trim(); if (!n) return pr;
+    return products.find(p => String(p.name).trim() === n) || products.find(p => String(p.name).startsWith(n + ' ')) || pr;
+}
+// صورة سطر بالسلة أو الطلبية (مادة محل أو مادة فلاح)
+function itemPic(it, c) {
+    const a = String(it.id || '').split(':'), isF = a[0] === 'f' && a.length > 2, fid = it.farmerId || (isF ? a[1] : ''), base = it.baseName || it.name;
+    if (fid) {
+        const f = farmers.find(x => String(x.id) === String(fid)), ps = (f && f.prods) || [];
+        return farmPic((isF && ps.find(x => String(x.id) === a[2])) || ps.find(x => x.name === base) || { name: base });
+    }
+    const p = products.find(x => x.id === it.id) || products.find(x => x.name === base); if (p) return p;
+    c = c || {}; if (!c.m) c.m = farmMap(); const h = c.m.get(farmKey(it.name));
+    return h ? farmPic(h.pr) : { name: base };
+}
 function renderMImg() { const b = $('m-img-prev'); if (!b) return; iconBig(); b.innerHTML = mImg ? `<img src="${mImg}" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid #16a34a">` : '<span class="text-xs text-slate-400">بدون صورة (يستخدم الإيموجي)</span>'; $('m-img-del').classList.toggle('hidden', !mImg); }
 function pickMImg(inp) {
     const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
@@ -4313,7 +4330,7 @@ function saveProductModal() {
     } else {
         products.push({ id: Date.now(), name, category, defaultPrice: price, icon, ...(mImg ? { img: mImg } : {}) });
     }
-    saveData(); closeProductModal(); renderProductsGrid(); renderManageProducts(); try { if (!$('modal-order').classList.contains('hidden')) renderOrderPicker(); } catch (e) {} showToast('تم حفظ المادة بنجاح');
+    saveData(); closeProductModal(); renderProductsGrid(); renderManageProducts(); try { renderCart(); } catch (e) {} try { if (!$('modal-order').classList.contains('hidden')) renderOrderPicker(); } catch (e) {} showToast('تم حفظ المادة بنجاح');
 }
 function closeProductModal() { $('modal-product').classList.add('hidden'); }
 function deleteProduct(id) {
@@ -4653,7 +4670,7 @@ function renderOrderPicker() {
     if (orderCat === 'farmers') {
         const btn = (f, pr) => { const nm = pr.name + ' (' + f.name + ')', d = orderDraft.find(x => x.name === nm);
             return `<button type="button" onclick="addDraftFarmer('${f.id}','${pr.id}')" class="relative bg-white border ${d ? 'border-brand-600 ring-2 ring-brand-500' : 'border-amber-300'} rounded-xl py-2 px-1 text-center active:scale-95 transition min-h-[64px]">
-            <div class="leading-none">${picOf(pr, 34, '🥬')}</div><div class="font-bold text-[12px] mt-1">${esc(pr.name)}</div>${Number(pr.price) > 0 ? `<div class="op-price">${fmt(pr.price)}</div>` : ''}
+            <div class="leading-none">${picOf(farmPic(pr), 34, '🥬')}</div><div class="font-bold text-[12px] mt-1">${esc(pr.name)}</div>${Number(pr.price) > 0 ? `<div class="op-price">${fmt(pr.price)}</div>` : ''}
             ${d ? `<span class="absolute -top-2 -left-2 bg-brand-600 text-white text-[11px] font-black rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1">${d.bags || '✓'}</span>` : ''}</button>`; };
         let h = '';
         (farmers || []).forEach(f => { const ps = (f.prods || []).filter(pr => (pr.name + ' ' + f.name).toLowerCase().includes(kw)); if (!ps.length) return;
@@ -5883,7 +5900,7 @@ function stockFiltered() {
     return stock.filter(e => (!q || normName(e.name).includes(q) || normName(e.src || '').includes(q)) && (!from || (Date.parse((e.date || '') + 'T12:00:00') || e.ts || 0) >= from))
         .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0));
 }
-function stockPic(name) { const p = products.find(x => x.name === name); return picOf(p || { icon: '📦' }, 34, '📦'); }
+function stockPic(name) { let p = products.find(x => x.name === name); if (!p) for (const f of farmers) { p = farmPic((f.prods || []).find(x => x.name === name)); if (p) break; } return picOf(p || { icon: '📦' }, 34, '📦'); }
 function stockLeft() {
     const q = normName(($('stock-search') || {}).value || ''), m = new Map();
     stock.forEach(e => { const k = normName(e.name); if (!k) return; const o = m.get(k) || { name: e.name, inK: 0, inB: 0, adjK: 0, adjB: 0, start: Infinity, soldK: 0, soldB: 0 };
@@ -6285,7 +6302,7 @@ function renderFarmerDetail() {
             </div>
             <div class="text-[11px] text-slate-500 mb-2">اضغط الأيقونة لاختيار شكل المادة (إيموجي أو رسمة).</div>
             <div class="space-y-1.5">${(f.prods || []).length ? f.prods.map((pr, i) => `<div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-lg p-1.5">
-                <button type="button" onclick="openFIcon('${f.id}',${i})" class="w-11 h-11 flex items-center justify-center border border-amber-300 rounded-lg bg-white shrink-0">${picOf(pr, 28, '🥬')}</button>
+                <button type="button" onclick="openFIcon('${f.id}',${i})" class="w-11 h-11 flex items-center justify-center border border-amber-300 rounded-lg bg-white shrink-0">${picOf(farmPic(pr), 28, '🥬')}</button>
                 <input value="${esc(pr.name)}" onchange="editFProd('${f.id}',${i},'name',this.value)" class="flex-1 min-w-0 p-1.5 border border-amber-200 rounded font-bold text-sm">
                 <input value="${pr.price || ''}" inputmode="decimal" placeholder="السعر" onchange="editFProd('${f.id}',${i},'price',this.value)" class="w-20 p-1.5 border border-amber-200 rounded font-bold text-sm text-center">
                 <button onclick="delFProd('${f.id}',${i})" class="w-8 h-8 rounded bg-red-100 text-red-600 shrink-0"><i class="fa-solid fa-xmark"></i></button></div>`).join('') : '<div class="text-xs text-slate-400">ما أضفت مواد لهذا الفلاح بعد.</div>'}</div>
@@ -6386,7 +6403,7 @@ function ficPick(v, market) {
     if (ficT.idx == null) { fpImg = img; $('fp-icon').value = icon; $('fp-icon-btn').innerHTML = img ? `<img src="${img}" style="width:30px;height:30px">` : esc(icon); closeFIcon(); return; }
     const f = farmers.find(x => x.id === ficT.fid); if (!f || !f.prods || !f.prods[ficT.idx]) { closeFIcon(); return; }
     const pr = f.prods[ficT.idx]; pr.icon = icon; if (img) pr.img = img; else delete pr.img;
-    f.upd = Date.now(); saveFarmers(); try { renderProductsGrid(); } catch (e) {} closeFIcon(); refreshFarmerView();
+    f.upd = Date.now(); saveFarmers(); try { renderProductsGrid(); renderCart(); } catch (e) {} closeFIcon(); refreshFarmerView();
 }
 function addFProd(fid) {
     const f = farmers.find(x => x.id === fid); if (!f) return;
@@ -11851,7 +11868,7 @@ function appRestart(){
       var ps = (f.prods || []).map(function(pr, i){ return { pr: pr, i: i }; }).filter(function(x){ return !nq || normName(x.pr.name + ' ' + f.name).indexOf(nq) >= 0; });
       if (!ps.length) return;
       out += '<div class="fh">👨‍🌾 ' + E(f.name) + '</div>' + ps.map(function(x){ var k = QF.length; QF.push({ f: f, i: x.i, pr: x.pr });
-        return '<div class="it fi"><div class="nm"><span style="font-size:22px">' + E(x.pr.icon || '🥬') + '</span><span>' + E(x.pr.name) + '</span></div>'
+        return '<div class="it fi"><div class="nm">' + picOf(farmPic(x.pr), 28, '🥬') + '<span>' + E(x.pr.name) + '</span></div>'
           + '<input class="pr" type="text" inputmode="decimal" value="' + (x.pr.price > 0 ? x.pr.price : '') + '" placeholder="السعر" oninput="qpFPrice(' + k + ',this)" onchange="qpFPrice(' + k + ',this,1)"></div>';
       }).join('');
     });
@@ -13405,14 +13422,14 @@ html.dark body #app-owner#app-owner main .fs-day{background:#4a3410!important;co
   // ---- دائرة التجهيز بالطلبيات ----
   var mem = {}, ar = function(n){ return String(n).replace(/\d/g, function(d){ return AR[d]; }); };
   function deco(){
-    if (!S.cur()) return; var C = 2 * Math.PI * 36, fin = [];
+    if (!S.cur()) return; var C = 2 * Math.PI * 36, fin = [], pc = {};
     document.querySelectorAll('#orders-list .ticket').forEach(function(t){
       var h = t.querySelector('.ticket-head'), box = t.querySelector('.divide-y'); if (!h || !box || h.querySelector('.ox-ring')) return;
       var rows = [].slice.call(box.children), st = rows.map(function(r){ var c = r.querySelector('input[type=checkbox]'); return !!(c && c.checked); }), n = rows.length, d = st.filter(Boolean).length;
       var k = ((t.innerHTML.match(/toggleReady\('([^']+)'/) || t.innerHTML.match(/deleteOrder\('([^']+)'/) || [])[1]) || h.textContent, pv = mem[k] || st, pd = pv.filter(Boolean).length; mem[k] = st;
       rows.forEach(function(r, i){
-        var e = r.querySelector('.oi-name'), f = e && e.parentNode; if (!e) return; var p = products.find(function(x){ return x.name === e.value; });
-        var s = document.createElement('span'); s.className = 'ox-im'; s.innerHTML = picOf(p || { name: e.value, icon: '📦' }, 52); f.insertBefore(s, e); if (st[i] && !pv[i] && pv.length === n) r.classList.add('just');
+        var e = r.querySelector('.oi-name'), f = e && e.parentNode; if (!e) return; var p = itemPic({ name: e.value }, pc);
+        var s = document.createElement('span'); s.className = 'ox-im'; s.innerHTML = picOf(p, 52, '📦'); f.insertBefore(s, e); if (st[i] && !pv[i] && pv.length === n) r.classList.add('just');
       });
       var full = n && d === n, x = document.createElement('div'); x.className = 'ox-ring' + (full && pd < n ? ' go' : '');
       x.innerHTML = '<svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36"/><circle class="p' + (d ? '' : ' z') + '" cx="42" cy="42" r="36" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - (n ? pd / n : 0)) + '"/></svg><b>' + (full ? '✓' : ar(d) + '/' + ar(n)) + '</b>';
