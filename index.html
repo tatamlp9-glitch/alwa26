@@ -9514,6 +9514,37 @@ ${context()}`;
   }, true);
 })();
 </script>
+<script id="kbcart-js">
+/* kbcart: تلمس مادة وتكتب الكيلو من الكيبورد مباشرة. الأرقام تروح للخانة المعلّمة بالسلة، مثل لوحة الأرقام اللي بالشاشة */
+(function(){
+  var NL = { Insert: '0', End: '1', ArrowDown: '2', PageDown: '3', ArrowLeft: '4', Clear: '5', ArrowRight: '6', Home: '7', ArrowUp: '8', PageUp: '9', Delete: '.' }, typed = null;
+  function digit(e){
+    var k = e.key || '', i = k.length === 1 ? '٠١٢٣٤٥٦٧٨٩'.indexOf(k) : -1; if (i < 0 && k.length === 1) i = '۰۱۲۳۴۵۶۷۸۹'.indexOf(k);
+    if (/^\d$/.test(k)) return k; if (i >= 0) return String(i);
+    if (e.location === 3 && NL[k]) return NL[k];   // NumLock مطفي
+    return k === '.' || k === '٫' || e.code === 'NumpadDecimal' ? '.' : '';
+  }
+  // الخانة المعلّمة: لازم ظاهرة، وماكو خانة ثانية مفتوحة للكتابة، ولا نافذة فوگ الكاشير
+  function field(){
+    var a = document.activeElement, t = a && a.tagName;
+    if (a && (t === 'TEXTAREA' || t === 'SELECT' || a.isContentEditable || (t === 'INPUT' && !/^(checkbox|radio|button|range)$/.test(a.type)))) return null;
+    var el = activeInputEl; if (!el || !el.dataset || el.dataset.idx == null) return null;
+    if (!el.isConnected) { var n = document.querySelector('#cart-items-body [data-idx="' + el.dataset.idx + '"][data-field="' + el.dataset.field + '"]'); if (!n) return null; activeInputEl = el = n; n.classList.add('active-input'); }
+    if (el.disabled || el.readOnly || !el.getClientRects().length || document.querySelector('.fixed[id^="modal-"]:not(.hidden)')) return null;
+    var m = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !m || m === document.body || m === document.documentElement || m.closest('#app-owner,#cart-wrap,#numpad-panel,#cart-totals') ? el : null;
+  }
+  window.addEventListener('keydown', function(e){
+    try {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || e.isComposing) return;
+      var c = digit(e), k = e.key; if (!c && k !== 'Backspace' && k !== 'Enter') return;
+      var el = field(); if (!el) return;
+      if (k === 'Enter') { if (typed !== el) return; }   // خلص يكتب: Enter ما ترجع تضغط على المادة بالقائمة
+      else if (!(c === '.' && !activeFresh && el.value.indexOf('.') >= 0)) { pressNumpad(c || 'DEL'); typed = el; }
+      e.preventDefault(); e.stopPropagation();
+    } catch (x) {}
+  }, true);
+})();
+</script>
 <script>
 /* donettl: الطلبيات المخلصة — وقت الحذف التلقائي + حذف الكل */
 (function(){
