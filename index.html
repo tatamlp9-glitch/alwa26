@@ -11275,6 +11275,14 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
 #numpad-panel.kb-fixed{position:fixed !important;z-index:45;margin:0 !important;box-shadow:0 -6px 24px rgba(0,0,0,.25) !important}
 #numpad-panel.kb-live{border:3px solid #22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.35),0 0 22px rgba(34,197,94,.55),0 -6px 24px rgba(0,0,0,.25) !important}
 #numpad-panel.kb-live.kb-txt{border-color:#3b82f6 !important;box-shadow:0 0 0 3px rgba(59,130,246,.35),0 0 22px rgba(59,130,246,.55),0 -6px 24px rgba(0,0,0,.25) !important}
+/* خطوط الأشكال كانت تغطي هاللون، فهنا يطلع فوگها. والخانة المحددة نفس اللون: أخضر للأرقام، وأزرق للاسم والبحث */
+@media screen and (min-width:1024px){@layer sel{
+#numpad-panel.kb-live{border:3px solid #22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.45),0 0 22px rgba(34,197,94,.6),0 -6px 24px rgba(0,0,0,.25) !important}
+#numpad-panel.kb-live.kb-txt{border-color:#3b82f6 !important;box-shadow:0 0 0 3px rgba(59,130,246,.5),0 0 22px rgba(59,130,246,.65),0 -6px 24px rgba(0,0,0,.25) !important}
+.active-input,.rb:has(.active-input){outline:3px solid #22c55e !important;outline-offset:-2px !important;box-shadow:0 0 0 4px rgba(34,197,94,.4),0 0 16px rgba(34,197,94,.6) !important}
+.rb .active-input{outline:0 !important;box-shadow:none !important}
+.act-txt{outline:3px solid #3b82f6 !important;outline-offset:-2px !important;box-shadow:0 0 0 4px rgba(59,130,246,.45),0 0 16px rgba(59,130,246,.65) !important}
+}}
 </style>
 <script id="kbfix">
 (function(){
@@ -11296,12 +11304,24 @@ body.lg #cart-totals,#cart-totals{background:linear-gradient(180deg,#0f3d2b,#082
     var el=(typeof activeInputEl!=='undefined')?activeInputEl:null;
     var ok=!!(el && document.body.contains(el) && el.offsetParent!==null);
     pn.classList.toggle('kb-live',ok);
-    pn.classList.toggle('kb-txt',ok && (el.id==='customer-name'||el.id==='search-product'));
+    var tx=ok && (el.id==='customer-name'||el.id==='search-product');
+    pn.classList.toggle('kb-txt',tx);
+    document.querySelectorAll('.act-txt').forEach(function(x){ if(!tx || x!==el) x.classList.remove('act-txt'); }); if(tx) el.classList.add('act-txt');
   }
   function tick(){ try{place();}catch(e){} try{live();}catch(e){} }
   addEventListener('resize',tick); document.addEventListener('scroll',tick,true);
   setInterval(tick,400);
-  ['npApply','showKb','setActiveInput','renderCart'].forEach(function(n){ var o=window[n]; if(typeof o==='function') window[n]=function(){ var r=o.apply(this,arguments); try{requestAnimationFrame(tick);}catch(e){} return r; }; });
+  var picks=0, picks0=0;
+  ['npApply','showKb','setActiveInput','renderCart'].forEach(function(n){ var o=window[n]; if(typeof o==='function') window[n]=function(){ if(n==='setActiveInput') picks++; var r=o.apply(this,arguments); try{requestAnimationFrame(tick);}catch(e){} return r; }; });
+  // لمسة بأي مكان ثاني (مو خانة ولا لوحة الكتابة): التحديد يروح وما ينكتب شي لحد ما تنلمس خانة. الموبايل يبقى مثل ما هو
+  addEventListener('pointerdown',function(){ picks0=picks; },true);
+  addEventListener('click',function(e){ try{
+    var t=e.target, el=activeInputEl, a=document.activeElement;
+    if(!e.isTrusted || !e.detail || picks!==picks0 || !t.closest || t.closest('#numpad-panel,#fkp,#fk-fab') || (innerWidth<1024 && matchMedia('(pointer:coarse)').matches)) return;
+    var f=t.closest('input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable],label'); if(f && (f===el || (f.tagName==='LABEL' && f.control))) return;
+    if(el){ el.classList.remove('active-input'); activeInputEl=null; activeFresh=false; $i('active-field-indicator').textContent='ماكو خانة محددة'; showKb(false); }
+    if(!f && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
+  }catch(x){} },true);
   // ٣) قفل الاسم: لوحة الأحرف ما تكدر تغيّره
   var pnp=window.pressNumpad;
   if(typeof pnp==='function') window.pressNumpad=function(v){
