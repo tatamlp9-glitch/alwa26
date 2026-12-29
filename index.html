@@ -434,6 +434,8 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
         .rs-big .r-head { text-align:center; border-bottom:3px solid #000; padding-bottom:8px; margin-bottom:8px; }
         .rs-big .r-total { font-size:1.5em !important; border-top:3px solid #000 !important; }
         .rs-big .r-total span:first-child { font-size:.7em; }
+        .r-style-btn { border:2px solid #cbd5e1; border-radius:10px; padding:6px 10px; font-weight:700; font-size:12px; background:#fff; }
+        .r-style-btn.active { border-color:var(--c600); background:var(--c50); color:var(--c700); }
         /* الوصلة الحرارية عند الطباعة */
         @media print {
             @page { margin: 0; }
@@ -1441,10 +1443,9 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                         <p id="trash-note" class="text-xs text-slate-500"></p>
                     </div>
                     <button onclick="rsOpen()" class="rs-btn px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg"><i class="fa-solid fa-rotate-left ml-1"></i> رجّع من PDF أو صورة</button>
-                    <button type="button" onclick="delPin()" class="px-3 py-2 bg-amber-100 text-amber-900 text-xs font-bold rounded-lg border border-amber-300"><i class="fa-solid fa-lock ml-1"></i> رقم الحذف</button>
                     <button onclick="emptyTrash()" class="px-3 py-2 bg-red-100 text-red-700 text-xs font-bold rounded-lg border border-red-300"><i class="fa-solid fa-fire ml-1"></i> إفراغ المحذوفات</button>
                 </div>
-                <div id="trash-grid"></div>
+                <div id="trash-grid" class="tickets"></div>
             </div>
         </div>
 
@@ -1548,9 +1549,17 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                 <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4">
                     <h2 class="text-lg font-bold text-slate-800 mb-1"><i class="fa-solid fa-receipt text-brand-600 ml-1"></i> شكل الوصلة</h2>
                     <p class="text-xs text-slate-500 mb-3">اختر الشكل الذي يعجبك وعدّل النصوص والأعمدة، ثم اضغط معاينة لترى النتيجة.</p>
-                    <div id="rstyle-btns"></div>
+                    <div id="rstyle-btns" class="flex flex-wrap gap-2 mb-3">
+                        <button class="r-style-btn" data-st="classic" onclick="setRStyle('classic')">كلاسيك</button>
+                        <button class="r-style-btn" data-st="modern" onclick="setRStyle('modern')">عصري</button>
+                        <button class="r-style-btn" data-st="boxed" onclick="setRStyle('boxed')">جدول بإطار</button>
+                        <button class="r-style-btn" data-st="dotted" onclick="setRStyle('dotted')">منقّط</button>
+                        <button class="r-style-btn" data-st="compact" onclick="setRStyle('compact')">مضغوط (يوفّر ورق)</button>
+                        <button class="r-style-btn" data-st="big" onclick="setRStyle('big')">إجمالي كبير</button>
+                        <button class="r-style-btn" data-st="photo" onclick="setRStyle('photo')">📸 بالصورة</button>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div class="sm:col-span-2"><div class="block font-bold text-slate-700 mb-1">الأسماء والأرقام تحت اسم العلوة</div><div id="r-tels"></div><button type="button" onclick="telAdd()" class="tel-add"><i class="fa-solid fa-plus ml-1"></i> أضف اسم ورقم</button><textarea id="r-sub" class="hidden" tabindex="-1" aria-hidden="true"></textarea></div>
+                        <div><label class="block font-bold text-slate-700 mb-1">السطر تحت اسم العلوة</label><input id="r-sub" type="text" class="w-full p-2 border border-slate-300 rounded-lg" oninput="saveReceiptOpts()"></div>
                         <div><label class="block font-bold text-slate-700 mb-1">نص أسفل الوصلة</label><input id="r-foot" type="text" class="w-full p-2 border border-slate-300 rounded-lg" oninput="saveReceiptOpts()"></div>
                         <div><label class="block font-bold text-slate-700 mb-1">رابط (يظهر كباركود QR أسفل الوصلة ويصوره الزبون)</label><input id="r-link" type="text" dir="ltr" placeholder="https://..." class="w-full p-2 border border-slate-300 rounded-lg" oninput="saveReceiptOpts()"></div>
                         <div><label class="block font-bold text-slate-700 mb-1">ورق طباعة التقارير وكشف الحساب</label><select id="r-rpmode" class="w-full p-2 border border-slate-300 rounded-lg" onchange="saveReceiptOpts()"><option value="roll">رول الطابعة الحرارية (80 ملم) — كبير وواضح</option><option value="a4">ورقة A4</option></select></div>
@@ -1569,7 +1578,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                             <select id="r-font" onchange="saveReceiptOpts()" class="w-full p-2 border border-slate-300 rounded-lg font-bold"><option value="11">صغير</option><option value="13">عادي</option><option value="15">كبير</option><option value="17">كبير جداً</option></select></div>
                     </div>
                     <div class="flex flex-wrap gap-x-4 gap-y-2 mt-3 text-xs font-bold text-slate-700">
-                        <label class="flex items-center gap-1"><input id="r-showsub" type="checkbox" onchange="saveReceiptOpts()"> الأسماء والأرقام تحت الاسم</label>
+                        <label class="flex items-center gap-1"><input id="r-showsub" type="checkbox" onchange="saveReceiptOpts()"> السطر تحت الاسم</label>
                         <label class="flex items-center gap-1"><input id="r-showbags" type="checkbox" onchange="saveReceiptOpts()"> عمود العدد</label>
                         <label class="flex items-center gap-1"><input id="r-showprice" type="checkbox" onchange="saveReceiptOpts()"> عمود سعر الكيلو</label>
                         <label class="flex items-center gap-1"><input id="r-showbrk" type="checkbox" onchange="saveReceiptOpts()"> تفصيل المجموع والعمولة</label>
@@ -2094,20 +2103,6 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
         <div id="fic-tabs" class="flex gap-1.5 overflow-x-auto pb-2 shrink-0"></div>
         <div id="fic-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 overflow-y-auto" style="-webkit-overflow-scrolling:touch"></div>
     </div>
-</div>
-<div id="modal-tz" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 hidden no-print" onclick="if(event.target===this)tzClose()"><div id="tz-full" class="bg-white rounded-xl shadow-2xl w-full max-w-sm max-h-full overflow-y-auto"></div></div>
-<div id="modal-delpin" class="fixed inset-0 bg-black/60 z-[95] flex items-center justify-center p-3 hidden no-print">
-    <form class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 border border-slate-200" novalidate onsubmit="event.preventDefault();dpGo()">
-        <h3 class="text-lg font-bold text-slate-800 mb-1"><i class="fa-solid fa-lock text-brand-600 ml-1"></i> <span id="dp-t"></span></h3>
-        <p id="dp-what" class="font-bold text-slate-800 mb-1"></p>
-        <p id="dp-s" class="text-xs text-slate-500 mb-3"></p>
-        <label id="dp-l0" class="block text-xs font-bold text-slate-700"><span id="dp-n0"></span><input id="dp-0" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security:disc" oninput="$('dp-e').textContent=''" class="w-full p-3 mt-1 border-2 border-slate-300 rounded-lg text-center font-bold text-lg"></label>
-        <label id="dp-l1" class="block text-xs font-bold text-slate-700 mt-2">الرقم الجديد<input id="dp-1" inputmode="numeric" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security:disc" oninput="$('dp-e').textContent=''" class="w-full p-3 mt-1 border-2 border-slate-300 rounded-lg text-center font-bold text-lg"></label>
-        <label id="dp-l2" class="block text-xs font-bold text-slate-700 mt-2">الرقم الجديد مرة ثانية<input id="dp-2" inputmode="numeric" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" style="-webkit-text-security:disc" oninput="$('dp-e').textContent=''" class="w-full p-3 mt-1 border-2 border-slate-300 rounded-lg text-center font-bold text-lg"></label>
-        <p id="dp-e" class="text-xs font-bold text-red-600 mt-2 text-center" style="min-height:1.3em" aria-live="polite"></p>
-        <div class="flex gap-2 mt-2"><button id="dp-ok" type="submit" class="flex-1 text-white py-2.5 rounded-lg font-bold"></button><button type="button" onclick="dpClose()" class="flex-1 bg-slate-200 text-slate-700 py-2.5 rounded-lg font-bold">إلغاء</button></div>
-        <button type="button" id="dp-fg" onclick="TZ.src.forgot()" class="hidden w-full mt-3 text-xs font-bold text-slate-500 underline">نسيت الرقم</button>
-    </form>
 </div>
 <div id="modal-confirm" class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-3 hidden no-print">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-xs p-5 text-center" style="display:flex;flex-direction:column">
@@ -4002,133 +3997,48 @@ function deleteSelected() {
 }
 // ---------- المحذوفات ----------
 function updateTrashBadge() { const b = $('trash-badge'); if (b) { b.textContent = trash.length; b.classList.toggle('hidden', trash.length === 0); } }
-// كل محذوف يبين بشكله الحقيقي: الوصلة صورة وصلة، الطلبية ورقتها، المادة بصورتها. ويتحدد واحد أو أكثر
-const TZK = {   // [الاسم, القسم, اللون, الأيقونة, واحد, اثنين, لحد عشرة, أكثر]
-    invoice: ['وصلة', 'inv', '#0e7a4b', 'fa-receipt', 'وصلة وحدة', 'وصلتين', 'وصلات', 'وصلة'], order: ['طلبية', 'ord', '#b45309', 'fa-clipboard-list', 'طلبية وحدة', 'طلبيتين', 'طلبيات', 'طلبية'],
-    product: ['مادة', 'prd', '#1d4ed8', 'fa-boxes-packing', 'مادة وحدة', 'مادتين', 'مواد', 'مادة'], cart: ['سلة', 'crt', '#6d28d9', 'fa-basket-shopping', 'سلة وحدة', 'سلتين', 'سلات', 'سلة'],
-    debt: ['دين', 'dbt', '#be123c', 'fa-hand-holding-dollar', 'دين واحد', 'دينين', 'ديون', 'دين'], dpay: ['تسديد دين', 'dbt', '#be123c', 'fa-money-bill-wave', 'تسديد واحد', 'تسديدين', 'تسديدات', 'تسديد'], dlog: ['تعديل دين', 'dbt', '#be123c', 'fa-pen', 'تعديل دين واحد', 'تعديلين على الديون', 'تعديلات ديون', 'تعديل دين'],
-    stock: ['مخزن', 'stk', '#0e7490', 'fa-warehouse', 'وارد واحد للمخزن', 'واردين للمخزن', 'واردات للمخزن', 'وارد للمخزن'], farmer: ['فلاح', 'frm', '#4d7c0f', 'fa-tractor', 'فلاح واحد', 'فلاحين اثنين', 'فلاحين', 'فلاح'],
-    fdeal: ['وصل فلاح', 'frm', '#4d7c0f', 'fa-receipt', 'وصل فلاح واحد', 'وصلين فلاح', 'وصولات فلاحين', 'وصل فلاح'], fpay: ['دفعة فلاح', 'frm', '#4d7c0f', 'fa-money-bill-wave', 'دفعة فلاح وحدة', 'دفعتين فلاح', 'دفعات فلاحين', 'دفعة فلاح'], fsale: ['مبيعات فلاح', 'frm', '#4d7c0f', 'fa-tractor', 'مبيعات فلاح وحدة', 'مبيعات فلاحين اثنين', 'مبيعات فلاحين', 'مبيعات فلاح']
-};
-const TZG = [['inv', 'وصلات'], ['ord', 'طلبيات'], ['prd', 'مواد'], ['crt', 'سلات'], ['dbt', 'ديون'], ['stk', 'مخزن'], ['frm', 'فلاحين']];
-const arN = (n, f) => n === 1 ? f[0] : n === 2 ? f[1] : fmt(n) + ' ' + (n % 100 > 2 && n % 100 < 11 ? f[2] : f[3]);
-const tzCount = rows => { const n = {}; rows.forEach(r => n[r.kind] = (n[r.kind] || 0) + (r.kind === 'product' ? (r.d.products || []).length || 1 : 1)); return Object.keys(TZK).filter(k => n[k]).map(k => arN(n[k], TZK[k].slice(4))).join('، '); };
-function agoTxt(ts) {
-    const s = (Date.now() - ts) / 1000, m = Math.round(s / 60), h = Math.round(s / 3600), d = Math.round(s / 86400); if (s < 60) return 'هسه';
-    return 'قبل ' + (m < 60 ? arN(m, ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة']) : h < 24 ? arN(h, ['ساعة', 'ساعتين', 'ساعات', 'ساعة']) : arN(d, ['يوم', 'يومين', 'أيام', 'يوم']));
-}
-// TZ.src: منين تجي المحذوفات وشلون ترجع وتنمسح
-const TZ = { on: new Set(), g: '', lim: 60, rows: new Map(), pic: new Map(), q: [], src: {
-    rows() {
-        const seen = {};
-        return trash.map(t => {
-            const x = t.data || {}, kind = TZK[t.type] ? t.type : 'order', id = x.id != null ? x.id : t.type === 'product' ? (x.products || []).map(p => p.id).join('.') : t.type === 'farmer' ? x.farmer.id : x.pay ? x.pay.ts : x.entry ? x.entry.ts : x.customer || '';
-            let k = kind + ':' + (t.deletedAt || 0) + ':' + id; if (seen[k]) k += ':' + seen[k]++; else seen[k] = 1; return { k, kind, d: x, at: t.deletedAt, t };
-        });
-    },
-    back(rows) {
-        let n = 0, cart = false; rows.slice().sort((a, b) => trash.indexOf(b.t) - trash.indexOf(a.t)).forEach(r => { const i = trash.indexOf(r.t); if (i >= 0 && restoreEntry(r.t)) { trash.splice(trash.indexOf(r.t), 1); n++; cart = cart || r.kind === 'cart'; } });
-        if (n) { saveData(); saveOrders(); updateArchiveCounter(); showToast(n > 1 ? 'رجعت ' + tzCount(rows) : cart ? 'رجعت السلة، شوفها بتبويب الكاشير' : 'تم الاسترجاع'); }
-    },
-    gone(rows) { const x = new Set(rows.map(r => r.t)); trash = trash.filter(t => !x.has(t)); saveData(); },
-    all() { trash = []; saveData(); }
-} };
-const farmerNm = x => { const f = farmers.find(y => y.id === x.farmerId); return x.farmerName || (f ? f.name : '') || ''; };
-// الاسم والمبلغ تحت الصورة
-function tzText(r) {
-    const x = r.d, ps = x.products || [];
-    switch (r.kind) {
-        case 'invoice': return { a: x.customer || 'بدون اسم', b: ['#' + x.id, enD(x.date)].filter(Boolean).join('، '), m: x.grandTotal || x.debtLeft };
-        case 'order': return { a: x.customer || 'بدون اسم', b: [x.no ? '#' + x.no : '', enD(x.date)].filter(Boolean).join('، ') };
-        case 'product': return { a: ps.map(p => p.name).join('، ') || 'مادة', b: '' };
-        case 'cart': return { a: x.customer || 'بدون اسم', b: enD(x.date) };
-        case 'debt': return { a: x.name, b: fmtD(x.date) };
-        case 'dpay': return { a: x.name, b: fmtWhen(x.pay.ts, x.pay.date) };
-        case 'dlog': return { a: x.name, b: fmtWhen(x.entry.ts, '') };
-        case 'stock': return { a: x.name, b: fmtD(x.date) + (x.src ? '، ' + x.src : ''), m: stockTotal(x) || null };
-        case 'farmer': return { a: x.farmer.name, b: x.farmer.phone || '' };
-        case 'fdeal': return { a: farmerNm(x) || 'فلاح', b: ['#' + x.no, enD(x.date)].filter(Boolean).join('، '), m: x.net };
-        case 'fpay': return { a: farmerNm(x) || 'فلاح', b: fmtD(x.date) };
-        default: return { a: farmerNm(x) || 'فلاح', b: enD(x.date || ''), m: x.total };
-    }
-}
-const tzQty = i => [Number(i.bags) ? fmt(i.bags) + ' عدد' : '', Number(i.weight) ? fmt(i.weight) + ' كيلو' : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('') || '-';   // بدون نقطة بينهن: تنقري صفر
-const tzItems = (a, n, big) => { const c = {}, l = a || []; return l.slice(0, n).map(i => `<span class="tz-l"><u>${picOf(itemPic(i, c), big ? 34 : 24)}</u><b>${esc(i.name)}</b><em>${tzQty(i)}</em></span>`).join('') + (l.length > n ? `<span class="tz-more">و${arN(l.length - n, ['مادة بعد', 'مادتين بعد', 'مواد بعد', 'مادة بعد'])}</span>` : '') || '<span class="tz-more">فارغة</span>'; };
-const tzCash = (t, m, s) => `<span class="tz-n"><small>${t}</small><b>${fmt(m)}</b><small>د.ع</small>${s ? `<small class="tz-s">${esc(s)}</small>` : ''}</span>`;
-// رسم المحذوف نفسه
-function tzPic(r) {
-    const x = r.d, ps = x.products || [];
-    if (r.kind === 'invoice' || r.kind === 'fdeal') return `<img class="tz-r" alt="" data-r="${esc(r.k)}">`;
-    if (r.kind === 'order' || r.kind === 'cart') return `<span class="tz-o"><strong>${esc(x.customer || 'بدون اسم')}</strong>${tzItems(x.items, 5)}</span>`;
-    if (r.kind === 'product') return ps.length === 1 ? `<span class="tz-p">${picOf(farmPic(ps[0]), 104)}${Number(ps[0].defaultPrice) > 0 ? `<b>${fmt(ps[0].defaultPrice)} د.ع</b>` : ''}</span>`
-        : `<span class="tz-ps">${ps.slice(0, ps.length > 9 ? 8 : 9).map(p => `<u>${picOf(farmPic(p), 44)}</u>`).join('')}${ps.length > 9 ? `<u class="tz-more">+${fmt(ps.length - 8)}</u>` : ''}</span>`;
-    if (r.kind === 'stock') return `<span class="tz-p">${picOf(itemPic(x), 84)}${Number(x.boxes) ? `<b>${fmt(x.boxes)} صندوق</b>` : ''}${Number(x.kg) ? `<b>${fmt(x.kg)} كيلو</b>` : ''}</span>`;
-    if (r.kind === 'debt') { const p = debtPaid(x); return tzCash('الدين الباقي', x.amount - p, p ? 'الأصلي ' + fmt(x.amount) + '، تسدد ' + fmt(p) : x.phone || ''); }
-    if (r.kind === 'dpay') return tzCash('تسديد', x.pay.amt, x.pay.note); if (r.kind === 'dlog') return tzCash(x.entry.amt >= 0 ? 'زيادة على الدين' : 'نقص من الدين', Math.abs(x.entry.amt), x.entry.note);
-    if (r.kind === 'fpay') return tzCash('دفعة للفلاح', x.amt, x.note);
-    if (r.kind === 'farmer') return `<span class="tz-n"><i class="fa-solid fa-tractor"></i><b class="tz-nm">${esc(x.farmer.name)}</b><small class="tz-s">${[(x.deals || []).length ? arN(x.deals.length, ['وصل واحد', 'وصلين', 'وصولات', 'وصل']) : '', (x.pays || []).length ? arN(x.pays.length, ['دفعة وحدة', 'دفعتين', 'دفعات', 'دفعة']) : ''].filter(Boolean).join('، ')}</small></span>`;
-    return `<span class="tz-o"><strong>${esc(farmerNm(x))}</strong>${tzItems((x.rows || []).map(i => ({ ...i, name: i.name + (i.customer ? ' (' + i.customer + ')' : '') })), 5)}</span>`;
-}
-function tzCard(r, days) {
-    const K = TZK[r.kind], i = tzText(r), on = TZ.on.has(r.k), n = r.kind === 'product' ? (r.d.products || []).length : 1, lab = n > 1 ? arN(n, K.slice(4)) : K[0], left = days ? Math.max(0, Math.ceil((r.at + days * 864e5 - Date.now()) / 864e5)) : 0;
-    return `<article class="tz${on ? ' on' : ''}" data-k="${esc(r.k)}" style="--tn:${K[2]}">
-        <div class="tz-h"><b><i class="fa-solid ${K[3]}"></i> ${lab}</b><button type="button" class="tz-c" aria-pressed="${on}" aria-label="حدّد: ${lab} ${esc(i.a)}" onclick="tzPick(this)"></button></div>
-        <button type="button" class="tz-v" aria-label="افتح: ${lab} ${esc(i.a)}" onclick="tzOpen(this)">${tzPic(r)}</button>
-        <div class="tz-i"><b>${esc(i.a)}</b>${i.m != null ? `<strong>${fmt(i.m)} د.ع</strong>` : ''}${i.b ? `<small>${esc(i.b)}</small>` : ''}<small>الحذف: ${agoTxt(r.at)}${r.who ? '، ' + esc(r.who) : ''}</small>${days ? `<small class="tz-left">يُحذف نهائياً بعد ${left} يوم</small>` : ''}</div>
-        <div class="tz-a"><button type="button" class="tz-back" onclick="tzBack(this)"><i class="fa-solid fa-rotate-left"></i> استرجاع</button><button type="button" class="tz-del" aria-label="حذف نهائي" onclick="tzGone(this)"><i class="fa-solid fa-trash-can"></i></button></div>
-    </article>`;
-}
-const tzRow = el => TZ.rows.get(el.closest('[data-k]').dataset.k), tzOn = () => [...TZ.on].map(k => TZ.rows.get(k)).filter(Boolean);
-function tzBar() {
-    const b = $('tz-bar'); if (!b) return; const n = TZ.on.size; $('trash-grid').classList.toggle('tz-sel', n > 0); b.classList.toggle('on', n > 0);
-    b.innerHTML = n ? `<b>محدد: ${fmt(n)}</b><button type="button" class="tz-back" onclick="tzDo(tzOn(),1)"><i class="fa-solid fa-rotate-left"></i> استرجاع</button><button type="button" class="tz-del" onclick="tzDo(tzOn())"><i class="fa-solid fa-trash-can"></i> حذف نهائي</button><button type="button" class="tz-q" aria-label="إلغاء التحديد" onclick="TZ.on.clear();renderTrash()"><i class="fa-solid fa-xmark"></i></button>`
-        : `<span>اضغط الدائرة حتى تحدد اللي تريده</span><button type="button" class="tz-q" onclick="tzAll()">حدّد الكل</button>`;
-}
-function tzPick(el) { const c = el.closest('.tz'), k = c.dataset.k, on = !TZ.on.has(k); if (on) TZ.on.add(k); else TZ.on.delete(k); c.classList.toggle('on', on); c.querySelector('.tz-c').setAttribute('aria-pressed', on); tzBar(); }
-function tzAll() { document.querySelectorAll('#trash-grid .tz').forEach(c => TZ.on.add(c.dataset.k)); renderTrash(); }
-function tzOpen(el) {
-    if (TZ.on.size) return tzPick(el); const r = tzRow(el); if (!r) return;
-    if (r.kind === 'invoice') return showReceipt(r.d); if (r.kind === 'fdeal') return showReceipt(dealToInv(r.d));
-    const x = r.d, K = TZK[r.kind], i = tzText(r), L = (a, b) => b === '' || b == null ? '' : `<div class="tz-f"><span>${a}</span><b>${esc(b)}</b></div>`, ps = x.products || [];
-    let h = r.kind === 'order' || r.kind === 'cart' ? tzItems(x.items, 999, 1) + L('ملاحظة', x.note) : r.kind === 'fsale' ? tzItems(x.rows, 999, 1)
-        : r.kind === 'product' ? ps.map(p => `<span class="tz-l"><u>${picOf(farmPic(p), 40)}</u><b>${esc(p.name)}</b><em>${Number(p.defaultPrice) > 0 ? fmt(p.defaultPrice) + ' د.ع' : 'بدون سعر'}</em></span>`).join('')
-        : `<div class="tz-v">${tzPic(r)}</div>` + (r.kind === 'debt' ? L('الهاتف', x.phone) + L('ملاحظة', x.note) + (x.pays || []).map(p => L('تسديد ' + fmtWhen(p.ts, p.date), fmt(p.amt) + ' د.ع')).join('') : r.kind === 'stock' ? L('من', x.src) + L('سعر الشراء', Number(x.price) ? fmt(x.price) + ' د.ع' : '') : r.kind === 'farmer' ? L('الهاتف', x.farmer.phone) + L('ملاحظة', x.farmer.note) : '');
-    $('tz-full').innerHTML = `<div data-k="${esc(r.k)}" style="--tn:${K[2]}"><div class="tz-h"><b><i class="fa-solid ${K[3]}"></i> ${K[0]}</b><button type="button" class="tz-x" aria-label="إغلاق" onclick="tzClose()"><i class="fa-solid fa-xmark"></i></button></div><div class="tz-i"><b>${r.kind === 'product' && ps.length > 1 ? arN(ps.length, K.slice(4)) : esc(i.a)}</b>${i.b ? `<small>${esc(i.b)}</small>` : ''}</div><div class="tz-w">${h}</div><div class="tz-a"><button type="button" class="tz-back" onclick="tzClose();tzBack(this)"><i class="fa-solid fa-rotate-left"></i> استرجاع</button><button type="button" class="tz-del" onclick="tzClose();tzGone(this)"><i class="fa-solid fa-trash-can"></i> حذف نهائي</button></div></div>`;
-    arDigitsIn($('tz-full')); $('modal-tz').classList.remove('hidden');
-}
-function tzClose() { $('modal-tz').classList.add('hidden'); }
-function tzBack(el) { const r = tzRow(el); if (r) tzDo([r], 1); }
-function tzGone(el) { const r = tzRow(el); if (r) tzDo([r]); }
-function tzDo(rows, back) {
-    if (!rows.length) return; const run = async () => { try { await TZ.src[back ? 'back' : 'gone'](rows); rows.forEach(r => TZ.on.delete(r.k)); if (!back) showToast('انحذفت نهائياً: ' + tzCount(rows)); } catch (e) { showToast(e && e.say || 'ما صار، جرّب مرة ثانية', true); } renderTrash(); };
-    if (back) run(); else askDelete(tzCount(rows), run);
-}
-// صور الوصلات تنرسم وحدة وحدة، وبس اللي قربت تبين بالشاشة
-async function tzPump() {
-    if (TZ.run) return; TZ.run = 1;
-    while (TZ.q.length) {
-        const el = TZ.q.shift(), r = el.isConnected && TZ.rows.get(el.dataset.r); if (!r) continue; const k = r.k + '|' + settings.rStyle + receiptSig();
-        try { if (!TZ.pic.has(k)) { TZ.pic.set(k, await receiptPic(r.kind === 'fdeal' ? dealToInv(r.d) : r.d)); if (TZ.pic.size > 240) TZ.pic.delete(TZ.pic.keys().next().value); } el.src = TZ.pic.get(k); } catch (e) { console.error(e); }
-        await new Promise(f => setTimeout(f, 0));
-    }
-    TZ.run = 0;
+function trashInfo(t) {
+    const x = t.data;
+    if (t.type === 'invoice') return { lab: 'فاتورة', title: 'وصل مبيعات #' + x.id, name: x.customer, date: x.date, amt: x.grandTotal, line: (x.items || []).map(i => i.name).join('، ') };
+    if (t.type === 'dpay') return { lab: 'تسديد دين', title: 'تسديد محذوف', name: x.name, date: fmtWhen(x.pay.ts, x.pay.date), amt: x.pay.amt, line: x.pay.note || '' };
+    if (t.type === 'dlog') return { lab: (x.entry.amt >= 0 ? 'زيادة دين' : 'نقص دين'), title: (x.entry.amt >= 0 ? 'زيادة محذوفة' : 'نقص محذوف'), name: x.name, date: fmtWhen(x.entry.ts, ''), amt: Math.abs(x.entry.amt), line: x.entry.note || '' };
+    if (t.type === 'stock') return { lab: 'وارد المخزن', title: x.name, name: x.src || '', date: fmtD(x.date), amt: stockTotal(x), line: (x.boxes ? x.boxes + ' صندوق ' : '') + (x.kg ? x.kg + ' كيلو' : '') };
+    if (t.type === 'debt') return { lab: 'دين', title: 'دين', name: x.name, date: fmtD(x.date), amt: x.amount, line: x.note || '' };
+    if (t.type === 'cart') return { lab: 'سلة', title: 'سلة محذوفة', name: x.customer, date: x.date, line: (x.items || []).map(i => i.name).join('، ') };
+    if (t.type === 'farmer') return { lab: 'فلاح', title: 'فلاح', name: x.farmer.name, date: x.farmer.phone || '', line: (x.deals || []).length + ' وصل، ' + (x.pays || []).length + ' دفعة' };
+    if (t.type === 'fdeal') return { lab: 'وصل فلاح', title: 'وصل فلاح #' + x.no, name: x.farmerName || '', date: x.date, amt: x.net, line: (x.items || []).map(i => i.name).join('، ') };
+    if (t.type === 'fsale') return { lab: 'مبيعات فلاح', title: 'مبيعات مواد الفلاح', name: x.farmerName || '', date: x.date || '', amt: x.total, line: (x.rows || []).map(r => r.name + (r.customer ? ' (' + r.customer + ')' : '')).join('، ') };
+    if (t.type === 'product') return { lab: 'مواد', title: (x.products || []).length + ' مادة', name: (x.products || []).slice(0, 3).map(q => q.name).join('، '), date: '', line: (x.products || []).map(q => q.name).join('، ') };
+    if (t.type === 'fpay') return { lab: 'دفعة فلاح', title: 'دفعة', name: x.farmerName || '', date: fmtD(x.date), amt: x.amt, line: x.note || '' };
+    return { lab: 'طلبية', title: 'طلبية #' + x.no, name: x.customer, date: x.date, line: (x.items || []).map(i => i.name).join('، ') };
 }
 function renderTrash() {
-    const d = Number(settings.retentionDays) || 0, all = TZ.src.rows(); TZ.rows = new Map(all.map(r => [r.k, r])); [...TZ.on].forEach(k => TZ.rows.has(k) || TZ.on.delete(k));
-    $('trash-note').textContent = TZ.src.note || (d ? `تبقى المحذوفات ${d} يوم ثم تُحذف نهائياً (حسب الإعدادات)` : 'تبقى المحذوفات للأبد حتى تحذفها نهائياً بنفسك');
-    let n = {}; if (TZ.src.counts) n = TZ.src.counts(); else all.forEach(r => { const g = TZK[r.kind][1]; n[g] = (n[g] || 0) + 1; }); if (TZ.g && !n[TZ.g]) TZ.g = '';
-    const gs = TZG.filter(g => n[g[0]]), tot = gs.reduce((a, g) => a + n[g[0]], 0), list = TZ.g ? all.filter(r => TZK[r.kind][1] === TZ.g) : all, show = list.slice(0, TZ.lim), G = $('trash-grid');
-    const chip = (g, t, c) => `<button type="button" class="tz-g${TZ.g === g ? ' on' : ''}" aria-pressed="${TZ.g === g}" onclick="tzFilter('${g}')">${t} <b>${fmt(c)}</b></button>`;
-    G.innerHTML = !all.length && !tot ? (TZ.src.wait && TZ.src.wait() ? '<div class="tz-more">لحظة...</div>' : emptyBox('bin', 'المحذوفات فارغة', TZ.src.empty || 'أي شي تحذفه ينتقل هنا وتكدر ترجعه'))
-        : (gs.length > 1 ? `<div class="tz-fl">${chip('', 'الكل', tot)}${gs.map(g => chip(g[0], g[1], n[g[0]])).join('')}</div>` : '') + '<div id="tz-bar"></div><div class="tzg">' + (show.map(r => tzCard(r, TZ.src.note ? 0 : d)).join('') || '<div class="tz-more">لحظة...</div>') + '</div>' + (list.length > show.length || (TZ.src.more && TZ.src.more()) ? '<button type="button" class="tz-next" onclick="tzNext()">شوف الأقدم</button>' : '');
-    tzBar(); updateTrashBadge(); arDigitsIn(G); if (TZ.io) TZ.io.disconnect(); TZ.q = [];
-    TZ.io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { TZ.io.unobserve(e.target); TZ.q.push(e.target); } }); tzPump(); }, { root: $('screen-trash'), rootMargin: '260px' });
-    G.querySelectorAll('img[data-r]').forEach(i => TZ.io.observe(i));
+    const d = Number(settings.retentionDays) || 0;
+    $('trash-note').textContent = d ? `تبقى المحذوفات ${d} يوم ثم تُحذف نهائياً (حسب الإعدادات)` : 'تبقى المحذوفات للأبد حتى تحذفها نهائياً بنفسك';
+    $('trash-grid').innerHTML = trash.length ? trash.map((t, i) => {
+        const x = trashInfo(t), left = d ? Math.max(0, Math.ceil((t.deletedAt + d * 864e5 - Date.now()) / 864e5)) : 0;
+        return `<div class="ticket">
+            <div class="ticket-head">
+                <div class="text-[11px] font-bold text-red-600">${x.lab}</div>
+                <div class="font-black text-base">${esc(x.title)}</div>
+                <div class="font-bold">${esc(x.name)}</div>
+                <div class="text-[11px] text-slate-500">${esc(x.date)}</div>
+            </div>
+            <div class="px-3 py-2 text-xs">
+                ${x.amt != null ? `<div class="font-mono font-bold">${fmt(x.amt)} د.ع</div>` : ''}
+                <div class="text-slate-600 break-words">${esc(x.line)}</div>
+                ${d ? `<div class="mt-1 text-red-600 font-bold">يُحذف نهائياً بعد ${left} يوم</div>` : ''}
+            </div>
+            <div class="px-3 pb-3 flex gap-2">
+                <button onclick="restoreTrash(${i})" class="flex-1 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-rotate-left ml-1"></i> استرجاع</button>
+                <button onclick="deleteForever(${i})" class="px-3 py-2 bg-red-600 text-white rounded-lg text-xs font-bold">حذف نهائي</button>
+            </div>
+        </div>`;
+    }).join('') : emptyBox('bin','المحذوفات فارغة','أي شي تحذفه ينتقل هنا وتكدر ترجعه');
+    updateTrashBadge();
 }
-function tzFilter(g) { TZ.g = g; TZ.lim = 60; TZ.on.clear(); if (TZ.src.filter) TZ.src.filter(g); renderTrash(); }
-function tzNext() { const n = TZ.g ? [...TZ.rows.values()].filter(r => TZK[r.kind][1] === TZ.g).length : TZ.rows.size; if (n <= TZ.lim && TZ.src.more && TZ.src.more()) TZ.src.next(); TZ.lim += 60; renderTrash(); }
-// يرجّع محذوف واحد لمكانه. false = ما يگدر يرجع هسه
-function restoreEntry(t) {
+function restoreTrash(i) {
+    const t = trash[i]; if (!t) return;
     const now = Date.now();
     if (t.type === 'invoice') { { const k = invoices.findIndex(x => x.id === t.data.id); if (k < 0) invoices.push(t.data); else invoices[k] = t.data; } invoices.sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.id - a.id); }
     else if (t.type === 'cart') { carts.push({ id: cid(), items: t.data.items, customer: t.data.customer === 'بدون اسم' ? '' : t.data.customer, orderId: null }); persistCarts(); }
@@ -4143,45 +4053,14 @@ function restoreEntry(t) {
     else if (t.type === 'product') { (t.data.products || []).forEach(q => { if (!products.some(x => x.id === q.id || x.name === q.name)) products.push(q); }); products.sort((a, b) => a.id - b.id); renderProductsGrid(); try { renderManageProducts(); } catch (e) {} }
     else if (t.type === 'fsale') { const f = farmers.find(x => x.id === t.data.farmerId); if (f) { const ks = (t.data.rows || []).map(r => r.key); f.hid = (f.hid || []).filter(k => !ks.includes(k)); f.upd = now; saveFarmers(); try { refreshFarmerView(); } catch (e) {} } }
     else if (t.type === 'fpay') { if (!fpays.some(x => x.id === t.data.id)) { t.data.upd = now; fpays.unshift(t.data); } saveFarmers(); }
-    else if (t.type === 'dpay') { const d = debts.find(x => x.id === t.data.debtId); if (!d) { showToast('الدين الأصلي غير موجود، استرجع الدين أولاً', true); return false; } d.pays = d.pays || []; d.pays.push(t.data.pay); d.pays.sort((a, b) => (a.ts || 0) - (b.ts || 0)); d.upd = now; saveDebts(); updateDebtsBadge(); }
-    else if (t.type === 'dlog') { const d = debts.find(x => x.id === t.data.debtId); if (!d) { showToast('الدين الأصلي غير موجود، استرجع الدين أولاً', true); return false; } d.log = d.log || []; d.log.push(t.data.entry); d.log.sort((a, b) => (a.ts || 0) - (b.ts || 0)); d.amount = (Number(d.amount) || 0) + (Number(t.data.entry.amt) || 0); d.upd = now; saveDebts(); updateDebtsBadge(); }
+    else if (t.type === 'dpay') { const d = debts.find(x => x.id === t.data.debtId); if (!d) { showToast('الدين الأصلي غير موجود، استرجع الدين أولاً', true); return; } d.pays = d.pays || []; d.pays.push(t.data.pay); d.pays.sort((a, b) => (a.ts || 0) - (b.ts || 0)); d.upd = now; saveDebts(); updateDebtsBadge(); }
+    else if (t.type === 'dlog') { const d = debts.find(x => x.id === t.data.debtId); if (!d) { showToast('الدين الأصلي غير موجود، استرجع الدين أولاً', true); return; } d.log = d.log || []; d.log.push(t.data.entry); d.log.sort((a, b) => (a.ts || 0) - (b.ts || 0)); d.amount = (Number(d.amount) || 0) + (Number(t.data.entry.amt) || 0); d.upd = now; saveDebts(); updateDebtsBadge(); }
     else if (t.type === 'stock') { if (!stock.some(x => x.id === t.data.id)) { t.data.upd = now; stock.unshift(t.data); } saveStockData(); }
     else { if (!orders.some(x => x.id === t.data.id)) { t.data.upd = now; orders.unshift(t.data); } }
-    return true;
+    trash.splice(i, 1); saveData(); saveOrders(); updateArchiveCounter(); renderTrash(); showToast(t.type === 'cart' ? 'رجعت السلة، شوفها بتبويب الكاشير' : 'تم الاسترجاع');
 }
-function emptyTrash() {
-    const all = TZ.src.rows(); if (!all.length) return;
-    askDelete('كل المحذوفات', async () => { try { await TZ.src.all(); TZ.on.clear(); TZ.g = ''; showToast('انفرغت المحذوفات'); } catch (e) { showToast(e && e.say || 'ما صار، جرّب مرة ثانية', true); } renderTrash(); });
-}
-
-// ---------- الحذف النهائي يطلب رقم سري: رقم الحذف إذا مختار واحد، وإذا لا كلمة سر الأقسام ----------
-const delH = () => settings.delPassH || tabPassH(), delNum = v => String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const delOk = async v => (await passCheck(v, delH())) || (delNum(v) !== v && await passCheck(delNum(v), delH()));
-let _dp = null;
-function askDelete(what, go) { _dp = { what, go }; if (!delH() && TZ.src.noPin) { showToast('المدير لازم يختار رقم الحذف أول', true); return; } dpMode(delH() ? 'ask' : 'new'); }
-function delPin() { _dp = { what: '', go: null }; if (!delH() && TZ.src.noPin) { showToast('المدير بس يختار رقم الحذف', true); return; } dpMode(delH() ? 'chg' : 'new'); }
-function dpMode(m) {
-    const D = _dp, own = !!settings.delPassH, old = own ? 'رقم الحذف' : 'كلمة سر الأقسام'; D.mode = m;
-    $('dp-t').textContent = m === 'chg' ? 'غيّر رقم الحذف' : m === 'new' ? 'اختار رقم الحذف' : 'حذف نهائي';
-    $('dp-what').textContent = D.what ? 'راح تنحذف نهائياً: ' + D.what : ''; $('dp-what').classList.toggle('hidden', !D.what);
-    $('dp-s').textContent = m === 'ask' ? 'بعدها ما ترجع. اكتب ' + (own ? 'رقم الحذف' : 'كلمة السر (نفس كلمة سر التخزين والأرباح)') + ' حتى تنحذف.' : 'هذا الرقم ينطلب منك كل مرة تحذف شي نهائياً. اختار ٤ أرقام أو أكثر.';
-    [0, 1, 2].forEach(i => { $('dp-' + i).value = ''; $('dp-l' + i).classList.toggle('hidden', i ? m === 'ask' : m === 'new'); });
-    $('dp-n0').textContent = m === 'ask' ? (own ? 'رقم الحذف' : 'كلمة السر') : (own ? 'الرقم الحالي' : 'كلمة سر الأقسام'); $('dp-0').setAttribute('inputmode', own ? 'numeric' : 'text'); $('dp-e').textContent = '';
-    $('dp-ok').textContent = m === 'ask' ? 'احذف نهائياً' : D.go ? 'احفظ الرقم واحذف' : 'احفظ الرقم'; $('dp-ok').classList.toggle('bg-red-600', !!D.go); $('dp-ok').classList.toggle('bg-brand-600', !D.go);
-    $('dp-fg').classList.toggle('hidden', !(TZ.src.forgot && own && m !== 'new')); $('modal-delpin').classList.remove('hidden'); setTimeout(() => { try { $(m === 'new' ? 'dp-1' : 'dp-0').focus(); } catch (e) {} }, 60);
-}
-function dpClose() { $('modal-delpin').classList.add('hidden'); _dp = null; }
-async function dpGo() {
-    const D = _dp; if (!D || D.busy) return; const v = i => $('dp-' + i).value, er = (m, i) => { $('dp-e').textContent = m; $('dp-' + i).focus(); }; D.busy = 1;
-    try {
-        if (D.mode !== 'new') { if (!v(0)) return er('اكتبه أول', 0); if (!(await delOk(v(0)))) { $('dp-0').value = ''; return er('غلط، جرّب مرة ثانية', 0); } }
-        if (D.mode !== 'ask') {
-            const a = delNum(v(1)); if (!/^\d{4,10}$/.test(a)) return er('لازم ٤ أرقام أو أكثر، بدون حروف', 1); if (a !== delNum(v(2))) return er('الرقمين مو نفس الشي', 2);
-            settings.delPassH = await passMake(a); saveJSON('alwa_settings', settings); showToast('انحفظ رقم الحذف');
-        }
-        if (_dp !== D) return; const go = D.go; dpClose(); if (go) go();
-    } finally { D.busy = 0; }
-}
+function deleteForever(i) { confirmBox('حذف نهائي؟', () => { trash.splice(i, 1); saveData(); renderTrash(); }); }
+function emptyTrash() { if (!trash.length) return; confirmBox('سيتم حذف كل المحذوفات نهائياً. متابعة؟', () => { trash = []; saveData(); renderTrash(); }); }
 function updateArchiveCounter() { $('archive-count').textContent = invoices.length; try { clearTimeout(window._stT); window._stT = setTimeout(checkStorage, 800); } catch (e) {} }
 const STORAGE_LIMIT = 4.8e6;   // حد المتصفح التقريبي (حروف)
 function storageInfo() {
@@ -4581,21 +4460,10 @@ function saveReceiptOpts() {
     settings.rShowPrice = $('r-showprice').checked; settings.rShowBreak = $('r-showbrk').checked; settings.rArDigits = $('r-ardig').checked; settings.round250 = $('r-round').checked;
     saveJSON('alwa_settings', settings); updateReceiptPreview();
 }
-// ---------- أسماء وأرقام فوق الوصلة: كل واحد بسطر، وكلهن محفوظات سوة بـ rSub ----------
-const telParse = v => String(v || '').split('\n').map(l => {
-    const k = l.match(/\u202A([^\u202C]*)\u202C?/), bare = t => t.replace(/[\u200e\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim(); if (k && /[\d٠-٩]/.test(k[1])) return { n: bare(l.replace(k[0], ' ')), p: bare(k[1]) };
-    const c = bare(l), m = c.match(/\+?[\d٠-٩][\d٠-٩\s()-]{5,}[\d٠-٩]/); return m ? { n: bare(c.replace(m[0], ' ')), p: m[0] } : { n: c, p: '' };
-}).filter(t => t.n || t.p);
-const telJoin = a => a.map(t => [t.n.trim(), t.p.trim() && '\u202A' + t.p.trim() + '\u202C'].filter(Boolean).join(' ')).filter(Boolean).join('\n');
-const telRow = t => `<div class="tel-r"><input type="text" class="tel-n border border-slate-300" maxlength="40" aria-label="الاسم" placeholder="الاسم" value="${esc(t.n)}" oninput="telSave()"><input type="tel" class="tel-p border border-slate-300" maxlength="24" dir="ltr" data-noar aria-label="الرقم" placeholder="الرقم" value="${esc(t.p)}" oninput="telSave()"><button type="button" class="tel-x" aria-label="شيل هذا السطر" onclick="telDel(this)"><i class="fa-solid fa-xmark"></i></button></div>`;
-function telDraw() { const b = $('r-tels'); if (!b || b.contains(document.activeElement)) return; const a = telParse($('r-sub').value); b.innerHTML = (a.length ? a : [{ n: '', p: '' }]).map(telRow).join(''); }
-function telSave() { $('r-sub').value = telJoin([...document.querySelectorAll('#r-tels .tel-r')].map(r => ({ n: r.querySelector('.tel-n').value, p: r.querySelector('.tel-p').value }))); if ($('r-sub').value) $('r-showsub').checked = true; saveReceiptOpts(); }
-function telAdd() { const b = $('r-tels'); b.insertAdjacentHTML('beforeend', telRow({ n: '', p: '' })); b.lastElementChild.querySelector('.tel-n').focus(); }
-function telDel(x) { x.closest('.tel-r').remove(); telSave(); if (!$('r-tels').firstElementChild) telDraw(); }
 function refreshReceiptUI() {
-    try { rstyleMark(); } catch (e) {}
+    document.querySelectorAll('#rstyle-btns .r-style-btn').forEach(b => b.classList.toggle('active', b.dataset.st === (settings.rStyle || 'classic')));
     $('r-sub').value = settings.rSub != null ? settings.rSub : 'سعيد صاركي \u202A07504582116\u202C';
-    telDraw(); $('r-foot').value = footText();
+    $('r-foot').value = footText();
     $('r-link').value = settings.rLink || ''; $('r-linktxt').value = settings.rLinkTxt || ''; $('r-qrsize').value = String(settings.rQrSize || 22); $('r-qron').checked = settings.rQrOn !== false; $('r-rpmode').value = settings.rpMode || 'roll';
     $('r-pw').value = printW(); $('r-maxh').value = settings.rMaxH || 145; $('r-width').value = String(settings.rWidth || 80); $('r-font').value = String(settings.rFont || 13);
     $('r-showsub').checked = settings.rShowSub !== false; $('r-showbags').checked = settings.rShowBags !== false;
@@ -5239,7 +5107,7 @@ en: {
 "ثوم":"Garlic","قرنابيط":"Cauliflower","لهانة":"Cabbage","فجل":"Radish","شوندر":"Beetroot","ذرة":"Corn","بامية":"Okra","فاصوليا خضراء":"Green beans","بزاليا":"Peas","سبانخ":"Spinach",
 "كرفس":"Celery","جرجير":"Arugula","بقدونس":"Parsley","كزبرة":"Coriander","نعناع":"Mint","يقطين":"Pumpkin","مشروم":"Mushroom","بطاطا حلوة":"Sweet potato","زيتون":"Olives",
 "بطيخ":"Watermelon","رقي":"Melon","خوخ":"Peach","مشمش":"Apricot","كمثرى":"Pear","كرز":"Cherry","فراولة":"Strawberry","تين":"Figs","تمر":"Dates","أناناس":"Pineapple",
-"مانجو":"Mango","كيوي":"Kiwi","يوسفي":"Mandarin","جريب فروت":"Grapefruit","أفوكادو":"Avocado","جوز هند":"Coconut","اسم العميل":"Customer name","الحاسبة":"Calculator","الحاسبة السريعة":"Quick calculator","اسم العميل (اختياري)...":"Customer name (optional)...","شكل الخط":"Font style","اسم الفلاح (اتركه فارغاً لمادة عادية)":"Farmer name (leave empty for a normal item)","🚜 الفلاحين":"🚜 Farmers","كل الفلاحين":"All farmers","تصوير قائمة":"Scan list","ربط الطابعة (USB)":"Pair printer (USB)","نبّهني إذا الطابعة غير موصولة":"Warn me if printer is not connected","المواد من الصورة":"Items from photo","حفظ المحدد":"Save selected","إغلاق":"Close","خط الجهاز":"Device font","اكتب الوزن والسعر لكل سطر ويطلع المجموع، بدون حفظ فاتورة.":"Enter weight and price per line to get the total, without saving an invoice.","الوزن (كيلو)":"Weight (kg)","السعر":"Price","المجموع":"Total","إضافة سطر":"Add line","إضافة عمولة العلوة":"Add market commission","المجموع:":"Subtotal:","العمولة:":"Commission:","الإجمالي:":"Total:","نسخ النتيجة":"Copy result","الطباعة (على هذا الجهاز)":"Printing (this device)","طباعة الوصلة تلقائياً بعد «إخراج الوصلة»":"Auto-print after “Issue receipt”","إظهار الحاسبة السريعة على هذا الجهاز":"Show quick calculator on this device","＋ احفظ الاسم":"＋ Save name","انتظر":"Wait","جاري إرسال الوصلة للطابعة...":"Sending receipt to printer...","الفلاحين":"Farmers","فلاح جديد":"New farmer","اسم الفلاح":"Farmer name","بحث باسم الفلاح...":"Search farmer...","وصل جديد":"New receipt","دفعة للفلاح":"Payment to farmer","كشف حساب PDF":"Statement PDF","تقرير كل الفلاحين PDF":"All farmers PDF","المستحق للفلاح":"Owed to farmer","مجموع الوصولات (صافي)":"Total receipts (net)","المدفوع له":"Paid to him","عدد الوصولات":"Receipts count","عدد الفلاحين":"Farmers","مجموع المستحق لهم":"Total owed","قسم الفلاحين":"Farmers section","إظهار قسم الفلاحين على هذا الجهاز":"Show farmers section on this device","عمولة العلوة الافتراضية على الفلاح %":"Default commission on farmer %","وصل فلاح جديد":"New farmer receipt","عمولة العلوة على الفلاح % (تُخصم)":"Commission on farmer % (deducted)","عمولة العلوة (تُخصم):":"Commission (deducted):","الصافي للفلاح:":"Net to farmer:","حفظ الوصل وعرضه":"Save & show receipt","حفظ الدفعة":"Save payment","المبلغ المدفوع (دينار)":"Amount paid (IQD)","كامل المستحق":"Full amount owed","وصل فلاح رقم:":"Farmer receipt no:","الفلاح:":"Farmer:","عمولة العلوة (تُخصم)":"Commission (deducted)","عمولة العلوة":"Market commission","وصل مبيعات رقم:":"Sales receipt no:","اختر فلاحاً من القائمة أو أضف فلاحاً جديداً":"Pick a farmer or add a new one","وصل فلاح":"Farmer receipt","دفعة فلاح":"Farmer payment","فلاح":"Farmer","حفظ":"Save","كطلبية":"As order","بدون اسم شخص":"No person","الشخص المكلّف بتجهيزها":"Person in charge","اسم العامل...":"Worker name...","تم تحويل السلة إلى طلبية في تبويب الطلبيات":"Cart turned into an order (Orders tab)","السلة فارغة":"Cart is empty","سلة":"Cart","سلة محذوفة":"Deleted cart","الدخول مباشرة بدون اسم وكلمة سر على هذا الجهاز فقط":"Sign in directly without name/password on this device only","صوت وإشعار عند وصول أو جاهزية طلبية (على هذا الجهاز)":"Sound & alert when an order arrives or is ready (this device)","طلبية":"Order","آخر 3 أشهر":"Last 3 months","آخر سنة":"Last year","يوم أو فترة محددة:":"Specific day or period:","من":"From","إلى":"To","لعرض يوم واحد اختر نفس اليوم في الخانتين":"For a single day pick the same date in both","تاريخ الدين:":"Debt date:","الديون":"Debts","تحديث":"Refresh","تقرير PDF":"PDF report","دين جديد":"New debt","غير مسددة":"Unpaid","مسددة":"Paid","بحث بالاسم أو الرقم...":"Search by name or phone...","سجّل اسم المدين ورقمه (اختياري) والمبلغ وتاريخ الدين. سجل الديون لا يُحذف تلقائياً أبداً.":"Record the debtor's name, phone (optional), amount and date. Debts are never auto-deleted.","اسم المدين":"Debtor name","رقم الهاتف (اختياري)":"Phone (optional)","المبلغ (دينار)":"Amount (IQD)","تاريخ الدين":"Debt date","ملاحظة (اختياري)":"Note (optional)","تسديد":"Pay","تسديد دين":"Pay debt","المبلغ المسدد (دينار)":"Amount paid (IQD)","تاريخ التسديد":"Payment date","كامل المتبقي":"Full remaining","المبلغ":"Amount","المسدد":"Paid","المتبقي":"Remaining","مسدد ✓":"Settled ✓","إجمالي المتبقي":"Total remaining","ديون غير مسددة":"Unpaid debts","لا توجد ديون":"No debts","تعديل الدين":"Edit debt","طباعة / حفظ PDF":"Print / Save PDF","لحفظه PDF: اضغط الزر ثم اختر «حفظ كـ PDF» من نافذة الطباعة.":"To save as PDF: press the button, then choose “Save as PDF” in the print dialog.","قائمة الأسعار PDF":"Price list PDF","دين":"Debt","تم التحديث ✓":"Updated ✓","تم حفظ الدين":"Debt saved","تم التسديد":"Payment saved","اكتب اسم المدين":"Enter the debtor name","اكتب مبلغ الدين":"Enter the debt amount","اكتب المبلغ المسدد":"Enter the paid amount","وصلت طلبية جديدة":"New order arrived","نقل هذا الدين إلى المحذوفات؟":"Move this debt to trash?","شكل الوصلة":"Receipt design","اختر الشكل الذي يعجبك وعدّل النصوص والأعمدة، ثم اضغط معاينة لترى النتيجة.":"Pick a look, edit the texts and columns, then press Preview.","كلاسيك":"Classic","عصري":"Modern","جدول بإطار":"Bordered table","منقّط":"Dotted","مضغوط (يوفّر ورق)":"Compact (saves paper)","إجمالي كبير":"Big total","الأسماء والأرقام تحت اسم العلوة":"Names and numbers under the shop name","أضف اسم ورقم":"Add a name and number","نص أسفل الوصلة":"Footer text","عرض الورق":"Paper width","80 ملم (عادي)":"80 mm (standard)","58 ملم (صغير)":"58 mm (small)","حجم الكتابة":"Text size","صغير":"Small","عادي":"Normal","كبير":"Large","كبير جداً":"Extra large","الأسماء والأرقام تحت الاسم":"Names and numbers under the name","عمود العدد":"Count column","عمود سعر الكيلو":"Price-per-kg column","تفصيل المجموع والعمولة":"Subtotal & commission lines","معاينة الوصلة":"Preview receipt","تم تغيير شكل الوصلة":"Receipt design changed","إخفاء":"Hide","3 أشهر":"3 months","حذف المادة":"Delete item",
+"مانجو":"Mango","كيوي":"Kiwi","يوسفي":"Mandarin","جريب فروت":"Grapefruit","أفوكادو":"Avocado","جوز هند":"Coconut","اسم العميل":"Customer name","الحاسبة":"Calculator","الحاسبة السريعة":"Quick calculator","اسم العميل (اختياري)...":"Customer name (optional)...","شكل الخط":"Font style","اسم الفلاح (اتركه فارغاً لمادة عادية)":"Farmer name (leave empty for a normal item)","🚜 الفلاحين":"🚜 Farmers","كل الفلاحين":"All farmers","تصوير قائمة":"Scan list","ربط الطابعة (USB)":"Pair printer (USB)","نبّهني إذا الطابعة غير موصولة":"Warn me if printer is not connected","المواد من الصورة":"Items from photo","حفظ المحدد":"Save selected","إغلاق":"Close","خط الجهاز":"Device font","اكتب الوزن والسعر لكل سطر ويطلع المجموع، بدون حفظ فاتورة.":"Enter weight and price per line to get the total, without saving an invoice.","الوزن (كيلو)":"Weight (kg)","السعر":"Price","المجموع":"Total","إضافة سطر":"Add line","إضافة عمولة العلوة":"Add market commission","المجموع:":"Subtotal:","العمولة:":"Commission:","الإجمالي:":"Total:","نسخ النتيجة":"Copy result","الطباعة (على هذا الجهاز)":"Printing (this device)","طباعة الوصلة تلقائياً بعد «إخراج الوصلة»":"Auto-print after “Issue receipt”","إظهار الحاسبة السريعة على هذا الجهاز":"Show quick calculator on this device","＋ احفظ الاسم":"＋ Save name","انتظر":"Wait","جاري إرسال الوصلة للطابعة...":"Sending receipt to printer...","الفلاحين":"Farmers","فلاح جديد":"New farmer","اسم الفلاح":"Farmer name","بحث باسم الفلاح...":"Search farmer...","وصل جديد":"New receipt","دفعة للفلاح":"Payment to farmer","كشف حساب PDF":"Statement PDF","تقرير كل الفلاحين PDF":"All farmers PDF","المستحق للفلاح":"Owed to farmer","مجموع الوصولات (صافي)":"Total receipts (net)","المدفوع له":"Paid to him","عدد الوصولات":"Receipts count","عدد الفلاحين":"Farmers","مجموع المستحق لهم":"Total owed","قسم الفلاحين":"Farmers section","إظهار قسم الفلاحين على هذا الجهاز":"Show farmers section on this device","عمولة العلوة الافتراضية على الفلاح %":"Default commission on farmer %","وصل فلاح جديد":"New farmer receipt","عمولة العلوة على الفلاح % (تُخصم)":"Commission on farmer % (deducted)","عمولة العلوة (تُخصم):":"Commission (deducted):","الصافي للفلاح:":"Net to farmer:","حفظ الوصل وعرضه":"Save & show receipt","حفظ الدفعة":"Save payment","المبلغ المدفوع (دينار)":"Amount paid (IQD)","كامل المستحق":"Full amount owed","وصل فلاح رقم:":"Farmer receipt no:","الفلاح:":"Farmer:","عمولة العلوة (تُخصم)":"Commission (deducted)","عمولة العلوة":"Market commission","وصل مبيعات رقم:":"Sales receipt no:","اختر فلاحاً من القائمة أو أضف فلاحاً جديداً":"Pick a farmer or add a new one","وصل فلاح":"Farmer receipt","دفعة فلاح":"Farmer payment","فلاح":"Farmer","حفظ":"Save","كطلبية":"As order","بدون اسم شخص":"No person","الشخص المكلّف بتجهيزها":"Person in charge","اسم العامل...":"Worker name...","تم تحويل السلة إلى طلبية في تبويب الطلبيات":"Cart turned into an order (Orders tab)","السلة فارغة":"Cart is empty","سلة":"Cart","سلة محذوفة":"Deleted cart","الدخول مباشرة بدون اسم وكلمة سر على هذا الجهاز فقط":"Sign in directly without name/password on this device only","صوت وإشعار عند وصول أو جاهزية طلبية (على هذا الجهاز)":"Sound & alert when an order arrives or is ready (this device)","طلبية":"Order","آخر 3 أشهر":"Last 3 months","آخر سنة":"Last year","يوم أو فترة محددة:":"Specific day or period:","من":"From","إلى":"To","لعرض يوم واحد اختر نفس اليوم في الخانتين":"For a single day pick the same date in both","تاريخ الدين:":"Debt date:","الديون":"Debts","تحديث":"Refresh","تقرير PDF":"PDF report","دين جديد":"New debt","غير مسددة":"Unpaid","مسددة":"Paid","بحث بالاسم أو الرقم...":"Search by name or phone...","سجّل اسم المدين ورقمه (اختياري) والمبلغ وتاريخ الدين. سجل الديون لا يُحذف تلقائياً أبداً.":"Record the debtor's name, phone (optional), amount and date. Debts are never auto-deleted.","اسم المدين":"Debtor name","رقم الهاتف (اختياري)":"Phone (optional)","المبلغ (دينار)":"Amount (IQD)","تاريخ الدين":"Debt date","ملاحظة (اختياري)":"Note (optional)","تسديد":"Pay","تسديد دين":"Pay debt","المبلغ المسدد (دينار)":"Amount paid (IQD)","تاريخ التسديد":"Payment date","كامل المتبقي":"Full remaining","المبلغ":"Amount","المسدد":"Paid","المتبقي":"Remaining","مسدد ✓":"Settled ✓","إجمالي المتبقي":"Total remaining","ديون غير مسددة":"Unpaid debts","لا توجد ديون":"No debts","تعديل الدين":"Edit debt","طباعة / حفظ PDF":"Print / Save PDF","لحفظه PDF: اضغط الزر ثم اختر «حفظ كـ PDF» من نافذة الطباعة.":"To save as PDF: press the button, then choose “Save as PDF” in the print dialog.","قائمة الأسعار PDF":"Price list PDF","دين":"Debt","تم التحديث ✓":"Updated ✓","تم حفظ الدين":"Debt saved","تم التسديد":"Payment saved","اكتب اسم المدين":"Enter the debtor name","اكتب مبلغ الدين":"Enter the debt amount","اكتب المبلغ المسدد":"Enter the paid amount","وصلت طلبية جديدة":"New order arrived","نقل هذا الدين إلى المحذوفات؟":"Move this debt to trash?","شكل الوصلة":"Receipt design","اختر الشكل الذي يعجبك وعدّل النصوص والأعمدة، ثم اضغط معاينة لترى النتيجة.":"Pick a look, edit the texts and columns, then press Preview.","كلاسيك":"Classic","عصري":"Modern","جدول بإطار":"Bordered table","منقّط":"Dotted","مضغوط (يوفّر ورق)":"Compact (saves paper)","إجمالي كبير":"Big total","السطر تحت اسم العلوة":"Line under shop name","نص أسفل الوصلة":"Footer text","عرض الورق":"Paper width","80 ملم (عادي)":"80 mm (standard)","58 ملم (صغير)":"58 mm (small)","حجم الكتابة":"Text size","صغير":"Small","عادي":"Normal","كبير":"Large","كبير جداً":"Extra large","السطر تحت الاسم":"Line under name","عمود العدد":"Count column","عمود سعر الكيلو":"Price-per-kg column","تفصيل المجموع والعمولة":"Subtotal & commission lines","معاينة الوصلة":"Preview receipt","تم تغيير شكل الوصلة":"Receipt design changed","إخفاء":"Hide","3 أشهر":"3 months","حذف المادة":"Delete item",
 "سلة الطلبيات":"Orders cart","سلة الطلبيات (":"Orders cart (","السلة العادية":"Regular cart","إزالة":"Remove","إرسال لسلة الطلبيات":"Send to orders cart","في سلة الطلبيات ✓":"In orders cart ✓",
 "لا توجد طلبيات مرسلة. أرسلها من تبويب الطلبيات.":"No orders sent yet. Send them from the Orders tab.","تم إرسال الطلبية لسلة الطلبيات":"Order sent to the orders cart","أُزيلت الطلبية من سلة الطلبيات":"Order removed from the orders cart",
 "المحذوفات":"Trash","استرجاع":"Restore","حذف نهائي":"Delete permanently","إفراغ المحذوفات":"Empty trash","المحذوفات فارغة":"Trash is empty","نقل هذه الفاتورة إلى المحذوفات؟":"Move this invoice to the trash?","نقل هذه الطلبية إلى المحذوفات؟":"Move this order to the trash?",
@@ -5295,7 +5163,7 @@ ku: {
 "الموقع مفتوح كملف على جهازك، لذلك روابط الطلبيات لن تعمل على الأجهزة الأخرى. ارفع الملف على استضافة مجانية (مثل Netlify أو GitHub Pages) وافتح الموقع من رابطها لإرسال الطلبيات بين الجوال والكمبيوتر وهواتف العمال.":"ماڵپەر وەک فایلەک ل سەر ئامیرێ تە ڤەکریە، ژ بەر هندێ لینکێن داخوازان ل سەر ئامیرێن دی کار ناکەن. فایلێ ل سەر هۆستینگەکا بێبەرامبەر (وەک Netlify یان GitHub Pages) بار بکە و ماڵپەری ژ لینکا وێ ڤەکە.",
 "طماطم أحمر":"تەماتە","خيار هماداني":"خیار","بطاطا أربيل":"پەتاتە","بصل أحمر":"پیڤازێ سۆر","بصل أبيض":"پیڤازێ سپی","باذنجان":"بادنجان","خس":"خەس","جزر":"گەزەر",
 "تفاح أحمر":"سێڤێ سۆر","تفاح أصفر":"سێڤێ زەر","موز":"مووز","برتقال":"پورتەقال","رمان":"هەنار","ليمون":"لیمۆ","فلفل أخضر":"بیبەرێ سەوز","فلفل حار":"بیبەرێ تیژ","ثوم":"سیر",
-"لهانة":"کەرەم","ذرة":"گەنمەشامی","تمر":"خورما","فراولة":"فراولە","مانجو":"مانگۆ","كيوي":"کیوی","أناناس":"ئەنەناس","اسم العميل":"ناڤێ کڕیاری","الحاسبة":"ژمێرەر","الحاسبة السريعة":"ژمێرەرا بەزەر","الوزن (كيلو)":"کێش (کیلۆ)","السعر":"بها","المجموع":"کۆم","إضافة سطر":"ڕیزەکێ زێدە بکە","نسخ النتيجة":"کۆپیکرنا ئەنجامی","الطباعة (على هذا الجهاز)":"چاپکرن (ل سەر ڤی ئامیری)","＋ احفظ الاسم":"＋ ناڤی پاشکەفت بکە","الفلاحين":"جوتیار","فلاح جديد":"جوتیارەکێ نوی","اسم الفلاح":"ناڤێ جوتیاری","وصل جديد":"پسولەیا نوی","دفعة للفلاح":"دان بۆ جوتیاری","كشف حساب PDF":"کەشفا حسابی PDF","المستحق للفلاح":"یێ مفا بۆ جوتیاری","عدد الفلاحين":"ژمارا جوتیاران","قسم الفلاحين":"بەشێ جوتیاران","إظهار قسم الفلاحين على هذا الجهاز":"بەشێ جوتیاران ل سەر ڤی ئامیری نیشان بدە","الصافي للفلاح:":"پاقژ بۆ جوتیاری:","الفلاح:":"جوتیار:","وصل فلاح رقم:":"پسولەیا جوتیاری ژمارە:","وصل فلاح":"پسولەیا جوتیاری","دفعة فلاح":"دانا جوتیاری","فلاح":"جوتیار","كطلبية":"وەک داخواز","بدون اسم شخص":"ب بێ ناڤێ کەسی","الشخص المكلّف بتجهيزها":"ئەو کەسێ ئامادە دکەت","اسم العامل...":"ناڤێ کارکەری...","تم تحويل السلة إلى طلبية في تبويب الطلبيات":"سەبەتە بوو داخواز","سلة محذوفة":"سەبەتەیا هاتیە ژێبرن","الدخول مباشرة بدون اسم وكلمة سر على هذا الجهاز فقط":"چوونە ژوور ب ڕاستەوخۆ بێ ناڤ و پەیڤا نهێنی ل سەر ڤی ئامیری تنێ","آخر 3 أشهر":"٣ هەیڤێن دوماهیێ","آخر سنة":"ساڵا دوماهیێ","يوم أو فترة محددة:":"ڕۆژەک یان ماوەیەکا دیارکری:","من":"ژ","إلى":"هەتا","لعرض يوم واحد اختر نفس اليوم في الخانتين":"بۆ ڕۆژەکێ هەمان ڕێکەفت د هەردوو خانان دا هەلبژێرە","تاريخ الدين:":"ڕێکەفتا قەرزی:","الديون":"قەرز","تحديث":"نوێکرن","تقرير PDF":"ڕاپۆرتا PDF","دين جديد":"قەرزەکێ نوی","غير مسددة":"نەدایی","مسددة":"دایی","بحث بالاسم أو الرقم...":"ڤەکۆلین ب ناڤ یان ژمارێ...","اسم المدين":"ناڤێ قەرزداری","رقم الهاتف (اختياري)":"ژمارا تەلەفونێ (ئارەزوومەندانە)","المبلغ (دينار)":"بڕ (دینار)","تاريخ الدين":"ڕێکەفتا قەرزی","ملاحظة (اختياري)":"تێبینی (ئارەزوومەندانە)","تسديد":"دان","تسديد دين":"دانا قەرزی","المبلغ المسدد (دينار)":"بڕێ هاتیە دان (دینار)","تاريخ التسديد":"ڕێکەفتا دانێ","كامل المتبقي":"هەمی ما","المبلغ":"بڕ","المسدد":"دایی","المتبقي":"ماوە","مسدد ✓":"هاتە دان ✓","إجمالي المتبقي":"کۆما ماوەیی","ديون غير مسددة":"قەرزێن نەدایی","لا توجد ديون":"چ قەرز نینن","تعديل الدين":"دەستکاریکرنا قەرزی","طباعة / حفظ PDF":"چاپکرن / پاشکەفتکرنا PDF","قائمة الأسعار PDF":"لیستا بهایان PDF","دين":"قەرز","تم التحديث ✓":"هاتە نوێکرن ✓","تم حفظ الدين":"قەرز هاتە پاشکەفتکرن","تم التسديد":"دان هاتە تۆمارکرن","وصلت طلبية جديدة":"داخوازەکا نوی هات","شكل الوصلة":"شێوەیێ پسولێ","اختر الشكل الذي يعجبك وعدّل النصوص والأعمدة، ثم اضغط معاينة لترى النتيجة.":"شێوەیەکی هەلبژێرە، نڤیسین و ستوونان دەستکاری بکە، پاشی پەستا ل نیشاندانێ بکە.","كلاسيك":"کلاسیک","عصري":"مۆدێرن","جدول بإطار":"خشتە ب چارچووڤە","منقّط":"نوقتەنوقتە","مضغوط (يوفّر ورق)":"ب کێمی (کاغەزێ پاراستن)","إجمالي كبير":"کۆما مەزن","الأسماء والأرقام تحت اسم العلوة":"ناڤ و ژمارە ل بن ناڤێ بازارێ","أضف اسم ورقم":"ناڤ و ژمارەیەکێ زێدە بکە","نص أسفل الوصلة":"نڤیسینا بنێ پسولێ","عرض الورق":"پانیا کاغەزێ","80 ملم (عادي)":"٨٠ مم (ئاسایی)","58 ملم (صغير)":"٥٨ مم (بچویک)","حجم الكتابة":"مەزناهیا نڤیسینێ","صغير":"بچویک","عادي":"ئاسایی","كبير":"مەزن","كبير جداً":"گەلەک مەزن","الأسماء والأرقام تحت الاسم":"ناڤ و ژمارە ل بن ناڤی","عمود العدد":"ستوونا ژمارێ","عمود سعر الكيلو":"ستوونا بهایێ کیلۆیێ","تفصيل المجموع والعمولة":"ورديکارییا کۆم و کومیسیۆنێ","معاينة الوصلة":"نیشاندانا پسولێ","تم تغيير شكل الوصلة":"شێوەیێ پسولێ هاتە گوهورین","إخفاء":"ڤەشارتن","3 أشهر":"٣ هەیڤ","حذف المادة":"ژێبرنا کەرەستێ",
+"لهانة":"کەرەم","ذرة":"گەنمەشامی","تمر":"خورما","فراولة":"فراولە","مانجو":"مانگۆ","كيوي":"کیوی","أناناس":"ئەنەناس","اسم العميل":"ناڤێ کڕیاری","الحاسبة":"ژمێرەر","الحاسبة السريعة":"ژمێرەرا بەزەر","الوزن (كيلو)":"کێش (کیلۆ)","السعر":"بها","المجموع":"کۆم","إضافة سطر":"ڕیزەکێ زێدە بکە","نسخ النتيجة":"کۆپیکرنا ئەنجامی","الطباعة (على هذا الجهاز)":"چاپکرن (ل سەر ڤی ئامیری)","＋ احفظ الاسم":"＋ ناڤی پاشکەفت بکە","الفلاحين":"جوتیار","فلاح جديد":"جوتیارەکێ نوی","اسم الفلاح":"ناڤێ جوتیاری","وصل جديد":"پسولەیا نوی","دفعة للفلاح":"دان بۆ جوتیاری","كشف حساب PDF":"کەشفا حسابی PDF","المستحق للفلاح":"یێ مفا بۆ جوتیاری","عدد الفلاحين":"ژمارا جوتیاران","قسم الفلاحين":"بەشێ جوتیاران","إظهار قسم الفلاحين على هذا الجهاز":"بەشێ جوتیاران ل سەر ڤی ئامیری نیشان بدە","الصافي للفلاح:":"پاقژ بۆ جوتیاری:","الفلاح:":"جوتیار:","وصل فلاح رقم:":"پسولەیا جوتیاری ژمارە:","وصل فلاح":"پسولەیا جوتیاری","دفعة فلاح":"دانا جوتیاری","فلاح":"جوتیار","كطلبية":"وەک داخواز","بدون اسم شخص":"ب بێ ناڤێ کەسی","الشخص المكلّف بتجهيزها":"ئەو کەسێ ئامادە دکەت","اسم العامل...":"ناڤێ کارکەری...","تم تحويل السلة إلى طلبية في تبويب الطلبيات":"سەبەتە بوو داخواز","سلة محذوفة":"سەبەتەیا هاتیە ژێبرن","الدخول مباشرة بدون اسم وكلمة سر على هذا الجهاز فقط":"چوونە ژوور ب ڕاستەوخۆ بێ ناڤ و پەیڤا نهێنی ل سەر ڤی ئامیری تنێ","آخر 3 أشهر":"٣ هەیڤێن دوماهیێ","آخر سنة":"ساڵا دوماهیێ","يوم أو فترة محددة:":"ڕۆژەک یان ماوەیەکا دیارکری:","من":"ژ","إلى":"هەتا","لعرض يوم واحد اختر نفس اليوم في الخانتين":"بۆ ڕۆژەکێ هەمان ڕێکەفت د هەردوو خانان دا هەلبژێرە","تاريخ الدين:":"ڕێکەفتا قەرزی:","الديون":"قەرز","تحديث":"نوێکرن","تقرير PDF":"ڕاپۆرتا PDF","دين جديد":"قەرزەکێ نوی","غير مسددة":"نەدایی","مسددة":"دایی","بحث بالاسم أو الرقم...":"ڤەکۆلین ب ناڤ یان ژمارێ...","اسم المدين":"ناڤێ قەرزداری","رقم الهاتف (اختياري)":"ژمارا تەلەفونێ (ئارەزوومەندانە)","المبلغ (دينار)":"بڕ (دینار)","تاريخ الدين":"ڕێکەفتا قەرزی","ملاحظة (اختياري)":"تێبینی (ئارەزوومەندانە)","تسديد":"دان","تسديد دين":"دانا قەرزی","المبلغ المسدد (دينار)":"بڕێ هاتیە دان (دینار)","تاريخ التسديد":"ڕێکەفتا دانێ","كامل المتبقي":"هەمی ما","المبلغ":"بڕ","المسدد":"دایی","المتبقي":"ماوە","مسدد ✓":"هاتە دان ✓","إجمالي المتبقي":"کۆما ماوەیی","ديون غير مسددة":"قەرزێن نەدایی","لا توجد ديون":"چ قەرز نینن","تعديل الدين":"دەستکاریکرنا قەرزی","طباعة / حفظ PDF":"چاپکرن / پاشکەفتکرنا PDF","قائمة الأسعار PDF":"لیستا بهایان PDF","دين":"قەرز","تم التحديث ✓":"هاتە نوێکرن ✓","تم حفظ الدين":"قەرز هاتە پاشکەفتکرن","تم التسديد":"دان هاتە تۆمارکرن","وصلت طلبية جديدة":"داخوازەکا نوی هات","شكل الوصلة":"شێوەیێ پسولێ","اختر الشكل الذي يعجبك وعدّل النصوص والأعمدة، ثم اضغط معاينة لترى النتيجة.":"شێوەیەکی هەلبژێرە، نڤیسین و ستوونان دەستکاری بکە، پاشی پەستا ل نیشاندانێ بکە.","كلاسيك":"کلاسیک","عصري":"مۆدێرن","جدول بإطار":"خشتە ب چارچووڤە","منقّط":"نوقتەنوقتە","مضغوط (يوفّر ورق)":"ب کێمی (کاغەزێ پاراستن)","إجمالي كبير":"کۆما مەزن","السطر تحت اسم العلوة":"ڕیزا بن ناڤێ بازارێ","نص أسفل الوصلة":"نڤیسینا بنێ پسولێ","عرض الورق":"پانیا کاغەزێ","80 ملم (عادي)":"٨٠ مم (ئاسایی)","58 ملم (صغير)":"٥٨ مم (بچویک)","حجم الكتابة":"مەزناهیا نڤیسینێ","صغير":"بچویک","عادي":"ئاسایی","كبير":"مەزن","كبير جداً":"گەلەک مەزن","السطر تحت الاسم":"ڕیزا بن ناڤی","عمود العدد":"ستوونا ژمارێ","عمود سعر الكيلو":"ستوونا بهایێ کیلۆیێ","تفصيل المجموع والعمولة":"ورديکارییا کۆم و کومیسیۆنێ","معاينة الوصلة":"نیشاندانا پسولێ","تم تغيير شكل الوصلة":"شێوەیێ پسولێ هاتە گوهورین","إخفاء":"ڤەشارتن","3 أشهر":"٣ هەیڤ","حذف المادة":"ژێبرنا کەرەستێ",
 "سلة الطلبيات":"سەبەتەیا داخوازان","سلة الطلبيات (":"سەبەتەیا داخوازان (","السلة العادية":"سەبەتەیا ئاسایی","إزالة":"لابرن","إرسال لسلة الطلبيات":"ناردن بۆ سەبەتەیا داخوازان","في سلة الطلبيات ✓":"د سەبەتەیا داخوازان دایە ✓",
 "لا توجد طلبيات مرسلة. أرسلها من تبويب الطلبيات.":"چ داخواز نەهاتینە ناردن. ژ تابا داخوازان بنێرە.","تم إرسال الطلبية لسلة الطلبيات":"داخواز بۆ سەبەتەیا داخوازان هاتە ناردن","أُزيلت الطلبية من سلة الطلبيات":"داخواز ژ سەبەتەیا داخوازان هاتە لابرن",
 "المحذوفات":"یێن هاتینە ژێبرن","استرجاع":"ڤەگەڕاندن","حذف نهائي":"ژێبرنا هەمیشەیی","إفراغ المحذوفات":"ڤالاکرنا یێن هاتینە ژێبرن","المحذوفات فارغة":"چ تشت د ڤێ دا نینن","نقل هذه الفاتورة إلى المحذوفات؟":"ئەڤ پسولە بۆ یێن هاتینە ژێبرن بهێتە گوهاستن؟","نقل هذه الطلبية إلى المحذوفات؟":"ئەڤ داخواز بۆ یێن هاتینە ژێبرن بهێتە گوهاستن؟",
@@ -5403,7 +5271,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['tabPassH', 'delPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'devSec', 'autoUpdMin', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'devSec', 'autoUpdMin', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -5797,9 +5665,9 @@ async function reportToPdf(btn) {
     } catch (e) { showToast('تعذّر إنشاء PDF، جرّب زر الطباعة', true); }
     finally { if (btn) btn.classList.remove('opacity-60'); }
 }
-async function drawReceiptCanvas(inv, st0, z0) {   // للصور المصغّرة: st0 شكل معيّن بدل المختار، z0 تكبير الكتابة
+async function drawReceiptCanvas(inv) {
     try { await document.fonts.ready; } catch (e) {}
-    const wmm = settings.rWidth || 80, W = Math.round(wmm * 8), fs = Math.round((settings.rFont || 13) * 2.1 * (z0 || 1)), lh = Math.round(fs * 1.45), P = 18, st = st0 || settings.rStyle || 'classic';
+    const wmm = settings.rWidth || 80, W = Math.round(wmm * 8), fs = Math.round((settings.rFont || 13) * 2.1), lh = Math.round(fs * 1.45), P = 18, st = settings.rStyle || 'classic';
     const cv = document.createElement('canvas'); cv.width = W; cv.height = 6000; const ctx = cv.getContext('2d'); if (arOn()) { const ft = ctx.fillText.bind(ctx); ctx.fillText = (t, ...a) => ft(arD(t), ...a); }
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, 6000); ctx.direction = 'rtl'; ctx.textBaseline = 'top';
     let y = P; const R = W - P, F = (w, k) => (w || 600) + ' ' + (k || fs) + 'px ' + PDF_FONT;
@@ -5810,7 +5678,7 @@ async function drawReceiptCanvas(inv, st0, z0) {   // للصور المصغّر�
     if (st === 'photo') { try { const pim = document.querySelector('#p-photo img'); if (pim) { if (!pim.complete) await new Promise(r => { pim.onload = r; pim.onerror = r; }); const s = Math.round(30 * W / wmm), x = Math.round((W - s) / 2), cx = x + s / 2, cy = y + 10 + s / 2; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s / 2 - 12, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(pim, x + 12, y + 22, s - 24, s - 24); ctx.restore(); ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, s / 2 - 3, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, s / 2 + 8, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(P, cy); ctx.lineTo(x - 18, cy); ctx.moveTo(x + s + 18, cy); ctx.lineTo(W - P, cy); ctx.stroke(); y += s + 32; } } catch (e) {} }
     if (st === 'modern') { ctx.fillStyle = '#111'; ctx.fillRect(P - 8, y - 8, W - 2 * P + 16, Math.round(fs * 3.6)); y += 2; center(settings.shop, F(900, Math.round(fs * 1.5)), '#fff'); if (settings.rShowSub !== false && settings.rSub) center(settings.rSub, F(800, fs + 3), '#ddd'); y += 14; }
     else { center(settings.shop, F(900, Math.round(fs * 1.5))); if (settings.rShowSub !== false && settings.rSub) center(settings.rSub, F(800, fs + 3)); y += 4; line(st === 'dotted', st === 'big' ? 4 : 3); }
-    const L = kindLabels(inv); center(L.title + ' #' + inv.id, F(800)); center('التاريخ: ' + enD(inv.date), F(600, fs - 2)); if ((lastCopy && !st0) || inv.copyOf) center(inv.copyOf ? '— نسخة (منسوخ) من #' + inv.copyOf + ' —' : '— نسخة (منسوخ) —', F(900));
+    const L = kindLabels(inv); center(L.title + ' #' + inv.id, F(800)); center('التاريخ: ' + enD(inv.date), F(600, fs - 2)); if (lastCopy || inv.copyOf) center(inv.copyOf ? '— نسخة (منسوخ) من #' + inv.copyOf + ' —' : '— نسخة (منسوخ) —', F(900));
     ctx.font = F(700); ctx.textAlign = 'right'; ctx.fillStyle = '#000'; ctx.fillText(L.cust + ' ' + inv.customer, R, y); y += lh;
     const w = ('writer' in inv) ? inv.writer : settings.writer; if (w) { ctx.fillText('محاسب: ' + w, R, y); y += lh; }
     if (inv.debtLeft && !inv.debtor && !(inv.recv > 0)) { ctx.fillText('الدين الباقي: ' + fmt(inv.debtLeft) + ' د.ع', R, y); y += lh; }
@@ -5841,7 +5709,7 @@ async function drawReceiptCanvas(inv, st0, z0) {   // للصور المصغّر�
     try { const lk = settings.rQrOn === false ? '' : (settings.rLink || '').trim(), qm = lk ? qrMake(lk) : null; if (qm) { y += 8; if (settings.rLinkTxt) center(settings.rLinkTxt, F(700, fs - 2)); const n = qm.length + 6, cs = Math.max(2, Math.floor(W * ((settings.rQrSize || 22) / wmm) / n)), qs = cs * n, qx = Math.round((W - qs) / 2); ctx.fillStyle = '#000'; qm.forEach((r, yy) => r.forEach((v, xx) => { if (v) ctx.fillRect(qx + (xx + 3) * cs, y + (yy + 3) * cs, cs, cs); })); y += qs + 4; } } catch (e) {}
     y += P;
     const out = document.createElement('canvas'); out.width = W; out.height = Math.min(6000, Math.ceil(y)); const oc = out.getContext('2d');
-    oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, out.height); oc.drawImage(cv, 0, 0); cv.width = cv.height = 0;   // الآيفون إله حد لذاكرة الرسم
+    oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, out.height); oc.drawImage(cv, 0, 0);
     if (st === 'boxed' || st === 'photo') { oc.strokeStyle = '#000'; oc.lineWidth = 4; oc.strokeRect(4, 4, W - 8, out.height - 8); }
     return out;
 }
@@ -10643,8 +10511,21 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
 #printable-receipt.rs-big #p-grand-row span:first-child{font-size:.85em !important}
 </style>
 <script>
-/* rstyles2: الصورة/PDF/المعاينة تطلع بنفس شكل الوصلة بالضبط */
+/* rstyles2: أشكال وصلات جديدة + الصورة/PDF/المعاينة تطلع بنفس شكل الوصلة بالضبط */
 (function(){
+  var NEW = [['list', '📋 قائمة واضحة'], ['ticket', '🎫 تذكرة'], ['bold', '🔠 خط كبير'], ['formal', '🧾 رسمي']];
+  function btns(){
+    var box = document.getElementById('rstyle-btns'); if (!box) return;
+    NEW.forEach(function(s){
+      if (box.querySelector('[data-st="' + s[0] + '"]')) return;
+      var b = document.createElement('button'); b.className = 'r-style-btn'; b.dataset.st = s[0]; b.textContent = s[1];
+      b.setAttribute('onclick', "setRStyle('" + s[0] + "')"); box.appendChild(b);
+    });
+    var cur = (typeof settings !== 'undefined' && settings.rStyle) || 'classic';
+    box.querySelectorAll('.r-style-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.st === cur); });
+  }
+  setInterval(function(){ try { btns(); } catch (e) {} }, 1200);
+
   try { if (typeof updateReceiptPreview === 'function') setTimeout(updateReceiptPreview, 2500); } catch (e) {}
 })();
 </script>
@@ -10665,11 +10546,11 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
     boxed:   { outer: true, grid: true, headBot: 'double', fin: 'outline', bigNums: true, dblTot: true },
     pos:     { headSplit: true, bigNums: true, headBot: 'dash', list: true, listDash: true, sep: 'dash', dash: true, fin: 'plain', finK: 1.5 }
   };
-  window.drawReceiptCanvas = async function(inv, st0, z0){
-    var st = st0 || (settings && settings.rStyle) || 'classic', C = CFG[st];
+  window.drawReceiptCanvas = async function(inv){
+    var st = (settings && settings.rStyle) || 'classic', C = CFG[st];
     if (!C) return orig.apply(this, arguments);
     try { await document.fonts.ready; } catch (e) {}
-    var wmm = settings.rWidth || 80, W = Math.round(wmm * 8), fs = Math.round((settings.rFont || 13) * 2.1 * (C.k || 1) * (z0 || 1)), lh = Math.round(fs * (C.lh || 1.45)), P = 18, WB = C.w || 600;
+    var wmm = settings.rWidth || 80, W = Math.round(wmm * 8), fs = Math.round((settings.rFont || 13) * 2.1 * (C.k || 1)), lh = Math.round(fs * (C.lh || 1.45)), P = 18, WB = C.w || 600;
     var cv = document.createElement('canvas'); cv.width = W; cv.height = 7000; var ctx = cv.getContext('2d');
     if (arOn()) { var ft = ctx.fillText.bind(ctx); ctx.fillText = function(t){ var a = Array.prototype.slice.call(arguments, 1); return ft.apply(null, [arD(String(t))].concat(a)); }; }
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, 7000); ctx.direction = 'rtl'; ctx.textBaseline = 'top';
@@ -10713,7 +10594,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
       if (C.headBot === 'double') { line(3); y += 6; line(1.5); y += 10; }
       else { hr(C.headBot === 'solid4' ? 4 : C.headBot === 'solid1' ? 1.5 : C.headBot === 'dash' ? 2 : 3, C.headBot === 'dash', 10); }
     }
-    if ((lastCopy && !st0) || inv.copyOf) center(inv.copyOf ? '— نسخة (منسوخ) من #' + inv.copyOf + ' —' : '— نسخة (منسوخ) —', F(900));
+    if (lastCopy || inv.copyOf) center(inv.copyOf ? '— نسخة (منسوخ) من #' + inv.copyOf + ' —' : '— نسخة (منسوخ) —', F(900));
     // ---- المشتري ----
     var info = function(lbl, val, big){ ctx.textAlign = 'right'; ctx.fillStyle = '#000'; ctx.font = F(700, fs - 1); var lw = ctx.measureText(lbl + ' ').width; ctx.fillText(lbl + ' ', R, y + (big ? 3 : 0)); ctx.font = F(900, big ? Math.round(fs * 1.2) : fs); ctx.fillText(val, R - lw, y); y += Math.round((big ? fs * 1.2 : fs) * 1.45); };
     info(L.cust, inv.customer, true);
@@ -10776,7 +10657,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
     try { var lk = settings.rQrOn === false ? '' : (settings.rLink || '').trim(), qm = lk ? qrMake(lk) : null; if (qm) { y += 8; if (settings.rLinkTxt) center(settings.rLinkTxt, F(700, fs - 2)); var n = qm.length + 6, cs = Math.max(2, Math.floor(W * ((settings.rQrSize || 22) / wmm) / n)), qs = cs * n, qx = Math.round((W - qs) / 2); ctx.fillStyle = '#000'; qm.forEach(function(r, yy){ r.forEach(function(v, xx){ if (v) ctx.fillRect(qx + (xx + 3) * cs, y + (yy + 3) * cs, cs, cs); }); }); y += qs + 4; } } catch (e) {}
     y += P;
     var out = document.createElement('canvas'); out.width = W; out.height = Math.min(7000, Math.ceil(y)); var oc = out.getContext('2d');
-    oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, out.height); oc.drawImage(cv, 0, 0); cv.width = cv.height = 0;   // الآيفون إله حد لذاكرة الرسم
+    oc.fillStyle = '#fff'; oc.fillRect(0, 0, W, out.height); oc.drawImage(cv, 0, 0);
     if (C.outer) { oc.strokeStyle = '#000'; oc.lineWidth = 4; oc.strokeRect(4, 4, W - 8, out.height - 8); }
     return out;
   };
@@ -10809,6 +10690,10 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
 #printable-receipt.rs-pos .mt-4{border-top:2px dashed #000 !important}
 #printable-receipt.rs-pos #p-tot div.r-final{border-top:6px double #000 !important;font-size:1.65em !important}
 </style>
+<script>
+/* posbtn: زر الوصلة العالمية */
+(function(){ function f(){ var box=document.getElementById('rstyle-btns'); if(!box) return; if(!box.querySelector('[data-st="pos"]')){ var b=document.createElement('button'); b.className='r-style-btn'; b.dataset.st='pos'; b.textContent='🌍 الوصلة العالمية'; b.setAttribute('onclick',"setRStyle('pos')"); box.insertBefore(b, box.firstChild); } var cur=(typeof settings!=='undefined'&&settings.rStyle)||'classic'; box.querySelectorAll('.r-style-btn').forEach(function(x){ x.classList.toggle('active', x.dataset.st===cur); }); } setInterval(function(){ try{f();}catch(e){} },1200); })();
+</script>
 <style id="nums-css">
 /* أرقام عريضة وكبيرة بـ«جدول بإطار» */
 #printable-receipt.rs-boxed .r-tbl tbody td{font-weight:900 !important}
@@ -13482,9 +13367,6 @@ html[data-tl][data-tl][data-tl][data-tl][data-neon] body #app-owner main :is(inp
 #rstyle-new{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;width:100%;margin-bottom:10px}#rstyle-new button{border:3px solid #cbd5e1;border-radius:14px;background:#fff;color:#0f172a;font-weight:900;font-size:13px;overflow:hidden;padding:0 0 6px}#rstyle-new button.on{border-color:#16b364}#rstyle-new i{display:block;height:150px;background:#fff center top/100% auto no-repeat;margin-bottom:5px;border-bottom:1px solid #cbd5e1}
 @media print{#modal-receipt,#modal-receipt *{animation:none!important;transition:none!important}#modal-receipt,#modal-receipt>div,#printable-receipt{opacity:1!important}}
 #rstyle-new h4{grid-column:1/-1;margin:4px 0 0;font-size:14px;font-weight:900}
-#printable-receipt #p-sub,.q7 .sub{white-space:pre-line}
-.tel-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:7px;margin-bottom:7px}.tel-r input{min-width:0;height:44px;padding:0 10px;border-radius:10px;font-size:16px;font-weight:700}.tel-r .tel-p{text-align:center}
-.tel-x{height:44px;border-radius:10px;border:1.5px solid rgba(239,68,68,.55);color:#ef4444}.tel-add{height:42px;padding:0 14px;border-radius:10px;background:#15803d;color:#fff;font-size:13px;font-weight:800}
 /* ---- x1..x7: جدول بإطار، كتابة بس ---- */
 .q7.xt .bx{border:2.5px solid #000;margin-top:6px}.q7.xt .r{display:grid;border-bottom:1.5px solid #000;break-inside:avoid;page-break-inside:avoid}.q7.xt .bx>.r:last-child,.q7.xt .im>.r:last-child{border-bottom:0}
 .q7.xt .c{display:flex;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;gap:0 4px;padding:3px 3px;border-left:1.5px solid #000;min-width:0;font-weight:900}.q7.xt .c:last-child{border-left:0}
@@ -13865,41 +13747,11 @@ html.dark body #app-owner#app-owner main .fs-day{background:#4a3410!important;co
   S.onMark(); S.card(true); try { refreshOrders(); } catch (e) {}
 })();
 </script>
-<style id="tz-css">
-/* المحذوفات: كل شي بشكله */
-.tzg{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}
-.tz,#tz-full{--bx:var(--k-cd,#fff);--tx:var(--k-tx,#0f172a);--mu:var(--k-mu,#475569)}.dark .tz,.dark #tz-full{--bx:var(--k-cd,#1e293b);--tx:var(--k-tx,#f1f5f9);--mu:var(--k-mu,#b6c2d4)}
-.tz{display:flex;flex-direction:column;min-width:0;border-radius:16px;overflow:hidden;background:var(--bx);color:var(--tx);border:2px solid var(--tn)}
-.tz-h{display:flex;align-items:center;justify-content:space-between;gap:6px;height:44px;flex:none;padding-inline-start:10px;background:var(--tn);color:#fff}.tz-h b{font-size:14.5px;font-weight:900;white-space:nowrap}.tz-h i{margin-left:3px}
-.tz-c,.tz-x{flex:none;width:46px;height:44px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
-.tz-c::before{content:"";width:26px;height:26px;border-radius:50%;border:2.5px solid #fff;background:rgba(0,0,0,.22) center/74% no-repeat}
-.tz.on .tz-c::before{background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.5 5.5L20 6.5'/%3E%3C/svg%3E")}
-.tz.on{box-shadow:0 0 0 4px #22c55e}
-.tz-v{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:212px;flex:none;overflow:hidden;background:#fff;color:#0f172a;text-align:right;border-bottom:1.5px solid rgba(148,163,184,.45)}.tz-v>*{display:block;flex:none;width:100%}
-.tz-r{min-height:212px;background:repeating-linear-gradient(#fff 0 17px,#e8edf3 17px 24px)}.tz-r[src]{background:#fff}
-.tz-o{padding:9px 9px 0}.tz-o strong{display:block;font-size:15.5px;font-weight:900;line-height:1.35;padding-bottom:5px;border-bottom:2px solid #0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tz-l{display:flex;align-items:center;gap:6px;min-height:32px;padding:1px 0;border-bottom:1px dashed rgba(100,116,139,.5);font-size:12.5px;line-height:1.3}.tz-l u{flex:none;display:flex;text-decoration:none}.tz-l b{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tz-l em{flex:none;font-style:normal;font-weight:800;font-size:11.5px;text-align:left}.tz-l em span{display:block;line-height:1.3}
-.tzg>.tz-more{grid-column:1/-1;color:var(--k-tx,inherit)}.tz-more{display:block;text-align:center;padding:6px 0;font-size:12.5px;font-weight:800;color:inherit}
-.tz-v>.tz-p,.tz-v>.tz-n{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:8px}.tz-p b{font-size:17px;font-weight:900}
-.tz-v>.tz-ps{height:100%;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;padding:10px 6px}.tz-ps u{text-decoration:none;display:flex;font-size:17px;font-weight:900}
-.tz-v>.tz-n{gap:1px}.tz-n small{font-size:13px;font-weight:800;color:#475569}.tz-n b{font-size:27px;font-weight:900;line-height:1.3;color:var(--tn)}.tz-n b.tz-nm{font-size:20px;color:#0f172a}.tz-n>i{font-size:52px;color:var(--tn);margin-bottom:6px}.tz-n .tz-s{margin-top:7px;font-size:12px}
-.tz-i{display:flex;flex-direction:column;gap:1px;padding:9px 10px 0;min-width:0}.tz-i b{font-size:15.5px;font-weight:900;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.tz-i strong{font-size:15px;font-weight:900}.tz-i small{font-size:11.5px;font-weight:700;color:var(--mu);line-height:1.5}.tz-i .tz-left{color:#ef4444}
-.tz-a{display:flex;gap:7px;padding:9px 10px 10px;margin-top:auto}.tz-back,.tz-del,.tz-q{min-height:44px;padding:0 12px;border-radius:11px;font-size:13.5px;font-weight:900;white-space:nowrap}.tz-back{flex:1;background:#15803d;color:#fff}.tz-del{background:#dc2626;color:#fff}.tz-a .tz-del{min-width:46px}.tz-a .tz-back{padding:0 6px}
-.tz-sel .tz-a{display:none}.tz-sel .tz-i{padding-bottom:10px}
-.tz-fl{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 10px;padding:2px 12px}.tz-g{flex:none;min-height:42px;padding:0 14px;border-radius:99px;font-size:13.5px;font-weight:800;background:var(--k-bt,#fff);color:var(--k-tx,#0f172a);border:2px solid var(--k-bl,#94a3b8)}.dark .tz-g{background:var(--k-bt,#1e293b);color:var(--k-tx,#f1f5f9)}.tz-g b{font-weight:900;margin-right:3px}.tz-g.on,.dark .tz-g.on{background:#15803d;color:#fff;border-color:#4ade80}
-#tz-bar{position:sticky;top:-13px;z-index:6;display:flex;align-items:center;gap:8px;min-height:52px;margin-bottom:10px;padding:4px 10px;border-radius:14px;background:var(--k-pn,#eef2f7);color:var(--k-tx,#0f172a);border:1.5px solid var(--k-bl,#cbd5e1);font-size:13.5px;font-weight:800}.dark #tz-bar{background:var(--k-pn,#0f172a);color:var(--k-tx,#f1f5f9)}#tz-bar>:first-child{flex:1;min-width:0}#tz-bar>b{white-space:nowrap}#tz-bar :is(.tz-back,.tz-del){flex:none;padding:0 10px}#tz-bar.on{border-color:#22c55e;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-.tz-q{background:rgba(148,163,184,.28);color:inherit}.tz-next{width:100%;min-height:48px;margin-top:14px;border-radius:14px;font-weight:900;background:var(--k-bt,#e2e8f0);color:var(--k-tx,#0f172a);border:1.5px solid var(--k-bl,#94a3b8)}.dark .tz-next{background:var(--k-bt,#1e293b);color:var(--k-tx,#f1f5f9)}
-#tz-full{background:var(--bx);color:var(--tx);scrollbar-width:thin}#tz-full .tz-h{position:sticky;top:0}#tz-full .tz-i b{font-size:20px}#tz-full .tz-w{padding:8px 12px}#tz-full .tz-l{font-size:15px;padding:7px 0}#tz-full .tz-l b{white-space:normal}#tz-full .tz-l em{font-size:14px}#tz-full .tz-l em span{display:inline-block;margin-right:12px}#tz-full .tz-v{border-radius:12px;height:190px}
-.tz-f{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed rgba(148,163,184,.5);font-size:14px;font-weight:700}
-html[data-pg] #tz-bar{top:-21px}
-@media (min-width:640px){.tzg{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:16px}.tz-v{height:250px}.tz-r{min-height:250px}}
-</style>
 <script id="receipts7-js">
 /* receipts7: سبع وصلات جديدة. نفس الـHTML ينطبع ونفسه ينرسم صورة وPDF */
 (function(){
   var BOX = [['x1', 'جدول سميك'], ['x2', 'الاسم بسطر'], ['x3', 'دفتر مرقّم'], ['x4', 'الاسم أسود'], ['x5', 'مربعات'], ['x6', 'رسمي'], ['x7', 'المبلغ كبير']];
   var NEW = [['m1', 'السوق'], ['m2', 'بالصور'], ['m3', 'الميزان'], ['m4', 'الصندوق'], ['m5', 'زخرفة'], ['m6', 'الختم'], ['m7', 'المبلغ أول']];
-  var OLD = [['boxed', 'جدول بإطار'], ['pos', 'الوصلة العالمية'], ['classic', 'كلاسيك'], ['modern', 'عصري'], ['dotted', 'منقّط'], ['compact', 'مضغوط'], ['big', 'إجمالي كبير'], ['list', 'قائمة واضحة'], ['ticket', 'تذكرة'], ['bold', 'خط كبير'], ['formal', 'رسمي'], ['photo', 'بالصورة']];
   function isN(s){ return /^[mx][1-7]$/.test(s || ''); }
   var E = esc, cur = 'د.ع', num = function(v){ return Number(v) || 0; };
   // صورة المادة بالأبيض والأسود حتى تنطبع واضحة على الحرارية
@@ -14035,33 +13887,16 @@ html[data-pg] #tz-bar{top:-21px}
     var h = document.createElement('div'); h.className = 'q7host'; h.style.setProperty('--rfs', ((settings.rFont || 13) * 1.22) + 'px'); h.style.padding = '0 8px'; var d = make(inv, st); h.appendChild(d); document.body.appendChild(h);
     try { return await paint(h, S || 3); } finally { h.remove(); }
   }
-  var oD = window.drawReceiptCanvas; window.drawReceiptCanvas = async function(inv, st0){ var st = st0 || settings.rStyle; if (!isN(st)) return oD.apply(this, arguments); try { return await shot(inv, st, 3); } catch (e) { console.error(e); return oD.apply(this, arguments); } };
+  var oD = window.drawReceiptCanvas; window.drawReceiptCanvas = async function(inv){ var st = settings.rStyle; if (!isN(st)) return oD.apply(this, arguments); try { return await shot(inv, st, 3); } catch (e) { console.error(e); return oD.apply(this, arguments); } };
   window.q7shot = shot;
-
-  // ---- صورة مصغّرة لأي وصلة بأي شكل (للإعدادات والمحذوفات) ----
-  window.receiptPic = async function(inv, st, w, z){
-    st = st || settings.rStyle || 'classic'; w = w || 330; var c = isN(st) ? await shot(inv, st, 1.2) : await drawReceiptCanvas(inv, st, z);
-    var h = Math.min(c.height, Math.round(c.width * 1.75)), t = document.createElement('canvas'); t.width = w; t.height = Math.max(1, Math.round(h * w / c.width));
-    var x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, c.width, h, 0, 0, t.width, t.height);
-    var u = t.toDataURL('image/jpeg', .85); c.width = c.height = t.width = t.height = 0; return u;
-  };
 
   // ---- أزرار الاختيار بصورة لكل شكل ----
   var TH = {}, busy = 0;
-  // إذا تغيّر الاسم أو الأرقام أو الأعمدة، الصور تنرسم من جديد
-  function sig(){ return JSON.stringify(['shop', 'writer', 'rate', 'rSub', 'rShowSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrOn', 'rQrSize', 'rWidth', 'rFont', 'rShowBags', 'rShowPrice', 'rShowBreak', 'rArDigits'].map(function(k){ return settings[k]; })); }
-  window.receiptSig = sig;
-  function mark(){ var g = document.getElementById('rstyle-new'), st = settings.rStyle || 'classic'; if (g) g.querySelectorAll('button').forEach(function(b){ var on = b.dataset.st === st; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
-  window.rstyleMark = mark;
   function btns(){
     var bx = document.getElementById('rstyle-btns'); if (!bx) return; var g = document.getElementById('rstyle-new');
-    if (!g) { g = document.createElement('div'); g.id = 'rstyle-new'; bx.appendChild(g); var B1 = function(n){ return '<button type="button" data-st="' + n[0] + '" onclick="setRStyle(\'' + n[0] + '\')"><i></i>' + n[1] + '</button>'; }; g.innerHTML = '<h4>جدول بإطار (كتابة بس، بدون رسوم)</h4>' + BOX.map(B1).join('') + '<h4>أشكال بيها رسوم</h4>' + NEW.map(B1).join('') + '<h4>باقي الأشكال</h4>' + OLD.map(B1).join(''); }
-    mark(); if (busy || !g.offsetParent) return;
-    var s = sig(); if (TH.sig === s) return; if (TH.sig && TH.last !== s) { TH.last = s; return; }   // ينتظر لحد ما يخلص كتابة
-    busy = 1; TH.sig = s; (async function(){
-      var bs = [].slice.call(g.querySelectorAll('button')).sort(function(a, b){ return b.classList.contains('on') - a.classList.contains('on'); });
-      for (var i = 0; i < bs.length && sig() === s; i++) { try { bs[i].firstChild.style.backgroundImage = 'url(' + await receiptPic(sampleInvoice(), bs[i].dataset.st, 0, bs[i].dataset.st === 'photo' ? 1 : 1.24) + ')'; } catch (e) { console.error(e); } await new Promise(function(r){ setTimeout(r, 30); }); }
-    })().then(function(){ busy = 0; });
+    if (!g) { g = document.createElement('div'); g.id = 'rstyle-new'; bx.parentNode.insertBefore(g, bx); var B1 = function(n){ return '<button type="button" data-st="' + n[0] + '" onclick="setRStyle(\'' + n[0] + '\')"><i></i>' + n[1] + '</button>'; }; g.innerHTML = '<h4>جدول بإطار (كتابة بس، بدون رسوم)</h4>' + BOX.map(B1).join('') + '<h4>أشكال بيها رسوم</h4>' + NEW.map(B1).join(''); }
+    g.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.st === settings.rStyle); });
+    if (!busy && g.offsetParent && !TH.done) { busy = 1; (async function(){ var bs = g.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) { var c = await shot(sampleInvoice(), bs[i].dataset.st, 1.2); bs[i].firstChild.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')'; await new Promise(function(r){ setTimeout(r, 30); }); } TH.done = 1; busy = 0; })().catch(function(){ busy = 0; TH.done = 1; }); }
   }
   setInterval(function(){ try { btns(); } catch (e) {} }, 1200);
 })();
@@ -14342,6 +14177,8 @@ html[data-pg][data-tl="w"] :where(#app-owner main,#app-worker,.fixed[id^="modal-
 html[data-pg][data-tl="w"] :where(#app-owner main,#app-worker,.fixed[id^="modal-"]:not(#modal-receipt):not(#modal-report)) :where(input,textarea)::placeholder{color:#6b7686!important;opacity:1!important}
 html[data-pg][data-tl="d"] #modal-order div[style*="fef9c3"]{background:color-mix(in srgb,#f59e0b 13%,var(--k-cd))!important;border-color:#fbbf24!important}
 html[data-pg][data-tl="d"] #theme-list button{background:var(--k-bt)!important}
+html[data-pg][data-tl="d"] .r-style-btn{background:var(--k-bt)!important;color:var(--k-tx)!important;border-color:var(--k-bl)!important}
+html[data-pg][data-tl="d"] .r-style-btn.active{background:#15803d!important;color:#fff!important;border-color:#4ade80!important}
 /* الكروت الكبيرة: لون كامل حتى الخلفية ما تخرّب الكتابة */
 html[data-pg] #app-owner main>:not(#screen-pos) .bg-white:not(button):not(input):not(select):not(textarea){background:var(--su)!important}
 /* مربعات التأشير */
