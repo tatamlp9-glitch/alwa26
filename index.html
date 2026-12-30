@@ -1572,7 +1572,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                         <label class="flex items-center gap-1"><input id="r-showsub" type="checkbox" onchange="saveReceiptOpts()"> الأسماء والأرقام تحت الاسم</label>
                         <label class="flex items-center gap-1"><input id="r-showbags" type="checkbox" onchange="saveReceiptOpts()"> عمود العدد</label>
                         <label class="flex items-center gap-1"><input id="r-showprice" type="checkbox" onchange="saveReceiptOpts()"> عمود سعر الكيلو</label>
-                        <label class="flex items-center gap-1"><input id="r-comin" type="checkbox" checked onchange="saveReceiptOpts()"> العمولة داخل مجموع كل مادة</label>
+                        <label class="flex items-center gap-1"><input id="r-comin" type="checkbox" checked onchange="saveReceiptOpts()"> العمولة داخل مجموع كل مادة (بالوصلة وبالسلة)</label>
                         <label class="flex items-center gap-1"><input id="r-showbrk" type="checkbox" onchange="saveReceiptOpts()"> تفصيل المجموع والعمولة</label>
                         <label class="flex items-center gap-1"><input id="r-ardig" type="checkbox" onchange="saveReceiptOpts()"> أرقام عربية (٠١٢٣)</label>
                         <label class="flex items-center gap-1"><input id="r-round" type="checkbox" onchange="saveReceiptOpts()"> تقريب الإجمالي لأقرب 250</label>
@@ -3626,7 +3626,7 @@ function renderCart() {
                 <label><span>العدد</span><input type="text" inputmode="decimal" data-idx="${index}" data-field="bags" value="${item.bags || ''}" placeholder="" min="0" onfocus="setActiveInput(this)" oninput="liveUpdate(${index},'bags',this)" class="cart-in"></label>
                 <label><span>الكيلو</span><input type="text" inputmode="decimal" data-idx="${index}" data-field="weight" ${item.perUnit ? 'disabled' : ''} value="${item.perUnit ? '' : (item.weight || '')}" placeholder="${item.perUnit ? '—' : ''}" min="0" step="0.5" onfocus="setActiveInput(this)" oninput="liveUpdate(${index},'weight',this)" class="cart-in"></label>
                 <label><span>سعر الكيلو</span><input type="text" inputmode="decimal" data-idx="${index}" data-field="price" value="${item.pricePerKg || ''}" placeholder="السعر" onfocus="setActiveInput(this)" oninput="liveUpdate(${index},'price',this)" class="cart-in font-mono ${item.pricePerKg > 0 ? '' : 'price-empty'}"></label>
-                <div class="cc-tot"><span>المجموع</span><b class="font-mono"><span id="tot-${index}">${fmt(item.total)}</span></b></div>
+                <div class="cc-tot"><span>المجموع</span><b class="font-mono"><span id="tot-${index}"></span></b></div>
             </div></div></td>`;
         tbody.appendChild(tr);
     });
@@ -3650,8 +3650,11 @@ function updateTotals() {
     $('subtotal-display').textContent = `${fmt(subtotal)} د.ع`;
     $('commission-display').textContent = `${fmt(c.commission)} د.ع`;
     $('grandtotal-display').textContent = `${fmt(c.grand)} د.ع`;
+    rowTotals(c.commission);
     persistCarts();
 }
+// مجموع كل سطر بالسلة: نفس الرقم اللي يطلع بالوصلة (ويا العمولة إذا مفتاحها شغّال). السعر المحفوظ بالسلة ما يتغير، هذا عرض بس
+function rowTotals(com) { recItems({ items: cart, commission: com }).forEach((x, k) => { const t = $('tot-' + k), v = fmt(x.total); if (t && t._v !== v) { t._v = v; t.textContent = v; } }); }
 // تحديث فوري بدون إعادة رسم الجدول (حتى لا يضيع الحقل النشط)
 let priceSaveT = null;
 function rememberPrice(it, v) {
@@ -3684,7 +3687,6 @@ function liveUpdate(index, field, el) {
     if (field === 'price') { it.pricePerKg = v; rememberPrice(it, v); el.classList.toggle('price-empty', !(v > 0)); }
     // المجموع = الكيلو × سعر الكيلو
     it.total = Math.round((it.perUnit ? (Number(it.bags) || 0) : (Number(it.weight) || 0)) * (Number(it.pricePerKg) || 0));
-    const t = $('tot-' + index); if (t) t.textContent = fmt(it.total);
     updateTotals();
 }
 function toggleSep(i) { if (!cart[i]) return; cart[i].sep = !cart[i].sep; try { persistCarts(); } catch (e) {} renderCart(); }
@@ -4608,7 +4610,7 @@ function saveReceiptOpts() {
     settings.rWidth = parseInt($('r-width').value) || 80; settings.rPrintW = Math.max(40, Math.min(80, parseInt($('r-pw').value) || 0)) || null; settings.rFont = parseInt($('r-font').value) || 13; settings.rMaxH = Math.max(80, Math.min(1500, parseInt($('r-maxh').value) || 145));
     settings.rShowSub = $('r-showsub').checked; settings.rShowBags = $('r-showbags').checked;
     settings.rShowPrice = $('r-showprice').checked; settings.rShowBreak = $('r-showbrk').checked; settings.rComIn = $('r-comin').checked; brkUI(); settings.rArDigits = $('r-ardig').checked; settings.round250 = $('r-round').checked;
-    saveJSON('alwa_settings', settings); updateReceiptPreview();
+    saveJSON('alwa_settings', settings); updateReceiptPreview(); try { updateTotals(); } catch (e) {}
 }
 // ---------- أسماء وأرقام فوق الوصلة: كل واحد بسطر، وكلهن محفوظات سوة بـ rSub ----------
 const telParse = v => String(v || '').split('\n').map(l => {
