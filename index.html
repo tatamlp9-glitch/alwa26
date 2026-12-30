@@ -3522,8 +3522,21 @@ function cartToOrder() {
     });
     saveOrders(); removeCartAt(activeCart); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
 }
+// خانة مشتري فارغة تنشال بضغطة وحدة بدون سؤال، حتى ما تصير زحمة. بعدها نروح لأقرب خانة فارغة، وإذا ماكو لأقرب مشتري
+let _mtAt = 0;
+function dropBlank(i) {
+    if (carts.filter(c => !c.orderId).length < 2) { showToast('ما باقي غير هذا المشتري، وهو فارغ'); return; }
+    const nm = cartLabel(carts[i]); removeCartAt(i);
+    const near = f => carts.map((c, k) => k).filter(k => !carts[k].orderId && f(carts[k])).sort((a, b) => Math.abs(a - i) - Math.abs(b - i))[0];
+    let k = near(cartEmpty); if (k === undefined) k = near(() => true);
+    if (k !== activeCart) { activeCart = k; loadActiveCart(); }
+    persistCarts(); _mtAt = Date.now(); showToast('انحذف «' + nm + '» الفارغ');
+}
 function closeCart(i, hd) {
-    if (hd && carts[i] && !carts[i].orderId && cartEmpty(carts[i])) { showToast('السلة فارغة، ماكو شي ينحذف'); return; }
+    if (hd && carts[i] && !carts[i].orderId) {
+        if (cartEmpty(carts[i])) { dropBlank(i); return; }
+        if (Date.now() - _mtAt < 1000) return;   // ضغطات ورا بعض على الفارغات توگف هنا، حتى ما ينحذف مشتري بيه اسم أو دين بالغلط
+    }
     const cidv = carts[i] && carts[i].id;
     if (!carts[i]) return; const nm = cartLabel(carts[i]);
     if (carts[i].items.length) confirmBox('حذف سلة «' + nm + '»؟ بيها ' + carts[i].items.length + ' مواد، تروح للمحذوفات وتكدر ترجّعها.', () => { const j = carts.findIndex(c => c.id === cidv); if (j < 0) { showToast('سلة «' + nm + '» انسدّت أصلاً بجهاز ثاني', true); return; } trashCart(carts[j]); removeCartAt(j, true); showToast('انحذفت سلة «' + nm + '»، تلگاها بالمحذوفات'); }, null, 'احذف «' + nm.slice(0, 14) + '»');
