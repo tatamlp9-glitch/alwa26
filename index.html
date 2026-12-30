@@ -1572,6 +1572,7 @@ html.dark .stk-card { background:rgba(24,34,52,.8); border-color:rgba(255,255,25
                         <label class="flex items-center gap-1"><input id="r-showsub" type="checkbox" onchange="saveReceiptOpts()"> الأسماء والأرقام تحت الاسم</label>
                         <label class="flex items-center gap-1"><input id="r-showbags" type="checkbox" onchange="saveReceiptOpts()"> عمود العدد</label>
                         <label class="flex items-center gap-1"><input id="r-showprice" type="checkbox" onchange="saveReceiptOpts()"> عمود سعر الكيلو</label>
+                        <label class="flex items-center gap-1"><input id="r-comin" type="checkbox" checked onchange="saveReceiptOpts()"> العمولة داخل مجموع كل مادة</label>
                         <label class="flex items-center gap-1"><input id="r-showbrk" type="checkbox" onchange="saveReceiptOpts()"> تفصيل المجموع والعمولة</label>
                         <label class="flex items-center gap-1"><input id="r-ardig" type="checkbox" onchange="saveReceiptOpts()"> أرقام عربية (٠١٢٣)</label>
                         <label class="flex items-center gap-1"><input id="r-round" type="checkbox" onchange="saveReceiptOpts()"> تقريب الإجمالي لأقرب 250</label>
@@ -3822,11 +3823,23 @@ function applyReceiptStyle() {
     try { const lk = settings.rQrOn === false ? '' : (settings.rLink || '').trim(), svg = lk ? qrSvg(lk, '100%') : ''; $('p-qr').classList.toggle('hidden', !svg); $('p-qr-img').innerHTML = svg; const qmm = (settings.rQrSize || 22) + 'mm'; $('p-qr-img').style.width = qmm; $('p-qr-img').style.height = qmm; $('p-qr-txt').textContent = settings.rLinkTxt || ''; $('p-qr-txt').classList.toggle('hidden', !settings.rLinkTxt); } catch (e) {}
     r.querySelectorAll('.c-price').forEach(e => e.style.display = settings.rShowPrice === false ? 'none' : '');
     r.querySelectorAll('.c-bags').forEach(e => e.style.display = settings.rShowBags === false ? 'none' : '');
-    r.querySelectorAll('.r-brk').forEach(e => e.style.display = settings.rShowBreak === false ? 'none' : '');
+    r.querySelectorAll('.r-brk').forEach(e => e.style.display = settings.rShowBreak === false || (lastReceipt && comIn(lastReceipt)) ? 'none' : '');
 }
 function kindLabels(inv) {
     return inv && inv.kind === 'farmer' ? { title: 'وصل فلاح رقم:', cust: 'الفلاح:', comm: 'عمولة العلوة (تُخصم)', grand: 'الصافي للفلاح:' }
         : { title: 'وصل مبيعات رقم:', cust: 'المشتري:', comm: 'عمولة العلوة', grand: 'الإجمالي:' };
+}
+// العمولة داخل مجموع كل مادة، بدل ما تطلع لوحدها جوه. تتوزّع على المواد حتى عمود المجموع ينجمع نفس الإجمالي بالضبط، والمادة اللي بدون عمولة تبقى بسعرها
+// هذا للوصلة اللي تطلع للمشتري بس: الحسابات والتخزين والأرباح تبقى مثل ما هي
+const comIn = inv => settings.rComIn !== false && !!inv && inv.kind !== 'farmer' && (inv.items || []).length > 0;
+const brkOn = inv => settings.rShowBreak !== false && !comIn(inv);
+function recItems(inv) {
+    const its = (inv && inv.items) || [], com = Math.round(Number(inv && inv.commission) || 0); if (!comIn(inv) || !(com > 0)) return its;
+    const val = i => Math.max(0, Number(i.total) || 0), sum = a => a.reduce((x, y) => x + y, 0); let w = its.map(i => i.noCom ? 0 : val(i)); if (!sum(w)) w = its.map(val);
+    const base = sum(w); if (!base) return its;
+    const sh = w.map(x => com * x / base), add = sh.map(Math.floor); let left = com - sum(add);
+    sh.map((x, k) => [x - add[k], k]).filter(x => w[x[1]] > 0).sort((a, b) => b[0] - a[0]).forEach(x => { if (left > 0) { add[x[1]]++; left--; } });
+    return its.map((i, k) => ({ ...i, total: (Number(i.total) || 0) + add[k] }));
 }
 let lastCopy = false;
 function showReceipt(inv, copy) {
@@ -3838,7 +3851,7 @@ function showReceipt(inv, copy) {
     const w = ('writer' in inv) ? inv.writer : settings.writer;
     $('p-writer').textContent = w || ''; $('p-writer-wrap').classList.toggle('hidden', !w);
     $('p-debt').textContent = inv.debtLeft ? fmt(inv.debtLeft) + ' د.ع' : ''; $('p-debt-wrap').classList.toggle('hidden', !inv.debtLeft || !!inv.debtor || inv.recv > 0); { const dr = !!inv.debtor, rv = inv.recv > 0 && !dr, hd = (rv || inv.debtLeft > 0) && (inv.items || []).length && !dr; if (dr) { $('p-dr-prev').textContent = fmt(inv.prevDebt || 0) + ' د.ع'; $('p-dr-paid').textContent = fmt(inv.paid || 0) + ' د.ع'; $('p-dr-extra').textContent = fmt(inv.extra || 0) + ' د.ع'; $('p-dr-extra-wrap').style.display = inv.extra ? '' : 'none'; $('p-dr-final').textContent = fmt(inv.debtLeft || 0) + ' د.ع'; } $('p-dr-wrap').style.display = dr ? '' : 'none'; $('p-tot').classList.toggle('dr-only', dr && !(inv.items || []).length); $('p-grand-row').classList.toggle('r-final', !hd && !dr); $('p-wd-wrap').style.display = hd ? '' : 'none'; $('p-wd2-wrap').style.display = hd ? '' : 'none'; { const pw = $('p-pd-wrap'); if (pw) { pw.style.display = (rv && inv.prevD > 0 && hd) ? '' : 'none'; $('p-pd').textContent = fmt(inv.prevD || 0) + ' د.ع'; } const l1 = $('p-wd-wrap').firstElementChild, l2 = $('p-wd2-wrap').firstElementChild; if (l1) l1.textContent = rv ? 'الواصل:' : 'الدين الباقي:'; if (l2) l2.textContent = rv ? 'الباقي:' : 'الإجمالي مع الدين:'; } if (hd) { if (rv) { $('p-wd-debt').textContent = fmt(inv.recv) + ' د.ع'; $('p-wd-total').textContent = fmt(inv.rest || 0) + ' د.ع'; } else { $('p-wd-debt').textContent = fmt(inv.debtLeft) + ' د.ع'; $('p-wd-total').textContent = fmt((Number(inv.grandTotal) || 0) + Number(inv.debtLeft)) + ' د.ع'; } } const ne = !(inv.items || []).length; $('p-tbl').style.display = ne ? 'none' : ''; $('p-tot').style.display = (ne && !dr) ? 'none' : ''; } $('p-note').textContent = inv.note || ''; $('p-note-wrap').classList.toggle('hidden', !inv.note);
-    $('p-items-body').innerHTML = inv.items.map(i => `
+    $('p-items-body').innerHTML = recItems(inv).map(i => `
         <tr><td class="py-1">${esc(i.name)}</td><td class="py-1 text-center c-bags">${i.bags}</td><td class="py-1 text-center">${i.weight}</td><td class="py-1 text-center font-mono c-price">${i.pricePerKg != null ? fmt(i.pricePerKg) : ''}</td><td class="py-1 text-left font-mono">${fmt(i.total)}</td></tr>`).join('');
     $('p-subtotal').textContent = `${fmt(inv.subtotal)} د.ع`;
     $('p-rate').textContent = inv.rate ?? 6;
@@ -4594,7 +4607,7 @@ function saveReceiptOpts() {
     settings.rSub = $('r-sub').value; settings.rFoot = $('r-foot').value; settings.rLink = $('r-link').value.trim(); settings.rLinkTxt = $('r-linktxt').value; settings.rQrSize = parseInt($('r-qrsize').value) || 22; settings.rQrOn = $('r-qron').checked; settings.rpMode = $('r-rpmode').value;
     settings.rWidth = parseInt($('r-width').value) || 80; settings.rPrintW = Math.max(40, Math.min(80, parseInt($('r-pw').value) || 0)) || null; settings.rFont = parseInt($('r-font').value) || 13; settings.rMaxH = Math.max(80, Math.min(1500, parseInt($('r-maxh').value) || 145));
     settings.rShowSub = $('r-showsub').checked; settings.rShowBags = $('r-showbags').checked;
-    settings.rShowPrice = $('r-showprice').checked; settings.rShowBreak = $('r-showbrk').checked; settings.rArDigits = $('r-ardig').checked; settings.round250 = $('r-round').checked;
+    settings.rShowPrice = $('r-showprice').checked; settings.rShowBreak = $('r-showbrk').checked; settings.rComIn = $('r-comin').checked; brkUI(); settings.rArDigits = $('r-ardig').checked; settings.round250 = $('r-round').checked;
     saveJSON('alwa_settings', settings); updateReceiptPreview();
 }
 // ---------- أسماء وأرقام فوق الوصلة: كل واحد بسطر، وكلهن محفوظات سوة بـ rSub ----------
@@ -4608,6 +4621,7 @@ function telDraw() { const b = $('r-tels'); if (!b || b.contains(document.active
 function telSave() { $('r-sub').value = telJoin([...document.querySelectorAll('#r-tels .tel-r')].map(r => ({ n: r.querySelector('.tel-n').value, p: r.querySelector('.tel-p').value }))); if ($('r-sub').value) $('r-showsub').checked = true; saveReceiptOpts(); }
 function telAdd() { const b = $('r-tels'); b.insertAdjacentHTML('beforeend', telRow({ n: '', p: '' })); b.lastElementChild.querySelector('.tel-n').focus(); }
 function telDel(x) { x.closest('.tel-r').remove(); telSave(); if (!$('r-tels').firstElementChild) telDraw(); }
+function brkUI() { const on = $('r-comin').checked, b = $('r-showbrk'); b.disabled = on; b.parentElement.style.opacity = on ? '.45' : ''; }   // العمولة صارت داخل المواد: التفصيل ما إله شغل
 function refreshReceiptUI() {
     try { rstyleMark(); } catch (e) {}
     $('r-sub').value = settings.rSub != null ? settings.rSub : 'سعيد صاركي \u202A07504582116\u202C';
@@ -4615,7 +4629,7 @@ function refreshReceiptUI() {
     $('r-link').value = settings.rLink || ''; $('r-linktxt').value = settings.rLinkTxt || ''; $('r-qrsize').value = String(settings.rQrSize || 22); $('r-qron').checked = settings.rQrOn !== false; $('r-rpmode').value = settings.rpMode || 'roll';
     $('r-pw').value = printW(); $('r-maxh').value = settings.rMaxH || 145; $('r-width').value = String(settings.rWidth || 80); $('r-font').value = String(settings.rFont || 13);
     $('r-showsub').checked = settings.rShowSub !== false; $('r-showbags').checked = settings.rShowBags !== false;
-    $('r-showprice').checked = settings.rShowPrice !== false; $('r-showbrk').checked = settings.rShowBreak !== false; $('r-ardig').checked = settings.rArDigits !== false; $('r-round').checked = settings.round250 !== false;
+    $('r-showprice').checked = settings.rShowPrice !== false; $('r-showbrk').checked = settings.rShowBreak !== false; $('r-comin').checked = settings.rComIn !== false; brkUI(); $('r-ardig').checked = settings.rArDigits !== false; $('r-round').checked = settings.round250 !== false;
     updateReceiptPreview();
 }
 const sampleInvoice = () => {
@@ -5419,7 +5433,7 @@ const SYNC = {
     carts: { get: () => carts, set: a => { carts = a; }, key: 'alwa_carts', save: () => saveJSON('alwa_carts', { carts, active: activeCart }) }
 };
 Object.keys(SYNC).forEach(c => { SYNC_BY_KEY[SYNC[c].key] = c; });
-const SET_KEYS = ['tabPassH', 'delPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'devSec', 'autoUpdMin', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
+const SET_KEYS = ['tabPassH', 'delPassH', 'devNames', 'devKing', 'devFull', 'devOk', 'devOkInit', 'devOkV2', 'devTabs', 'devCmd', 'devSec', 'autoUpdMin', 'rPrintW', 'rMaxH', 'cnt26', 'enDig', 'mh145', 'mh600', 'ar2', 'round250', 'shop', 'writer', 'rate', 'frate', 'personPresets', 'customerPresets', 'defaultPerson', 'defaultCustomer', 'rememberPrice', 'retentionDays', 'rStyle', 'rSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrSize', 'rQrOn', 'rpMode', 'rWidth', 'rFont', 'rShowSub', 'rArDigits', 'farmerCom', 'rShowBags', 'rShowPrice', 'rShowBreak', 'rComIn', 'tabOrd', 'autoDark', 'usd', 'usdAt', 'prayCity', 'prayM'];
 let syncMeta = loadJSON('alwa_sync', {});
 ['sig', 'tomb', 'synced', 'msync'].forEach(k => { if (!syncMeta[k]) syncMeta[k] = {}; });
 function saveSyncMeta() { try { localStorage.setItem('alwa_sync', JSON.stringify(syncMeta)); } catch (e) {} }
@@ -5847,9 +5861,9 @@ async function drawReceiptCanvas(inv, st0, z0) {   // للصور المصغّر�
         y += h;
     };
     drawRow({ n: 'المادة', b: 'عدد', w: 'كيلو', p: 'سعر', t: 'المجموع' }, F(800)); line(false, 2);
-    inv.items.forEach(i => { drawRow({ n: i.name, b: i.bags, w: i.weight, p: i.pricePerKg != null ? fmt(i.pricePerKg) : '', t: fmt(i.total) }, F(600)); if (st === 'dotted') line(true, 1); });
+    recItems(inv).forEach(i => { drawRow({ n: i.name, b: i.bags, w: i.weight, p: i.pricePerKg != null ? fmt(i.pricePerKg) : '', t: fmt(i.total) }, F(600)); if (st === 'dotted') line(true, 1); });
     line(st === 'dotted', 2);
-    if (settings.rShowBreak !== false) { row('مجموع المواد:', fmt(inv.subtotal) + ' د.ع', F(600)); row(L.comm + ' (' + (inv.rate ?? 6) + '%):', fmt(inv.commission) + ' د.ع', F(800)); }
+    if (brkOn(inv)) { row('مجموع المواد:', fmt(inv.subtotal) + ' د.ع', F(600)); row(L.comm + ' (' + (inv.rate ?? 6) + '%):', fmt(inv.commission) + ' د.ع', F(800)); }
     const big = st === 'big' ? Math.round(fs * 1.35) : fs;
     if (st === 'modern') { ctx.fillStyle = '#111'; ctx.fillRect(P - 8, y - 4, W - 2 * P + 16, Math.round(big * 1.7)); y += 4; row(L.grand, fmt(inv.grandTotal) + ' د.ع', F(900, big), '#fff'); y += 6; }
     else { line(false, st === 'big' ? 4 : 2); if (inv.debtLeft > 0 || inv.debtor || inv.recv > 0) row(L.grand, fmt(inv.grandTotal) + ' د.ع', F(900, big)); else boxRow(L.grand, fmt(inv.grandTotal) + ' د.ع', F(900, big)); }
@@ -10743,7 +10757,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
     if (inv.note) info('ملاحظة:', inv.note);
     y += C.tight ? 2 : 6;
     // ---- المواد ----
-    var items = inv.items || [];
+    var items = recItems(inv);
     if (items.length) {
       if (C.list) {
         hr(C.listDash ? 2 : 3, !!C.listDash, 6);
@@ -10784,7 +10798,7 @@ body.lg #ch-panel{border-radius:28px 28px 0 0;-webkit-backdrop-filter:var(--lg-b
       // ---- المجاميع ----
       var ty0 = y; if (C.totBox) y += 8;
       if (!C.tblDash && !C.list) { if (C.dblTot) { y += 2; line(3); y += 5; line(3); y += 10; } else { line(2, C.dash); y += 8; } }
-      if (settings.rShowBreak !== false) { row('مجموع المواد:', fmt(inv.subtotal) + ' د.ع', F(700, fs - 1)); row(L.comm + ' (' + (inv.rate == null ? 6 : inv.rate) + '%):', fmt(inv.commission) + ' د.ع', F(800, fs - 1)); }
+      if (brkOn(inv)) { row('مجموع المواد:', fmt(inv.subtotal) + ' د.ع', F(700, fs - 1)); row(L.comm + ' (' + (inv.rate == null ? 6 : inv.rate) + '%):', fmt(inv.commission) + ' د.ع', F(800, fs - 1)); }
       var hasDebt = inv.debtLeft > 0 || inv.debtor || inv.recv > 0;
       if (hasDebt) { y += 2; line(2, C.dash); y += 8; row(L.grand, fmt(inv.grandTotal) + ' د.ع', F(900, Math.round(fs * 1.15))); }
       else finBox(L.grand, fmt(inv.grandTotal) + ' د.ع');
@@ -13071,10 +13085,13 @@ html:not(.dark) body #modal-restore#modal-restore#modal-restore>div{background:#
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   function toInv(q){
     var no = Math.round(num(q.no)); if (!(no > 0)) return null;
+    // وصلة عمولتها داخل مجموع كل مادة (ما مكتوبة لوحدها): نرجّع كل مادة لسعرها، والعمولة هي الباقي من الإجمالي. وإلا تطلع الأرباح غلط
+    var rt0 = num(settings.rate), qs = (q.items || []).filter(function(i){ return i && i.name; }), up = 0, bs = qs.map(function(i){ var t = num(i.amount), pr = num(i.price), x = [num(i.kg) * pr, num(i.count) * pr].filter(function(v){ return v > 0 && t >= v - 1 && t <= v * (1 + rt0 / 100) + 130; })[0]; if (x && t > x + 1) up++; return Math.round(x || 0); });
+    if (!(num(q.commission) > 0) && up && bs.every(Boolean)) q = Object.assign({}, q, { commission: Math.round(num(q.total)) - bs.reduce(function(a, x){ return a + x; }, 0), items: qs.map(function(i, k){ return Object.assign({}, i, { amount: bs[k], nc: num(i.amount) <= bs[k] + 1 }); }) });
     var its = (q.items || []).filter(function(i){ return i && i.name; }).map(function(i){
       var nm = String(i.name).trim(), b = num(i.count), w = num(i.kg), p = num(i.price), t = Math.round(num(i.amount)), pu = !w && b > 0 && Math.abs(b * p - t) <= 1 || (b > 0 && w > 0 && Math.abs(w * p - t) > 1 && Math.abs(b * p - t) <= 1);
       var pr = products.find(function(x){ return x.name === nm; }) || products.find(function(x){ return normName(x.name) === normName(nm); });
-      var o = { id: pr ? pr.id : 'x' + Math.random().toString(36).slice(2, 7), name: nm, bags: b, weight: w, pricePerKg: p, total: t }; if (pu) o.perUnit = true; o._ok = Math.abs((pu ? b : w) * p - t) <= 1; return o;
+      var o = { id: pr ? pr.id : 'x' + Math.random().toString(36).slice(2, 7), name: nm, bags: b, weight: w, pricePerKg: p, total: t }; if (pu) o.perUnit = true; if (i.nc) o.noCom = true; o._ok = Math.abs((pu ? b : w) * p - t) <= 1; return o;
     });
     var sub = its.reduce(function(a, i){ return a + i.total; }, 0), com = Math.round(num(q.commission)), g = Math.round(num(q.total)), bad = '';
     if (its.some(function(i){ return !i._ok; })) bad = 'سعر مادة ما يطابق'; else if (Math.abs(sub + com - g) > 250) bad = 'المجموع ما يطابق'; its.forEach(function(i){ delete i._ok; });
@@ -13938,10 +13955,10 @@ html[data-pg] #tz-bar{top:-21px}
     var dt = String(enD(inv.date) || ''); h.date = dt; h.cust = String(inv.customer || '').trim() || '—';
     h.copy = inv.copyOf ? 'نسخة من #' + inv.copyOf : (inv === lastReceipt && lastCopy ? 'نسخة' : '');
     var w = ('writer' in inv) ? inv.writer : settings.writer; h.info = []; if (w) h.info.push(['محاسب', w]); if (inv.note) h.info.push(['ملاحظة', inv.note]);
-    h.items = (inv.items || []).map(function(i){ var s = [], b = num(i.bags), k = num(i.weight); if (settings.rShowBags !== false && b) s.push(fmt(b) + ' عدد'); if (k) s.push(fmt(k) + ' كيلو'); if (settings.rShowPrice !== false && i.pricePerKg != null && i.pricePerKg !== '') s.push('السعر ' + fmt(i.pricePerKg)); return { n: i.name, t: fmt(i.total), s: s, b: b, k: k, p: settings.rShowPrice !== false && i.pricePerKg != null ? fmt(i.pricePerKg) : '', i: i }; });
+    h.items = recItems(inv).map(function(i){ var s = [], b = num(i.bags), k = num(i.weight); if (settings.rShowBags !== false && b) s.push(fmt(b) + ' عدد'); if (k) s.push(fmt(k) + ' كيلو'); if (settings.rShowPrice !== false && i.pricePerKg != null && i.pricePerKg !== '') s.push('السعر ' + fmt(i.pricePerKg)); return { n: i.name, t: fmt(i.total), s: s, b: b, k: k, p: settings.rShowPrice !== false && i.pricePerKg != null ? fmt(i.pricePerKg) : '', i: i }; });
     var R = h.rows = [], F = null;
     if (h.items.length) {
-      if (settings.rShowBreak !== false) { R.push(['مجموع المواد', D(inv.subtotal)]); R.push([L.comm + ' (' + (inv.rate == null ? 6 : inv.rate) + '%)', D(inv.commission)]); }
+      if (brkOn(inv)) { R.push(['مجموع المواد', D(inv.subtotal)]); R.push([L.comm + ' (' + (inv.rate == null ? 6 : inv.rate) + '%)', D(inv.commission)]); }
       F = [L.grand.replace(':', ''), D(inv.grandTotal)];
       if (!inv.debtor && inv.recv > 0) { R.push(F); if (inv.prevD > 0) R.push(['الدين السابق', D(inv.prevD)]); R.push(['الواصل', D(inv.recv)]); F = ['الباقي', D(inv.rest || 0)]; }
       else if (!inv.debtor && inv.debtLeft > 0) { R.push(F); R.push(['الدين الباقي', D(inv.debtLeft)]); F = ['الإجمالي مع الدين', D(num(inv.grandTotal) + num(inv.debtLeft))]; }
@@ -14072,7 +14089,7 @@ html[data-pg] #tz-bar{top:-21px}
   // ---- أزرار الاختيار بصورة لكل شكل ----
   var TH = {}, busy = 0;
   // إذا تغيّر الاسم أو الأرقام أو الأعمدة، الصور تنرسم من جديد
-  function sig(){ return JSON.stringify(['shop', 'writer', 'rate', 'rSub', 'rShowSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrOn', 'rQrSize', 'rWidth', 'rFont', 'rShowBags', 'rShowPrice', 'rShowBreak', 'rArDigits'].map(function(k){ return settings[k]; })); }
+  function sig(){ return JSON.stringify(['shop', 'writer', 'rate', 'rSub', 'rShowSub', 'rFoot', 'rLink', 'rLinkTxt', 'rQrOn', 'rQrSize', 'rWidth', 'rFont', 'rShowBags', 'rShowPrice', 'rShowBreak', 'rComIn', 'rArDigits'].map(function(k){ return settings[k]; })); }
   window.receiptSig = sig;
   function mark(){ var g = document.getElementById('rstyle-new'), st = settings.rStyle || 'classic'; if (g) g.querySelectorAll('button').forEach(function(b){ var on = b.dataset.st === st; if (b.getAttribute('aria-pressed') === String(on)) return; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
   window.rstyleMark = mark;
