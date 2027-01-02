@@ -5581,7 +5581,8 @@ function applyRemoteDocs(col, docs, force) {
             Object.assign(loc, { items: [], customer: '', note: '', debt: 0, paid: 0, recv: 0, extra: 0, debtor: false, copyOf: null, nameLock: false }); delete loc.editOf; delete loc.editTs; delete sg[k]; changed = true; (window._cartsCh = window._cartsCh || new Set()).add(String(k)); return;
         }
         if (x.deleted) { m[k] = -2; if (loc && (loc.upd || 0) <= (x.upd || 0)) { if (col === 'carts') remoteBye(loc, x); arr.splice(arr.indexOf(loc), 1); delete sg[k]; changed = true; if (col === 'carts') (window._cartsCh = window._cartsCh || new Set()).add(String(k)); } return; }
-        if (tb[k] && tb[k] > (x.upd || 0)) return;
+        // انسدّت هنا، وجهاز ثاني چان بدون نت ودز نسخته القديمة فوق خبر الإغلاق: نعيد الخبر حتى ما يبقى المشتري مفتوح عنده ووصلته طالعة
+        if (tb[k] && tb[k] > (x.upd || 0)) { if (col === 'carts' && m[k] === -2 && (syncMeta.cw || {})[k]) { m[k] = 0; saveSyncMeta(); schedulePush('carts'); } return; }
         if (tb[k]) delete tb[k];
         if (!loc) {
             const t = x.created || x.ts || 0;
@@ -9834,6 +9835,7 @@ var PAPER = (function(){
       carts.forEach(function(c, i){ if (!c.orderId) slots.push(i); });
       if (order.length !== slots.length) { renderCartTabs(); return; }
       var moved = order.map(function(i){ return carts[i]; }), nc = carts.slice();
+      if (moved.some(function(c, i){ return !c || c.orderId || moved.indexOf(c) !== i; })) { renderCartTabs(); return; }   // القائمة تغيّرت من جهاز ثاني وقت السحب
       slots.forEach(function(s, k){ nc[s] = moved[k]; });
       carts.length = 0; Array.prototype.push.apply(carts, nc);
       activeCart = Math.max(0, carts.indexOf(act));
