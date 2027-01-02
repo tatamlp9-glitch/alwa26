@@ -2701,7 +2701,7 @@ function moveTab(i, d) {
 function enterOwner() {
     applyTabOrder(); setTimeout(() => { try { renderInfoStrip(); } catch (e) {} }, 0); setTimeout(checkStorage, 1500);
     showOnly('app-owner'); $('app-owner').classList.add('flex');
-    $('customer-name').value = carts[activeCart].customer || ''; $('inv-note').value = carts[activeCart].note || ''; $('inv-debt').value = carts[activeCart].debt || '';
+    showCartFields();
     renderProductsGrid(); renderCart(); updateArchiveCounter(); updateOrdersBadge(); updateTrashBadge(); updateDebtsBadge(); checkBackupReminder();
     switchTab('pos');
 }
@@ -3486,10 +3486,16 @@ function renderCartTabs() {
         </div>`;
     }).join('') + `<button onclick="addCart()" class="shrink-0 px-3 py-1.5 rounded-lg border border-dashed border-brand-600 text-brand-700 text-xs font-bold hover:bg-brand-50"><i class="fa-solid fa-plus"></i> مشتري جديد</button>`;
 }
-function loadActiveCart() {
+// يعرض المشتري الحالي بالخانات ويتذكر إنه هو المعروض. من هنا وبعد، اللي ينكتب بالخانات ينحفظ إله
+function showCartFields() {
+    if (!carts.length) carts.push({ id: cid(), items: [], customer: '', orderId: null });
     if (!carts[activeCart]) activeCart = Math.max(0, carts.length - 1);
-    cart = carts[activeCart].items; window._shownCart = carts[activeCart].id || null;
-    $('customer-name').value = carts[activeCart].customer || ''; $('inv-note').value = carts[activeCart].note || ''; $('inv-debt').value = carts[activeCart].debt || ''; $('inv-paid').value = carts[activeCart].paid || ''; $('inv-recv').value = carts[activeCart].recv || ''; $('inv-extra').value = carts[activeCart].extra || '';
+    const c = carts[activeCart]; if (!c.id) c.id = cid();
+    cart = c.items; window._shownCart = c.id;
+    $('customer-name').value = c.customer || ''; $('inv-note').value = c.note || ''; $('inv-debt').value = c.debt || ''; $('inv-paid').value = c.paid || ''; $('inv-recv').value = c.recv || ''; $('inv-extra').value = c.extra || '';
+}
+function loadActiveCart() {
+    showCartFields();
     activeInputEl = null;
     renderCart(); renderPosOrders();
 }
