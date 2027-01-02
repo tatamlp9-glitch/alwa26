@@ -2255,7 +2255,10 @@ const $ = id => document.getElementById(id);
 })();
 function loadJSON(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
 var SYNC_BY_KEY = {};
+// صار المحفوظ مقري؟ قبلها ممنوع نكتب: رسم السلة وقت الفتح جان يكتب «سلة فارغة» فوق المشترين المفتوحين ويخبّر باقي الأجهزة تحذفهم
+let _dataReady = false;
 function saveJSON(k, v) {
+    if (!_dataReady) return;
     const c = SYNC_BY_KEY[k];
     try { if (c) stamp(c); else if (k === 'alwa_settings') stampSettings(); } catch (e) {}
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
@@ -2613,8 +2616,9 @@ function loadInitialData() {
     const sc = loadJSON('alwa_carts', null);
     if (sc && Array.isArray(sc.carts) && sc.carts.length) { carts = sc.carts; activeCart = Math.min(sc.active || 0, carts.length - 1); }
     carts.forEach(c => { if (!c.id) c.id = cid(); });
-    cart = carts[activeCart].items;
+    cart = carts[activeCart].items; window._shownCart = null;
     invoiceCounter = parseInt(localStorage.getItem('alwa_counter') || '1') || 1;
+    _dataReady = true;
     if (!settings.mh145) { settings.mh145 = 1; settings.rMaxH = 145; saveJSON('alwa_settings', settings); }
     if (!settings.mh600) { settings.mh600 = 1; settings.rMaxH = 600; saveJSON('alwa_settings', settings); }
     if (!settings.enDig) { settings.enDig = 1; settings.rArDigits = false; saveJSON('alwa_settings', settings); }
@@ -2624,12 +2628,13 @@ function loadInitialData() {
     $('inv-id-display').textContent = `#${invoiceCounter}`;
 }
 function saveData() {
+    if (!_dataReady) return;
     saveJSON('alwa_products', products);
     saveJSON('alwa_invoices', invoices);
     saveJSON('alwa_trash', trash);
     try { localStorage.setItem('alwa_counter', String(invoiceCounter)); } catch (e) {}
 }
-function saveOrders() { saveJSON('alwa_orders', orders); try { localStorage.setItem('alwa_ocounter', String(orderCounter)); } catch (e) {} updateOrdersBadge(); }
+function saveOrders() { if (!_dataReady) return; saveJSON('alwa_orders', orders); try { localStorage.setItem('alwa_ocounter', String(orderCounter)); } catch (e) {} updateOrdersBadge(); }
 
 // ============================================================
 //  الدخول والخروج
@@ -3455,15 +3460,18 @@ function updateTotExtra() {
     t.innerHTML = h; t.classList.toggle('hidden', !h);
 }
 function persistCarts() {
+    if (!_dataReady) return;
     // حماية: اللي معروض على الشاشة لازم ينحفظ بسلته هو، مو بسلة ثانية (هذا جان يمسح مواد أول مشتري)
     if (window._shownCart && carts[activeCart] && carts[activeCart].id && carts[activeCart].id !== window._shownCart) {
         const j = carts.findIndex(c => c.id === window._shownCart);
         if (j >= 0) activeCart = j;
         else { window._shownCart = null; saveJSON('alwa_carts', { carts, active: activeCart }); try { loadActiveCart(); } catch (e) {} return; }
     }
+    if (!window._shownCart) { saveJSON('alwa_carts', { carts, active: activeCart }); return; }   // بعده ما انعرض مشتري: خانة الاسم فارغة، فما ننسخها فوق اسمه
     const oid = (carts[activeCart] && carts[activeCart].orderId) || null;
     if (!carts[activeCart].id) carts[activeCart].id = cid();
     Object.assign(carts[activeCart], { items: cart, customer: $('customer-name').value, orderId: oid, copyOf: carts[activeCart].copyOf || null, note: ($('inv-note') || {}).value || '', debt: parseNum(($('inv-debt') || {}).value) || 0, paid: parseNum(($('inv-paid') || {}).value) || 0, recv: parseNum(($('inv-recv') || {}).value) || 0, extra: parseNum(($('inv-extra') || {}).value) || 0 });
+    if (cartEmpty(carts[activeCart])) { delete carts[activeCart].editOf; delete carts[activeCart].editTs; carts[activeCart].copyOf = null; }
     saveJSON('alwa_carts', { carts, active: activeCart });
     renderCartTabs(); renderDebtorBox(); updateRecvRest();
 }
@@ -3491,10 +3499,13 @@ function cartLabel(c) { const n = ((c && c.customer) || '').trim(); if (n) retur
 function blankCartIx() { let k = carts.findIndex(c => !c.orderId && cartEmpty(c)); if (k < 0) { carts.push({ id: cid(), items: [], customer: '', orderId: null }); k = carts.length - 1; } return k; }
 // أي سؤال (حذف/إفراغ/إخراج) يخص المشتري اللي جان گدامه وقت السؤال. إذا تغيّر المشتري قبل ما يجاوب، ما ينفذ على غيره
 function sameCart(cb) { const id = carts[activeCart] && carts[activeCart].id; return () => { if (!carts[activeCart] || carts[activeCart].id !== id) { showToast('تغيّر المشتري اللي گدامك، فما نفّذنا شي. شوف الاسم وأعد المحاولة', true); return; } cb(); }; }
-function removeCartAt(i, blank) {
+// how: inv طلعت وصلة، ord صارت طلبية، del انحذفت بالزر، x خانة فارغة
+function devLabel() { try { return (settings.devNames || {})[ALWA_RAW_LS.get('alwa__sid_' + ME.uid)] || ''; } catch (e) { return ''; } }
+function cartBye(c, how) { const id = c.id, m = syncMeta.cw = syncMeta.cw || {}, ks = Object.keys(m); if (ks.length > 150) ks.slice(0, 50).forEach(k => delete m[k]); m[String(id)] = { how, by: devLabel(), t: Date.now(), ...(how === 'inv' || how === 'ord' ? { us: (c.items || []).map(i => i && i._u).filter(Boolean) } : {}) }; (window._cartWhy = window._cartWhy || {})[String(id)] = 'rm'; }
+function removeCartAt(i, blank, how) {
     persistCarts();
     const wasOn = i === activeCart;
-    try { if (carts[i] && carts[i].id) (window._cartWhy = window._cartWhy || {})[String(carts[i].id)] = 'rm'; } catch (e) {}
+    try { if (carts[i] && carts[i].id) cartBye(carts[i], how || 'x'); } catch (e) {}
     const wasOrder = !!(carts[i] && carts[i].orderId);
     carts.splice(i, 1);
     if (!carts.some(c => !c.orderId)) carts.push({ id: cid(), items: [], customer: '', orderId: null });
@@ -3505,9 +3516,9 @@ function removeCartAt(i, blank) {
     loadActiveCart();
     if (blank && wasOn) persistCarts();
 }
-function trashCart(c) {
+function trashCart(c, from) {
     if (!c || !c.items || !c.items.length) return;
-    trash.unshift({ type: 'cart', data: { items: c.items.map(i => ({ ...i })), customer: (c.customer || '').trim() || 'بدون اسم', date: new Date().toLocaleString('ar-IQ') }, deletedAt: Date.now() });
+    trash.unshift({ type: 'cart', data: { items: c.items.map(i => ({ ...i })), customer: (c.customer || '').trim() || 'بدون اسم', date: new Date().toLocaleString('ar-IQ'), ...(from ? { from } : {}) }, deletedAt: Date.now() });
     saveData(); updateTrashBadge();
 }
 function cartToOrder() {
@@ -3521,7 +3532,7 @@ function cartToOrder() {
         customer: (c.customer || '').trim() || 'بدون اسم', note: '', who: '',
         items: c.items.map(i => ({ name: i.name, bags: Number(i.bags) || 0, weight: Number(i.weight) || 0, price: Number(i.pricePerKg) || 0, noCom: !!i.noCom, ...farmKeep(i), done: false, pb: Number(i.bags) || 0, pw: Number(i.weight) || 0 }))
     });
-    saveOrders(); removeCartAt(activeCart); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
+    saveOrders(); removeCartAt(activeCart, false, 'ord'); showToast('تم تحويل السلة إلى طلبية في تبويب الطلبيات');
 }
 // خانة مشتري فارغة تنشال بضغطة وحدة بدون سؤال، حتى ما تصير زحمة. بعدها نروح لأقرب خانة فارغة، وإذا ماكو لأقرب مشتري
 let _mtAt = 0;
@@ -3540,7 +3551,7 @@ function closeCart(i, hd) {
     }
     const cidv = carts[i] && carts[i].id;
     if (!carts[i]) return; const nm = cartLabel(carts[i]);
-    if (carts[i].items.length) confirmBox('حذف سلة «' + nm + '»؟ بيها ' + carts[i].items.length + ' مواد، تروح للمحذوفات وتكدر ترجّعها.', () => { const j = carts.findIndex(c => c.id === cidv); if (j < 0) { showToast('سلة «' + nm + '» انسدّت أصلاً بجهاز ثاني', true); return; } trashCart(carts[j]); removeCartAt(j, true); showToast('انحذفت سلة «' + nm + '»، تلگاها بالمحذوفات'); }, null, 'احذف «' + nm.slice(0, 14) + '»');
+    if (carts[i].items.length) confirmBox('حذف سلة «' + nm + '»؟ بيها ' + carts[i].items.length + ' مواد، تروح للمحذوفات وتكدر ترجّعها.', () => { const j = carts.findIndex(c => c.id === cidv); if (j < 0) { showToast('سلة «' + nm + '» انسدّت أصلاً بجهاز ثاني', true); return; } trashCart(carts[j]); removeCartAt(j, true, 'del'); showToast('انحذفت سلة «' + nm + '»، تلگاها بالمحذوفات'); }, null, 'احذف «' + nm.slice(0, 14) + '»');
     else removeCartAt(i, !cartEmpty(carts[i]));
 }
 
@@ -3699,7 +3710,7 @@ function askRemove(i, b) {
 function removeFromCart(i) { cart.splice(i, 1); renderCart(); }
 function askClearCart() { if (!cart.length) { showToast('السلة فارغة'); return; } const nm = cartLabel(carts[activeCart]); confirmBox('إفراغ سلة «' + nm + '»؟ بيها ' + cart.length + ' مواد، تروح للمحذوفات وتكدر ترجّعها.', sameCart(() => { trashCart(carts[activeCart]); clearCurrentBill(); }), null, 'أفرغ «' + nm.slice(0, 14) + '»'); }
 function noteText(c) { return ((c && c.note) || '').trim(); }
-function clearCurrentBill() { carts[activeCart].orderId = null; carts[activeCart].note = ''; carts[activeCart].debt = 0; carts[activeCart].debtor = false; carts[activeCart].paid = 0; carts[activeCart].recv = 0; carts[activeCart].extra = 0; $('inv-paid').value = ''; $('inv-recv').value = ''; $('inv-extra').value = ''; $('inv-note').value = ''; $('inv-debt').value = ''; cart = []; $('customer-name').value = ''; renderCart(); }
+function clearCurrentBill() { delete carts[activeCart].editOf; delete carts[activeCart].editTs; carts[activeCart].copyOf = null; carts[activeCart].orderId = null; carts[activeCart].note = ''; carts[activeCart].debt = 0; carts[activeCart].debtor = false; carts[activeCart].paid = 0; carts[activeCart].recv = 0; carts[activeCart].extra = 0; $('inv-paid').value = ''; $('inv-recv').value = ''; $('inv-extra').value = ''; $('inv-note').value = ''; $('inv-debt').value = ''; cart = []; $('customer-name').value = ''; renderCart(); }
 
 // لوحة الأرقام
 function setActiveInput(el, label) {
@@ -3804,7 +3815,7 @@ function processAndPrintInvoice(zeroOk) {
     invoiceCounter++;
     saveData(); updateArchiveCounter();
     if (oid) { const o = orders.find(x => x.id === oid); if (o) { o.invoiced = true; o.invoiceId = invoice.id; touch(o); saveOrders(); } }
-    removeCartAt(activeCart);
+    removeCartAt(activeCart, false, 'inv');
     $('inv-id-display').textContent = `#${invoiceCounter}`;
     showReceipt(invoice); burst();
     showToast(`تم حفظ الفاتورة #${invoice.id}` + (debtMsg ? ' · ' + debtMsg : ''));
@@ -4066,10 +4077,10 @@ const farmerNm = x => { const f = farmers.find(y => y.id === x.farmerId); return
 function tzText(r) {
     const x = r.d, ps = x.products || [];
     switch (r.kind) {
-        case 'invoice': return { a: x.customer || 'بدون اسم', b: ['#' + x.id, enD(x.date)].filter(Boolean).join('، '), m: x.grandTotal || x.debtLeft };
+        case 'invoice': return { a: x.customer || 'بدون اسم', b: ['#' + x.id, r.t && r.t.ed ? 'قبل التعديل' : '', enD(x.date)].filter(Boolean).join('، '), m: x.grandTotal || x.debtLeft };
         case 'order': return { a: x.customer || 'بدون اسم', b: [x.no ? '#' + x.no : '', enD(x.date)].filter(Boolean).join('، ') };
         case 'product': return { a: ps.map(p => p.name).join('، ') || 'مادة', b: '' };
-        case 'cart': return { a: x.customer || 'بدون اسم', b: enD(x.date) };
+        case 'cart': return { a: x.customer || 'بدون اسم', b: [enD(x.date), x.from].filter(Boolean).join('، ') };
         case 'debt': return { a: x.name, b: fmtD(x.date) };
         case 'dpay': return { a: x.name, b: fmtWhen(x.pay.ts, x.pay.date) };
         case 'dlog': return { a: x.name, b: fmtWhen(x.entry.ts, '') };
@@ -4161,7 +4172,7 @@ function tzNext() { const n = TZ.g ? [...TZ.rows.values()].filter(r => TZK[r.kin
 // يرجّع محذوف واحد لمكانه. false = ما يگدر يرجع هسه
 function restoreEntry(t) {
     const now = Date.now();
-    if (t.type === 'invoice') { { const k = invoices.findIndex(x => x.id === t.data.id); if (k < 0) invoices.push(t.data); else invoices[k] = t.data; } invoices.sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.id - a.id); }
+    if (t.type === 'invoice') { { let k = invoices.findIndex(x => x.id === t.data.id && x.ts === t.data.ts); if (k < 0 && !t.data.ts) k = invoices.findIndex(x => x.id === t.data.id); if (k < 0) invoices.push(t.data); else { trash.push({ type: 'invoice', data: invoices[k], deletedAt: now, ed: 1 }); invoices[k] = t.data; } } invoices.sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.id - a.id); }
     else if (t.type === 'cart') { carts.push({ id: cid(), items: t.data.items, customer: t.data.customer === 'بدون اسم' ? '' : t.data.customer, orderId: null }); persistCarts(); }
     else if (t.type === 'debt') { if (!debts.some(x => x.id === t.data.id)) { t.data.upd = now; debts.unshift(t.data); } saveDebts(); updateDebtsBadge(); }
     else if (t.type === 'farmer') {
@@ -5071,7 +5082,7 @@ function deleteOrder(id) {
 function toggleSent(id) {
     const o = orders.find(x => x.id === id); if (!o) return;
     o.sent = !o.sent; touch(o); saveOrders(); refreshOrders();
-    if (!o.sent) { const ci = carts.findIndex(c => c.orderId === id); if (ci > -1) removeCartAt(ci); }
+    if (!o.sent) { const ci = carts.findIndex(c => c.orderId === id); if (ci > -1) removeCartAt(ci, false, 'ord'); }
     showToast(o.sent ? 'تم إرسال الطلبية لسلة الطلبيات' : 'أُزيلت الطلبية من سلة الطلبيات');
 }
 function toggleOrdersCart() { return; const b = $('oc-body'); b.classList.toggle('hidden'); $('oc-chevron').className = 'fa-solid text-amber-700 text-xs ' + (b.classList.contains('hidden') ? 'fa-chevron-down' : 'fa-chevron-up'); }
@@ -5447,17 +5458,24 @@ try { Object.values(syncMeta.sig || {}).forEach(m => Object.keys(m).forEach(k =>
 const setSub = () => { const o = {}; SET_KEYS.forEach(k => { if (settings[k] !== undefined) o[k] = settings[k]; }); return o; };
 function addTomb() {} function dropTomb() {}
 function stamp(col) {
-    if (!syncMeta.init) return;
+    if (!syncMeta.init || !_dataReady) return;
     const arr = SYNC[col].get(), sg = syncMeta.sig[col] = syncMeta.sig[col] || {}, tb = syncMeta.tomb[col] = syncMeta.tomb[col] || {};
     const seen = new Set(), known = syncMeta.synced[col] || {}; let ch = false;
     for (const it of arr) {
         if (!it || it.id === undefined) continue;
         if (col === 'carts' && cartEmpty(it)) continue;
+        if (col === 'carts' && !sg[it.id] && (tb[it.id] || known[it.id] === -2)) { const nid = cid(); if (window._shownCart === it.id) window._shownCart = nid; it.id = nid; }
         const k = skey(col, it); seen.add(k); const sig = sigOf(it);
+        if (col === 'carts' && syncMeta.cw && syncMeta.cw[k]) { delete syncMeta.cw[k]; ch = true; }
         if (sg[k] !== sig) { it.upd = Math.max(Date.now(), (it.upd || 0) + 1, (known[k] || 0) + 1); sg[k] = sig; ch = true; }
         if (tb[k]) { delete tb[k]; ch = true; }
     }
-    for (const k of Object.keys(sg)) if (!seen.has(k)) { delete sg[k]; tb[k] = Math.max(Date.now(), (known[k] || 0) + 1); ch = true; }
+    for (const k of Object.keys(sg)) if (!seen.has(k)) {
+        delete sg[k]; ch = true;
+        // سلة مو بالقائمة وما سدها أحد بهذا الجهاز: ما نحذفها من باقي الأجهزة، نرجّعها من عندهم
+        if (col === 'carts' && !(syncMeta.cw || {})[k]) { if (arr.some(c => c && String(c.id) === k)) (syncMeta.cw = syncMeta.cw || {})[k] = { how: 'clr', by: devLabel(), t: Date.now() }; else { delete known[k]; continue; } }
+        tb[k] = Math.max(Date.now(), (known[k] || 0) + 1);
+    }
     if (ch) saveSyncMeta();
 }
 function stampSettings() {
@@ -5482,7 +5500,9 @@ async function pushCol(col) {
         const k = skey(col, it), u = it.upd || 0;
         if (u > (m[k] === undefined ? -1 : m[k])) { const o = JSON.parse(JSON.stringify(it)); delete o.wHide; o.upd = u; await syncDb.collection(col).doc(k).set(o); m[k] = u; n++; }
     }
-    for (const k in tb) if (m[k] !== -2) { const why = col === 'carts' ? ((window._cartWhy || {})[k] || 'empty') : ''; await syncDb.collection(col).doc(k).set(why ? { id: k, deleted: true, upd: tb[k], why } : { id: k, deleted: true, upd: tb[k] }); m[k] = -2; n++; }
+    for (const k in tb) if (m[k] !== -2) {
+        const cw = col === 'carts' ? (syncMeta.cw || {})[k] : null; if (col === 'carts' && !cw) { delete tb[k]; delete m[k]; n++; continue; }
+        const why = cw ? (cw.how === 'clr' ? 'empty' : 'rm') : ''; await syncDb.collection(col).doc(k).set(why ? { id: k, deleted: true, upd: tb[k], why, ...(cw ? { how: cw.how, by: cw.by || '', ...(cw.us ? { us: cw.us } : {}) } : {}) } : { id: k, deleted: true, upd: tb[k] }); m[k] = -2; n++; }
     if (n) saveSyncMeta();
     if (col === 'invoices' || col === 'orders' || col === 'fdeals') await pushMeta();
     return n;
@@ -5526,6 +5546,18 @@ function pricesChanged(owner) {
     try { const q = $('qp'); if (q && q.classList.contains('on') && !(document.activeElement && q.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) qpDraw(); } catch (e) {}
     try { const m = $('modal-order'); if (m && !m.classList.contains('hidden')) renderOrderPicker(); } catch (e) {}
 }
+function remoteBye(c, x) {
+    if (!c || !c.items || !c.items.length) return;
+    if (x.how === 'inv' || x.how === 'ord') {   // مادة انضافت هنا بنفس اللحظة وما لحگت تدخل بالوصلة: تبقى مفتوحة باسمه
+        const us = new Set(x.us || []), left = Array.isArray(x.us) ? c.items.filter(i => i && i._u && !us.has(i._u)) : []; if (!left.length || c.orderId) return;
+        window._cartLeft = (window._cartLeft || []).concat({ id: cid(), items: left.map(i => ({ ...i })), customer: c.customer || '', orderId: null });
+        try { showToast('وصلة «' + ((c.customer || '').trim() || 'بدون اسم') + '» طلعت من جهاز ثاني، وبقت ' + left.length + ' مادة ما دخلت بيها: تلگاها مفتوحة باسمه', true); } catch (e) {}
+        return;
+    }
+    if (!x.how && x.why === 'rm') { const u = new Set(c.items.map(i => i && i._u).filter(Boolean)); if (invoices.slice(0, 400).some(v => (v.items || []).some(i => i && u.has(i._u)))) return; }   // جهاز بعده على النسخة القديمة: إذا وصلته موجودة ما نكرر
+    const nm = (c.customer || '').trim() || 'بدون اسم', by = x.by ? 'من جهاز «' + x.by + '»' : 'من جهاز ثاني';
+    try { trashCart(c, (x.why === 'empty' ? 'انفرغت ' : 'انحذفت ') + by); showToast('سلة «' + nm + '» ' + (x.why === 'empty' ? 'انفرغت ' : 'انحذفت ') + by + '، ونسختها بالمحذوفات', true); } catch (e) {}
+}
 const recent = x => Date.now() - (x.upd || 0) < 120000 && syncMeta.init;
 function applyRemoteDocs(col, docs, force) {
     const aid = col === 'carts' && carts[activeCart] ? carts[activeCart].id : null, aName = aid && !cartEmpty(carts[activeCart]) ? cartLabel(carts[activeCart]) : '';
@@ -5535,13 +5567,14 @@ function applyRemoteDocs(col, docs, force) {
     docs.forEach(d => {
         const raw = d.data && d.data(); if (!raw) return;
         const x = JSON.parse(JSON.stringify(raw)), k = d.id, loc = arr.find(o => o && o.id !== undefined && skey(col, o) === k);
+        if (x.deleted && col === 'carts' && !x.how && x.why !== 'rm' && loc && !loc.orderId && !cartEmpty(loc)) { m[k] = x.upd || 0; delete tb[k]; loc.upd = Math.max(Date.now(), (loc.upd || 0) + 1, (x.upd || 0) + 1); sg[k] = sigOf(loc); changed = true; return; }
         // سلة انفرغت (انمسح الاسم أو آخر مادة) مو نفس سلة انسدّت: إذا فارغة هنا أو مفتوحة على الشاشة تبقى بمكانها كمشتري فارغ، وما تنحذف
         if (x.deleted && col === 'carts' && x.why !== 'rm' && loc && !loc.orderId && (loc.upd || 0) <= (x.upd || 0) && (cartEmpty(loc) || (x.why === 'empty' && loc.id === aid))) {
             m[k] = -2; if (cartEmpty(loc)) return;
-            if (loc.items && loc.items.length) { try { trashCart(loc); showToast('سلة «' + ((loc.customer || '').trim() || 'بدون اسم') + '» انفرغت بجهاز ثاني — حفظت نسخة بالمحذوفات', true); } catch (e) {} }
-            Object.assign(loc, { items: [], customer: '', note: '', debt: 0, paid: 0, recv: 0, extra: 0, debtor: false, copyOf: null, nameLock: false }); delete sg[k]; changed = true; (window._cartsCh = window._cartsCh || new Set()).add(String(k)); return;
+            remoteBye(loc, x);
+            Object.assign(loc, { items: [], customer: '', note: '', debt: 0, paid: 0, recv: 0, extra: 0, debtor: false, copyOf: null, nameLock: false }); delete loc.editOf; delete loc.editTs; delete sg[k]; changed = true; (window._cartsCh = window._cartsCh || new Set()).add(String(k)); return;
         }
-        if (x.deleted) { m[k] = -2; if (loc && (loc.upd || 0) <= (x.upd || 0)) { if (col === 'carts' && x.why === 'empty' && loc.items && loc.items.length) { try { trashCart(loc); showToast('سلة «' + ((loc.customer || '').trim() || 'بدون اسم') + '» انفرغت بجهاز ثاني — حفظت نسخة بالمحذوفات', true); } catch (e) {} } arr.splice(arr.indexOf(loc), 1); delete sg[k]; changed = true; if (col === 'carts') (window._cartsCh = window._cartsCh || new Set()).add(String(k)); } return; }
+        if (x.deleted) { m[k] = -2; if (loc && (loc.upd || 0) <= (x.upd || 0)) { if (col === 'carts') remoteBye(loc, x); arr.splice(arr.indexOf(loc), 1); delete sg[k]; changed = true; if (col === 'carts') (window._cartsCh = window._cartsCh || new Set()).add(String(k)); } return; }
         if (tb[k] && tb[k] > (x.upd || 0)) return;
         if (tb[k]) delete tb[k];
         if (!loc) {
@@ -5559,6 +5592,7 @@ function applyRemoteDocs(col, docs, force) {
     });
     if (changed) {
         if (col === 'invoices') arr.sort((a, b) => (b.ts || 0) - (a.ts || 0) || (b.id || 0) - (a.id || 0)); else if (col === 'products') arr.sort((a, b) => a.id - b.id);
+        if (col === 'carts' && window._cartLeft) { carts.push(...window._cartLeft); window._cartLeft = null; }
         if (col === 'carts') { if (!carts.some(c => !c.orderId)) carts.push({ id: cid(), items: [], customer: '', orderId: null }); const ix = carts.findIndex(c => c.id === aid); activeCart = ix >= 0 ? ix : aid ? blankCartIx() : Math.max(0, carts.findIndex(c => !c.orderId)); if (ix < 0 && aName) { try { showToast('سلة «' + aName + '» انسدّت بجهاز ثاني', true); } catch (e) {} } }
         if (SYNC[col].save) SYNC[col].save(); else saveJSON(SYNC[col].key, arr); saveSyncMeta();
         if (col === 'orders') { try { localStorage.setItem('alwa_ocounter', String(orderCounter)); } catch (e) {} }
@@ -10238,14 +10272,14 @@ body.hide-debtor #debtor-row{display:none !important}
 (function(){
   function editing(){ var c = carts[activeCart]; return c && c.editOf != null ? c.editOf : null; }
   window.rcToCart = function(){
-    var id = lastReceipt && lastReceipt.id, inv = invoices.find(function(i){ return i.id === id; });
+    var id = lastReceipt && lastReceipt.id, inv = invoices.find(function(i){ return i.id === id && i.ts === lastReceipt.ts; }) || invoices.find(function(i){ return i.id === id; });
     if (!inv) { showToast('هذه الوصلة ما تنرجع للسلة', true); return; }
     try { closeReceipt(); } catch (e) {}
     try { switchTab('pos'); } catch (e) {}
-    var ix = carts.findIndex(function(c){ return c.editOf === inv.id; });
+    var ix = carts.findIndex(function(c){ return c.editOf === inv.id && (c.editTs == null || c.editTs === inv.ts); });
     if (ix < 0) {
       persistCarts();
-      carts.push({ id: cid(), items: (inv.items || []).map(function(i){ return Object.assign({}, i); }), customer: inv.customer === 'عميل نقدي' ? '' : (inv.customer || ''), note: inv.note || '', debt: 0, orderId: null, editOf: inv.id });
+      carts.push({ id: cid(), items: (inv.items || []).map(function(i){ return Object.assign({}, i); }), customer: inv.customer === 'عميل نقدي' ? '' : (inv.customer || ''), note: inv.note || '', debt: 0, orderId: null, editOf: inv.id, editTs: inv.ts });
       ix = carts.length - 1;
     }
     activeCart = ix; loadActiveCart(); persistCarts();
@@ -10253,16 +10287,16 @@ body.hide-debtor #debtor-row{display:none !important}
   };
   var orig = window.processAndPrintInvoice;
   window.processAndPrintInvoice = function(){
-    var eid = editing();
+    var eid = editing(), ets = eid == null ? null : carts[activeCart].editTs;
     if (eid == null) return orig.apply(this, arguments);
     var first = invoices[0], cnt = invoiceCounter;
     var r = orig.apply(this, arguments);
     var nw = invoices[0];
     if (!nw || nw === first) return r;               // ما انطلعت وصلة (فارغة أو تنتظر تأكيد)
-    var oi = invoices.findIndex(function(i, k){ return k > 0 && i.id === eid; });
+    var oi = ets == null ? -1 : invoices.findIndex(function(i, k){ return k > 0 && i.id === eid && i.ts === ets; }); if (oi < 0) oi = invoices.findIndex(function(i, k){ return k > 0 && i.id === eid; });
     invoices.shift();
     invoiceCounter = cnt;
-    if (oi > 0) { var old = invoices[oi - 1]; nw.id = old.id; nw.ts = old.ts; if (old.writer !== undefined) nw.writer = old.writer; invoices[oi - 1] = nw; }
+    if (oi > 0) { var old = invoices[oi - 1]; nw.id = old.id; nw.ts = old.ts; if (old.writer !== undefined) nw.writer = old.writer; invoices[oi - 1] = nw; trash.unshift({ type: 'invoice', data: old, deletedAt: Date.now(), ed: 1 }); try { updateTrashBadge(); } catch (e) {} }
     else { nw.id = eid; invoices.unshift(nw); }
     saveData(); updateArchiveCounter();
     try { $('inv-id-display').textContent = '#' + invoiceCounter; } catch (e) {}
